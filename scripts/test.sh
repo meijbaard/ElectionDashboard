@@ -21,6 +21,17 @@ else
   python3 -B pijplijn/controleren.py
 fi
 
+echo "== Schil: rekenkernen (dezelfde zetelgevallen als de pijplijn)"
+(cd app && node --test src/lib/*.test.ts)
+# Typecontrole en bouwen vragen de afhankelijkheden; zonder `npm ci` slaan we ze
+# hardop over in plaats van te doen alsof ze geslaagd zijn.
+if [ -d app/node_modules ]; then
+  echo "== Schil: typecontrole en bouwen"
+  (cd app && npm run --silent build)
+else
+  echo "== Schil: typecontrole en bouwen OVERGESLAGEN (draai eerst: cd app && npm ci)"
+fi
+
 echo "== Afgeschermde uitvoer staat niet in git"
 # Deze repo is openbaar: wat voor ingelogde partijen is, mag er nooit in belanden.
 if [ -n "$(git ls-files -- afgeschermd 'pijplijn/.cache')" ]; then

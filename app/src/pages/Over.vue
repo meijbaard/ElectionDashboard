@@ -1,0 +1,107 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { laadBegrippen, laadBronnen } from '../lib/data.ts'
+import type { Begrip, Bron } from '../lib/soorten.ts'
+
+const bronnen = ref<Bron[]>([])
+const begrippen = ref<Begrip[]>([])
+const fout = ref(false)
+onMounted(async () => {
+  try {
+    const [b, g] = await Promise.all([laadBronnen(), laadBegrippen()])
+    bronnen.value = b.bronnen
+    begrippen.value = g.begrippen
+  } catch { fout.value = true }
+})
+</script>
+
+<template>
+  <div class="pagina">
+    <h1 class="section-title">Over de cijfers</h1>
+    <p class="section-sub">
+      Dit dashboard wordt rechtstreeks opgebouwd uit de officiële uitslagbestanden van de Kiesraad. Er worden geen cijfers
+      met de hand overgenomen. Hieronder staat wat je wel en niet uit de cijfers kunt afleiden.
+    </p>
+
+    <section class="card">
+      <h2>Wat je moet weten voor je conclusies trekt</h2>
+      <dl class="punten">
+        <dt>Een stembureau is geen buurt</dt>
+        <dd>
+          Je mag in elk stembureau van je gemeente stemmen. De uitslag van een stembureau zegt dus wie dáár stemde, niet wie er
+          woont. De cijfers per buurt zijn de optelsom van de gewone stembureaus in die buurt: een benadering.
+        </dd>
+        <dt>Stations en bijzondere stembureaus tellen niet mee per buurt</dt>
+        <dd>
+          Een stembureau op een station, een mobiel stembureau, briefstemmen en vervroegd stemmen trekken kiezers uit de hele
+          gemeente. Ze tellen mee in het gemeentetotaal en staan op de kaart, maar niet in de buurtcijfers.
+        </dd>
+        <dt>Buurten zonder stembureau lenen een uitslag</dt>
+        <dd>
+          Waar geen stembureau staat, toont de kaart de uitslag van de buurt met het dichtstbijzijnde stembureau, lichter en met
+          een stippelrand. Dat is een aanname over waar de bewoners stemmen. Zulke buurten tellen nergens dubbel mee.
+        </dd>
+        <dt>Opkomst bestaat alleen voor de hele gemeente</dt>
+        <dd>
+          Het aantal kiesgerechtigden per stembureau is in de bronbestanden een verdeelsleutel of ontbreekt, en zegt niets over
+          de buurt. Daarom staat er geen opkomst per buurt of stembureau.
+        </dd>
+        <dt>Stembureaus verhuizen</dt>
+        <dd>
+          Van verkiezing tot verkiezing komen er stembureaus bij en vallen er af. Een verschuiving in een buurt kan dus ook komen
+          doordat er een stembureau bij kwam of verdween.
+        </dd>
+        <dt>Partijen door de jaren</dt>
+        <dd>
+          Partijen gaan samen, splitsen en veranderen van naam. Waar een partij onder een andere vlag meedeed (een gezamenlijke
+          lijst, of twee partijen die later samengingen) staat er een sterretje bij het cijfer, met uitleg.
+        </dd>
+        <dt>De zetelberekening is nagerekend</dt>
+        <dd>
+          De rekenregels (Kieswet, hoofdstuk P) zijn getoetst tegen de vastgestelde uitslag van alle gemeenteraadsverkiezingen
+          van 2014 tot en met 2026 in heel Nederland: 1.370 van de 1.373 uitslagen komen exact uit, de andere drie zijn door
+          het lot beslist. Het onderdeel 'Wat als' is een rekenvoorbeeld, geen voorspelling.
+        </dd>
+        <dt>Fouten in de bron worden gemeld, niet weggepoetst</dt>
+        <dd>
+          Waar een bronbestand aantoonbaar niet klopt en het juiste getal eruit af te leiden is, staat dat als aantekening bij de
+          uitslag.
+        </dd>
+      </dl>
+    </section>
+
+    <p v-if="fout" class="melding" role="alert">De lijst met bronnen en begrippen kon niet worden geladen.</p>
+
+    <section v-if="bronnen.length" class="card" style="margin-top: 16px">
+      <h2>Bronnen</h2>
+      <div class="tabel-wrap">
+        <table class="tabel">
+          <thead><tr><th>Bron</th><th>Wat</th><th>Licentie</th></tr></thead>
+          <tbody>
+            <tr v-for="b in bronnen" :key="b.id">
+              <td><a :href="b.url" rel="noopener">{{ b.naam }}</a><div class="gedempt">{{ b.houder }}</div></td>
+              <td>{{ b.omschrijving }}</td>
+              <td>{{ b.licentie }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section v-if="begrippen.length" class="card" style="margin-top: 16px">
+      <h2>Begrippen</h2>
+      <dl class="punten">
+        <template v-for="b in begrippen" :key="b.id">
+          <dt :id="`begrip-${b.id}`">{{ b.naam }}</dt>
+          <dd>{{ b.uitleg }}</dd>
+        </template>
+      </dl>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.punten { margin: 8px 0 0; display: grid; gap: 4px; }
+.punten dt { font-weight: 600; margin-top: 10px; }
+.punten dd { margin: 0; color: var(--text-muted); max-width: 75ch; }
+</style>
