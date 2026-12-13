@@ -23,6 +23,8 @@ npm run preview    # het bouwsel bekijken op poort 4173
 | `/<gemeente>/zetels` | Zetelverdeling, de berekening stap voor stap, en 'wat als' |
 | `/<gemeente>/wijken` | CBS-wijkprofiel per buurt, naast de uitslag |
 | `/over` | Bronnen, begrippen en kanttekeningen |
+| `/login` | Inloggen, een uitnodiging aannemen, wachtwoord vergeten |
+| `/account` | Het eigen account: beveiliging, en voor wie beheert: mensen toelaten |
 | `/<gemeente>/partij/<partij>/kansen` | **Afgeschermd.** Kansenkaart: waar valt iets te halen |
 | `/<gemeente>/partij/<partij>/voorkeur` | **Afgeschermd.** Voorkeurstemmen per kandidaat en buurt |
 | `/<gemeente>/partij/<partij>/duiding` | **Afgeschermd.** Kansenkaart naast het CBS-wijkprofiel |
@@ -39,7 +41,17 @@ bezoeker een bestand krijgt beslist de server bij elke aanvraag (401 niet ingelo
 
 Bij `npm run dev` serveert Vite de map `../afgeschermd/` en een proefsessie als beheerder,
 zodat het partijdeel zonder server te ontwikkelen is. Dat gebeurt alleen in de
-ontwikkelserver: `npm run build` neemt niets afgeschermds mee naar `dist/`.
+ontwikkelserver: `npm run build` neemt niets afgeschermds mee naar `dist/`. Inloggen zelf
+werkt in die stand niet. Wie de pagina's `/login` en `/account` wil ontwikkelen, start de api
+uit `deploy/api` en zet `VERKIEZINGEN_API` (zie [deploy/README.md](../deploy/README.md)): dan
+gaat `/api/` daarheen en bewaakt de ontwikkelserver `/partij-data/` zoals nginx dat doet.
+
+De schil bewaart geen wachtwoord, code of token. Het sessiecookie is voor scripts
+onleesbaar; een eenmalige link draagt zijn token in het fragment (`/login#uitnodiging=…`),
+dat de browser nooit naar een server stuurt, en de pagina haalt het meteen uit de adresbalk.
+
+De server staat alleen scripts van het eigen adres toe (`Content-Security-Policy`). Daarom
+staat er geen script in `index.html` zelf: het thema komt uit `public/thema.js`.
 
 ## Opbouw
 
@@ -47,7 +59,7 @@ ontwikkelserver: `npm run build` neemt niets afgeschermds mee naar `dist/`.
 |---|---|
 | `src/lib/` | Pure functies met toetsen: `zetels.ts` (Kieswet hoofdstuk P), `uitslag.ts`, `kleur.ts`, `opmaak.ts`; `data.ts` haalt de bestanden op; `paginas.ts` is het register van pagina's |
 | `src/stores/` | De gekozen gemeente en verkiezing; het thema |
-| `src/components/` | Gedeelde onderdelen: staven, zetelbalk, kaart, lijngrafiek, spreiding |
+| `src/components/` | Gedeelde onderdelen: staven, zetelbalk, kaart, lijngrafiek, spreiding; `account/` voor de pagina Account |
 | `src/pages/` | Eén bestand per pagina |
 | `src/assets/base.css` | De ontwerptokens (Grafiet, licht en donker) |
 

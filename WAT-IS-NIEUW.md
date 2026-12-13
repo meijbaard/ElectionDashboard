@@ -1,0 +1,36 @@
+# Wat is er nieuw
+
+## Het nieuwe verkiezingsdashboard (in opbouw)
+
+**Voor iedereen**
+
+- De uitslagen komen nu rechtstreeks uit de officiële bestanden van de Kiesraad. Er wordt
+  niets meer met de hand overgetypt.
+- Baarn en Woudenberg staan erin, met alle verkiezingen van 2010 tot en met 2026: Tweede
+  Kamer, gemeenteraad, Provinciale Staten en Europees Parlement. Elke andere gemeente kan
+  er op dezelfde manier bij.
+- Per verkiezing zie je de uitslag, de opkomst en het verschil met de vorige keer. Op de
+  kaart zie je per buurt wie de grootste is. Onder "Door de jaren" volg je een partij over
+  alle verkiezingen.
+- De zetelverdeling wordt stap voor stap uitgelegd, en je kunt zelf proberen wat er
+  gebeurt als lijsten samengaan. Woudenberg heeft een kleinere raad en daar gelden andere
+  regels voor restzetels; het dashboard rekent nu met de juiste.
+- Bij elke buurt staan de kerncijfers van het CBS.
+- Onder "Over de cijfers" staat wat je wel en niet uit een stembureau-uitslag kunt
+  afleiden. Je mag immers in elk stembureau van je gemeente stemmen.
+
+**Voor partijen (na inloggen)**
+
+- Kansenkaart: per buurt waar voor jouw partij iets te halen valt, in stemmen, met de
+  opbouw erbij. Het is een hulpmiddel om inzet te verdelen, geen voorspelling.
+- Voorkeurstemmen: wat elke kandidaat haalde, per buurt.
+- Wijkduiding: de kansenkaart naast het wijkprofiel.
+- Je ziet alleen je eigen partij in je eigen gemeente.
+
+**Inloggen**
+
+- Je kunt je niet zelf aanmelden. De beheerder van je partij nodigt je uit; je krijgt een
+  mail met een link.
+- Naast je wachtwoord heb je altijd een tweede stap nodig: een passkey (vingerafdruk,
+  gezicht of pincode van je apparaat) of een code uit een app op je telefoon. Bewaar de
+  backup-codes die je de eerste keer krijgt.

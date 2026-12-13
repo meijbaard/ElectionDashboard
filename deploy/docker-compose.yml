@@ -1,0 +1,153 @@
+# Het verkiezingsdashboard op de server. Werk vanuit deze map (deploy/):
+#
+#   cp .env.example .env        # en invullen
+#   docker compose up -d --build --remove-orphans
+#
+# Relatieve paden gaan uit van deze map; de openbare data komt uit ../data,
+# de map die de pijplijn schrijft en git bewaart.
+#
+# Bijwerken na een `git pull`: hetzelfde commando. Nooit alleen `restart`:
+# dat leest geen nieuwe configuratie in. Uitzondering: veranderde er alleen
+# iets in nginx/, dan volstaat `docker compose restart web` (en is die ook
+# nodig: de map is een bind-mount, `up` herstart nginx daar niet voor).
+#
+# De afgeschermde uitvoer voor het partijdeel maak je met de pijplijn:
+#
+#   docker compose --profile pijplijn run --rm --build pijplijn
+#
+# Zie README.md in deze map voor de uitrol in stappen.
+
+# De projectnaam staat vast en volgt niet uit de mapnaam: de map mag hernoemd
+# worden zonder dat Docker "nieuwe" volumes en containers ziet.
+name: verkiezingsdashboard
+
+# Wat elke dienst krijgt. Watchtower blijft eraf: versies gaan hier alleen
+# bewust omhoog, door de tag in dit bestand aan te passen.
+x-dienst: &dienst
+  labels:
+    - "com.centurylinklabs.watchtower.enable=false"
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  web:
+    <<: *dienst
+    image: nginx:1.31.8-alpine
+    volumes:
+      - ./nginx:/etc/nginx/conf.d:ro
+      # De gebouwde schil, gevuld door de dienst frontend.
+      - app-dist:/app-dist:ro
+      - ${OPENBARE_DATA:-../data}:/openbaar/data:ro
+      # Het partijdeel: alleen-lezen, en alleen uit te leveren na de poort
+      # (zie nginx/default.conf).
+      - afgeschermd:/afgeschermd:ro
+      # Inlogpogingen als los bestand op de host, voor fail2ban.
+      - ${LOGMAP:-./logs}:/var/log/nginx-login
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+      # Eerst de schil in het volume, dan pas serveren.
+      frontend:
+        condition: service_completed_successfully
+    networks:
+      - proxy
+      - intern
+
+  # Bouwt de schil en kopieert haar naar het volume; draait één keer per
+  # `up --build` en stopt dan.
+  frontend:
+    <<: *dienst
+    # Zelfgebouwde images heten `…:lokaal`: hier gebouwd, nergens vandaan
+    # gehaald. Zonder `image:` zou compose ze `latest` noemen.
+    image: verkiezingsdashboard-frontend:lokaal
+    build:
+      context: ..
+      dockerfile: deploy/frontend/Dockerfile
+    volumes:
+      - app-dist:/uit
+    restart: "no"
+    network_mode: "none"
+
+  api:
+    <<: *dienst
+    image: verkiezingsdashboard-api:lokaal
+    build: ./api
+    env_file:
+      - ${ENV_BESTAND:-./.env}
+    environment:
+      DB_HOST: db
+      DATA_MAP: /data
+    volumes:
+      # Alleen-lezen zicht op de openbare data: daaruit leest de api welke
+      # gemeenten en partijen er zijn.
+      - ${OPENBARE_DATA:-../data}:/data:ro
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/gezond').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+    networks:
+      - intern
+
+  db:
+    <<: *dienst
+    image: mariadb:11.8.9
+    command: --innodb-buffer-pool-size=128M
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD ontbreekt in .env}
+      MARIADB_DATABASE: ${DB_NAME:?DB_NAME ontbreekt in .env}
+      MARIADB_USER: ${DB_USER:?DB_USER ontbreekt in .env}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD ontbreekt in .env}
+    volumes:
+      - db-data:/var/lib/mysql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - intern
+
+  # Alleen op verzoek (profiel): haalt de bronbestanden van de Kiesraad op en
+  # schrijft de kansenkaart en de voorkeurstemmen in het afgeschermde volume.
+  pijplijn:
+    <<: *dienst
+    profiles: ["pijplijn"]
+    image: verkiezingsdashboard-pijplijn:lokaal
+    build:
+      context: ..
+      dockerfile: deploy/pijplijn/Dockerfile
+    volumes:
+      - ../pijplijn:/werk/pijplijn:ro
+      - ${OPENBARE_DATA:-../data}:/werk/data:ro
+      - afgeschermd:/afgeschermd
+      # De bronbestanden (± 370 MB) blijven staan tussen twee runs.
+      - pijplijn-cache:/cache
+    restart: "no"
+
+volumes:
+  db-data:
+  app-dist:
+  afgeschermd:
+  pijplijn-cache:
+
+networks:
+  # Het netwerk van de proxy ervoor (Nginx Proxy Manager); die bereikt de
+  # dienst `web` op poort 80. Er staat hier bewust geen `ports:`: de site is
+  # alleen via de proxy te bereiken.
+  proxy:
+    name: ${PROXY_NETWERK:-proxy-network}
+    external: true
+  intern:

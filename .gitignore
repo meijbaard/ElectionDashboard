@@ -12,3 +12,7 @@ afgeschermd/
 node_modules/
 app/dist/
 .env
+
+# Server: het loginlog voor fail2ban.
+deploy/logs/*
+!deploy/logs/.gitkeep

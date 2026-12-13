@@ -2,10 +2,10 @@
 
 > **In opbouw (tak `claude/kind-sagan-20sksa`).** Het dashboard wordt opnieuw opgezet:
 > rechtstreeks op de officiële bestanden van de Kiesraad, voor elke gemeente dezelfde vorm,
-> eerst Baarn en Woudenberg. De pijplijn, de data en de nieuwe site staan er (`pijplijn/`,
-> `data/`, `app/`), met een partijdeel (kansenkaart, voorkeurstemmen, wijkduiding) dat nog
-> achter een inlog komt. Tot de nieuwe site is uitgerold draait de oude pagina hieronder
-> ongewijzigd door.
+> eerst Baarn en Woudenberg. De pijplijn, de data, de nieuwe site en de server staan er
+> (`pijplijn/`, `data/`, `app/`, `deploy/`): een openbaar deel voor iedereen en een partijdeel
+> (kansenkaart, voorkeurstemmen, wijkduiding) achter een inlog met een verplichte tweede stap.
+> Tot de nieuwe site is uitgerold draait de oude pagina hieronder ongewijzigd door.
 
 ## Nieuwe opzet
 
@@ -15,7 +15,8 @@
 | `afgeschermd/` | Uitvoer voor ingelogde partijen. **Nooit in git**: deze repo is openbaar |
 | `data/` | De openbare data: per gemeente uitslagen per stembureau (2010–2026), partijen, buurtgrenzen en CBS-wijkprofiel |
 | `app/` | De site: Vue 3 + Vite + TypeScript. Zie [app/README.md](app/README.md) |
-| `scripts/test.sh` | Alle toetsen |
+| `deploy/` | De server: nginx, de api (inloggen, toegang per gemeente en partij), MariaDB, docker compose. Zie [deploy/README.md](deploy/README.md) |
+| `scripts/test.sh` | Alle toetsen; `deploy/toets_keten.sh` toetst de server als geheel |
 
 Bronnen: Kiesraad (verkiezingsuitslagen, CC0), CBS (wijk- en buurtkaart, kerncijfers), PDOK.
 
@@ -23,7 +24,11 @@ Bronnen: Kiesraad (verkiezingsuitslagen, CC0), CBS (wijk- en buurtkaart, kerncij
 python3 pijplijn/ophalen.py && python3 pijplijn/bouwen.py   # data opnieuw opbouwen
 cd app && npm ci && npm run dev                              # de site lokaal bekijken
 bash scripts/test.sh                                         # alle toetsen
+bash deploy/toets_keten.sh                                   # de server als geheel (vraagt docker)
 ```
+
+Wat er per versie veranderde: [WAT-IS-NIEUW.md](WAT-IS-NIEUW.md) (in gewone taal) en
+[CHANGELOG.md](CHANGELOG.md) (technisch).
 
 ---
 

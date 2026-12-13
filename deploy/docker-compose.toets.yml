@@ -1,0 +1,15 @@
+# Alleen voor de ketentoets (toets_keten.sh) en om lokaal te proberen: geen
+# proxy ervoor, dus een eigen netwerk en een poort op de eigen machine.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.toets.yml …
+services:
+  web:
+    ports:
+      - "127.0.0.1:${TOETS_POORT:-8088}:80"
+    volumes:
+      - ${TOETS_AFGESCHERMD:?alleen via toets_keten.sh}:/afgeschermd:ro
+
+networks:
+  proxy:
+    name: verkiezingsdashboard-toets
+    external: false

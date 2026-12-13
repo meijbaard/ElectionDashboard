@@ -1,0 +1,81 @@
+# Alle toetsen, bij elke push en elk pull request.
+#
+#   toetsen   scripts/test.sh: pijplijn, data, schil en de api tegen een
+#             echte MariaDB (een wegwerpdatabase, alleen voor deze run)
+#   keten     deploy/toets_keten.sh: de hele stack met docker compose en
+#             verzonnen gemeenten; van buitenaf, door nginx heen, toetsen dat
+#             het partijdeel dicht zit voor wie er niet bij hoort
+#
+# Er staan hier geen geheimen: het wachtwoord van de wegwerpdatabase wordt in
+# de run zelf verzonnen.
+name: Toetsen
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toetsen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  toetsen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            deploy/api/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Wegwerpdatabase voor de ketentoets van de api
+        run: |
+          wachtwoord="$(openssl rand -hex 24)"
+          echo "::add-mask::${wachtwoord}"
+          docker run -d --name toetsdb \
+            -e MARIADB_RANDOM_ROOT_PASSWORD=1 \
+            -e MARIADB_DATABASE=verkiezingen_toets \
+            -e MARIADB_USER=toets \
+            -e MARIADB_PASSWORD="${wachtwoord}" \
+            -p 127.0.0.1:3306:3306 mariadb:11.8.9
+          for poging in $(seq 1 40); do
+            if docker exec toetsdb healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1; then break; fi
+            if [ "$poging" -eq 40 ]; then docker logs toetsdb; exit 1; fi
+            sleep 3
+          done
+          {
+            echo "TOETS_DB_HOST=127.0.0.1"
+            echo "TOETS_DB_PORT=3306"
+            echo "TOETS_DB_NAME=verkiezingen_toets"
+            echo "TOETS_DB_USER=toets"
+            echo "TOETS_DB_PASSWORD=${wachtwoord}"
+          } >> "$GITHUB_ENV"
+
+      - name: Afhankelijkheden
+        run: |
+          (cd app && npm ci)
+          (cd deploy/api && npm ci)
+
+      - name: Alle toetsen
+        run: bash scripts/test.sh
+
+  keten:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: De stack bouwen en van buitenaf toetsen
+        run: bash deploy/toets_keten.sh

@@ -1,0 +1,10 @@
+# Wat nooit in een image hoort. De bouwcontext van de schil is deze map.
+.git
+afgeschermd
+pijplijn/.cache
+**/node_modules
+app/dist
+deploy/.env
+deploy/logs
+**/.env
+**/__pycache__

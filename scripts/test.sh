@@ -32,6 +32,16 @@ else
   echo "== Schil: typecontrole en bouwen OVERGESLAGEN (draai eerst: cd app && npm ci)"
 fi
 
+echo "== Api: regels, de grens tussen gemeenten en partijen, en de keten"
+if [ -d deploy/api/node_modules ]; then
+  (cd deploy/api && node --test)
+  if [ -z "${TOETS_DB_HOST:-}" ]; then
+    echo "   LET OP: de keten tegen een echte database is OVERGESLAGEN (zet TOETS_DB_HOST; zie deploy/README.md)"
+  fi
+else
+  echo "== Api: OVERGESLAGEN (draai eerst: cd deploy/api && npm ci)"
+fi
+
 echo "== Afgeschermde uitvoer staat niet in git"
 # Deze repo is openbaar: wat voor ingelogde partijen is, mag er nooit in belanden.
 if [ -n "$(git ls-files -- afgeschermd 'pijplijn/.cache')" ]; then
@@ -41,4 +51,7 @@ if [ -n "$(git ls-files -- afgeschermd 'pijplijn/.cache')" ]; then
 fi
 git check-ignore -q afgeschermd/proef.json || { echo "FOUT: afgeschermd/ staat niet in .gitignore" >&2; exit 1; }
 
-echo "Alle toetsen geslaagd."
+# De bouwcontext van de schil is de hoofdmap: wat afgeschermd is mag ook niet in een image.
+grep -qx 'afgeschermd' .dockerignore || { echo "FOUT: afgeschermd staat niet in .dockerignore" >&2; exit 1; }
+
+echo "Alle toetsen geslaagd. (De stack als geheel: bash deploy/toets_keten.sh)"
