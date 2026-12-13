@@ -7,6 +7,8 @@ Python 3, alleen de standaardbibliotheek: er valt niets te installeren.
 python3 pijplijn/ophalen.py        # EML-bestanden van data.overheid.nl naar pijplijn/.cache/ (± 370 MB, buiten git)
 python3 pijplijn/bouwen.py         # schrijft data/
 python3 pijplijn/controleren.py    # sommen, zetels, vergelijking met de bron
+python3 pijplijn/kansen.py         # schrijft afgeschermd/: de kansenkaart per partij (buiten git)
+python3 pijplijn/voorkeur.py       # schrijft afgeschermd/: voorkeurstemmen per kandidaat (buiten git)
 bash scripts/test.sh               # alle toetsen
 ```
 
@@ -47,6 +49,22 @@ draaien.
 | `wijkprofiel.py` | CBS-kerncijfers per buurt, per indicator het nieuwste jaar dat gevuld is |
 | `bouwen.py` | Voegt alles samen en schrijft `data/` |
 | `controleren.py` | Bewaakt dat de cijfers kloppen |
+| `kansen.py` | Kansenkaart per partij en buurt, uit de openbare data. Uitvoer in `afgeschermd/` |
+| `voorkeur.py` | Stemmen per kandidaat per stembureau, uit de bronbestanden. Uitvoer in `afgeschermd/` |
+
+## Openbaar en afgeschermd
+
+`data/` is openbaar en staat in git. `afgeschermd/gemeenten/<kenmerk>/<partij>/` is voor
+ingelogde partijen: `kansen.json` en `kandidaten.json`, voor elke partij met een eigen lijst
+bij de laatste raadsverkiezing. Die map staat in `.gitignore` en `scripts/test.sh` faalt
+als er toch iets van in git belandt. De cijfers erin zijn afgeleid van openbare bronnen
+met openbare code; afgeschermd is het kant-en-klare instrument, niet de data. Op de server
+schrijft de pijplijn de map in een volume dat alleen via de inlogpoort te lezen is
+(`PIJPLIJN_AFGESCHERMD` wijst de plek aan).
+
+De kansenkaart drukt elk onderdeel uit in stemmen die een buurt achterloopt op het eigen
+gemiddelde van de partij in de gemeente; de opbouw staat bovenin `kansen.py` en op de
+pagina zelf onder 'Zo is dit berekend'.
 
 `opgezocht/postcodes.json` hoort in git: de opgezochte plek van elke stembureau-postcode.
 Daardoor geeft een herbouw byte voor byte dezelfde data en kan die zonder netwerk
@@ -72,6 +90,10 @@ Daardoor geeft een herbouw byte voor byte dezelfde data en kan die zonder netwer
   zet er een aantekening bij.
 - **Heemstede GR 2022**: de verkiezingsdefinitie vermeldt 1 zetel. Het aantal zetels komt
   daarom uit het aantal gekozenen.
+- **Het resultaatbestand nummert gekozenen op volgorde van verkiezing**, niet op hun
+  plaats op de lijst. Wie met voorkeurstemmen een ander voorbijgaat krijgt er een lager
+  nummer. `voorkeur.py` zoekt gekozenen daarom op naam terug op de kandidatenlijst, en
+  toont niemand als gekozen wanneer dat niet sluitend lukt.
 - **Geen postcode in de naam** vóór 2012/2014: de plek komt dan van het stembureau met
   dezelfde naam in het dichtstbijzijnde jaar.
 - **Een stembureau zegt waar gestemd is, niet waar de kiezer woont.** Stations,

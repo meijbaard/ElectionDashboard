@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "== Pijplijn: zelftoetsen"
-for script in ophalen eml partijen zetels gebieden stembureaus wijkprofiel bouwen controleren; do
+for script in ophalen eml partijen zetels gebieden stembureaus wijkprofiel bouwen controleren kansen voorkeur; do
   python3 -B "pijplijn/${script}.py" --zelftest
 done
 

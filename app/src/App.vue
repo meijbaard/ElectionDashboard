@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { BarChart3, Moon, Sun } from '@lucide/vue'
-import { RouterLink, RouterView } from 'vue-router'
+import { BarChart3, LogIn, Moon, Sun, User } from '@lucide/vue'
+import { onMounted } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { useSessie } from './stores/sessie.ts'
 import { useThema } from './stores/thema.ts'
 
 const thema = useThema()
+const sessie = useSessie()
+const route = useRoute()
+onMounted(() => sessie.laad())
 </script>
 
 <template>
@@ -16,6 +21,13 @@ const thema = useThema()
       </RouterLink>
       <div id="kop-midden" class="kop-midden"></div>
       <RouterLink to="/over" class="knop kaal">Over de cijfers</RouterLink>
+      <!-- Inloggen en het account zijn pagina's van de server, geen onderdeel van deze app. -->
+      <a v-if="sessie.ingelogd" class="knop kaal" href="/account" :title="`Ingelogd als ${sessie.sessie.naam ?? ''}`">
+        <User :size="16" aria-hidden="true" /><span class="knoptekst">{{ sessie.sessie.naam ?? 'Account' }}</span>
+      </a>
+      <a v-else-if="sessie.bereikbaar" class="knop kaal" :href="`/login?terug=${encodeURIComponent(route.fullPath)}`">
+        <LogIn :size="16" aria-hidden="true" /><span class="knoptekst">Voor partijen</span>
+      </a>
       <button
         class="knop kaal" type="button" @click="thema.wissel()"
         :aria-label="thema.thema === 'dark' ? 'Licht thema' : 'Donker thema'"
@@ -48,5 +60,6 @@ const thema = useThema()
 main:focus { outline: none; }
 .voet { border-top: 1px solid var(--border); color: var(--text-muted); font-size: 12.5px; }
 .voet-binnen { max-width: var(--breedte); margin: 0 auto; padding: 16px 20px 28px; }
-@media (max-width: 640px) { .merk span { display: none; } }
+.knop.kaal { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+@media (max-width: 640px) { .merk span, .knoptekst { display: none; } }
 </style>

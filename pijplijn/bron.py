@@ -84,7 +84,7 @@ def kandidatenlijst(verkiezing_id, telling_):
 def raad(verkiezing_id, telling_):
     """Zetels en gekozenen van een raadsverkiezing, voor zover de bestanden er zijn.
 
-    {'zetels': n, 'gekozen': {lijstnr: [kandidaatnrs]}, 'combinaties': [[lijstnrs]],
+    {'zetels': n, 'gekozen': {lijstnr: [gekozenen, op naam]}, 'combinaties': [[lijstnrs]],
      'kandidaten': {lijstnr: aantal}, 'aantekeningen': [...]}
     """
     aantekeningen = []

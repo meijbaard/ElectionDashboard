@@ -1,13 +1,16 @@
 <script setup lang="ts">
+import { Lock } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { laadIndex } from '../lib/data.ts'
 import { PAGINAS } from '../lib/paginas.ts'
 import type { GemeenteIngang } from '../lib/soorten.ts'
 import { useGemeente } from '../stores/gemeente.ts'
+import { useSessie } from '../stores/sessie.ts'
 
 const props = defineProps<{ gemeente: string }>()
 const winkel = useGemeente()
+const sessie = useSessie()
 const route = useRoute()
 const router = useRouter()
 const gemeenten = ref<GemeenteIngang[]>([])
@@ -27,8 +30,18 @@ watch(() => winkel.verkiezingId, (id) => {
 })
 
 const paginas = computed(() => PAGINAS.filter((p) => p.toegang === 'openbaar'))
+// Het partijdeel staat alleen in het menu voor wie het mag zien. Wie het adres
+// raadt krijgt de pagina wel, maar geen data: dat regelt de server.
+const mijnPartijen = computed(() => (winkel.manifest ? sessie.partijenIn(winkel.manifest) : []))
+const partijpaginas = computed(() => (mijnPartijen.value.length ? PAGINAS.filter((p) => p.toegang === 'partij') : []))
+const partij = computed(() => {
+  const uitAdres = route.params.partij as string | undefined
+  return uitAdres && mijnPartijen.value.some((p) => p.id === uitAdres) ? uitAdres : mijnPartijen.value[0]?.id
+})
 function naarGemeente(slug: string) {
-  router.push({ name: (route.name as string) ?? 'uitslag', params: { gemeente: slug } })
+  // Een partij uit de ene gemeente bestaat niet vanzelf in de andere: dan terug naar de uitslag.
+  const naam = route.params.partij ? 'uitslag' : (route.name as string) ?? 'uitslag'
+  router.push({ name: naam, params: { gemeente: slug } })
 }
 </script>
 
@@ -51,6 +64,16 @@ function naarGemeente(slug: string) {
         <component :is="pagina.icoon" :size="16" aria-hidden="true" />
         {{ pagina.naam }}
       </RouterLink>
+      <template v-if="partijpaginas.length && partij">
+        <span class="menu-groep"><Lock :size="13" aria-hidden="true" /> Voor partijen</span>
+        <RouterLink
+          v-for="pagina in partijpaginas" :key="pagina.id" class="menu-item"
+          :to="{ name: pagina.id, params: { gemeente, partij } }"
+        >
+          <component :is="pagina.icoon" :size="16" aria-hidden="true" />
+          {{ pagina.naam }}
+        </RouterLink>
+      </template>
     </div>
   </nav>
 
@@ -71,6 +94,10 @@ function naarGemeente(slug: string) {
 .menu-item {
   display: inline-flex; align-items: center; gap: 7px; padding: 10px 12px; white-space: nowrap;
   text-decoration: none; color: var(--text-muted); border-bottom: 2px solid transparent;
+}
+.menu-groep {
+  display: inline-flex; align-items: center; gap: 5px; margin-left: 10px; padding: 0 6px 0 14px; white-space: nowrap;
+  border-left: 1px solid var(--border); color: var(--text-muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em;
 }
 .menu-item:hover { color: var(--text); background: var(--hover); }
 .menu-item.router-link-exact-active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }

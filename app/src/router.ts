@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
-import { PAGINAS } from './lib/paginas.ts'
+import { PAGINAS, routepad } from './lib/paginas.ts'
 
 // Gemeenten staan in het adres als pad (/baarn/kaart), niet als subdomein:
 // 342 subdomeinen schalen niet, en een passkey hoort bij één domein.
@@ -9,8 +9,9 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/:gemeente([a-z0-9-]+)',
     component: () => import('./pages/GemeenteSchil.vue'),
-    props: true,
-    children: PAGINAS.map((pagina) => ({ path: pagina.pad, name: pagina.id, component: pagina.component })),
+    // Alleen de gemeente: de partij uit het adres is van de pagina eronder.
+    props: (route) => ({ gemeente: route.params.gemeente }),
+    children: PAGINAS.map((pagina) => ({ path: routepad(pagina), name: pagina.id, component: pagina.component, props: pagina.toegang === 'partij' })),
   },
   { path: '/:rest(.*)*', name: 'niet-gevonden', component: () => import('./pages/NietGevonden.vue') },
 ]

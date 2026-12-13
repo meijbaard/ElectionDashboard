@@ -1,0 +1,49 @@
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import type { Manifest, Partij, Sessie } from '../lib/soorten.ts'
+
+// Wie er is ingelogd en wat die mag zien. Dit stuurt alleen wat de schil
+// toont (menu, kiezers): of je de afgeschermde bestanden krijgt, beslissen
+// nginx en de api bij elke aanvraag opnieuw.
+export const useSessie = defineStore('sessie', () => {
+  const sessie = ref<Sessie>({ ingelogd: false })
+  /** De api heeft geantwoord; zonder api (alleen het openbare deel) tonen we ook geen inlogknop. */
+  const bereikbaar = ref(false)
+  let bezig: Promise<void> | null = null
+
+  function laad(): Promise<void> {
+    bezig ??= fetch('/api/ik', { headers: { Accept: 'application/json' } })
+      .then(async (antwoord) => {
+        const soort = antwoord.headers.get('content-type') ?? ''
+        if (!soort.includes('application/json')) return
+        bereikbaar.value = true
+        sessie.value = antwoord.ok ? (await antwoord.json()) as Sessie : { ingelogd: false }
+      })
+      .catch(() => { /* geen api: het openbare deel werkt gewoon */ })
+    return bezig
+  }
+
+  const ingelogd = computed(() => sessie.value.ingelogd)
+
+  /** Mag deze bezoeker het partijdeel van deze partij in deze gemeente zien? */
+  function magPartij(slug: string, partij: string): boolean {
+    if (!sessie.value.ingelogd) return false
+    if (sessie.value.beheerder) return true
+    return (sessie.value.toegang ?? []).some((t) => t.gemeente === slug && (!t.partij || t.partij === partij))
+  }
+
+  /** De partijen met een partijdeel die deze bezoeker in deze gemeente mag zien. */
+  function partijenIn(manifest: Manifest): Partij[] {
+    return partijenMetDashboard(manifest).filter((p) => magPartij(manifest.slug, p.id))
+  }
+
+  return { sessie, bereikbaar, ingelogd, laad, magPartij, partijenIn }
+})
+
+/** Partijen met een eigen lijst bij de laatste raadsverkiezing: voor die maakt de pijplijn een partijdeel. */
+export function partijenMetDashboard(manifest: Manifest): Partij[] {
+  const raad = manifest.verkiezingen.filter((v) => v.soort === 'GR')
+  const laatste = raad[raad.length - 1]?.id
+  if (!laatste) return []
+  return manifest.partijen.filter((p) => p.lijsten[laatste] && !p.lijsten[laatste].via)
+}

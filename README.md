@@ -2,15 +2,17 @@
 
 > **In opbouw (tak `claude/kind-sagan-20sksa`).** Het dashboard wordt opnieuw opgezet:
 > rechtstreeks op de officiële bestanden van de Kiesraad, voor elke gemeente dezelfde vorm,
-> eerst Baarn en Woudenberg. De pijplijn, de data en het openbare deel van de nieuwe site
-> staan er (`pijplijn/`, `data/`, `app/`); het afgeschermde partijdeel volgt. Tot de nieuwe
-> site is uitgerold draait de oude pagina hieronder ongewijzigd door.
+> eerst Baarn en Woudenberg. De pijplijn, de data en de nieuwe site staan er (`pijplijn/`,
+> `data/`, `app/`), met een partijdeel (kansenkaart, voorkeurstemmen, wijkduiding) dat nog
+> achter een inlog komt. Tot de nieuwe site is uitgerold draait de oude pagina hieronder
+> ongewijzigd door.
 
 ## Nieuwe opzet
 
 | Map | Wat |
 |---|---|
 | `pijplijn/` | Haalt de Kiesraad-bestanden op, controleert ze en schrijft `data/`. Zie [pijplijn/README.md](pijplijn/README.md) |
+| `afgeschermd/` | Uitvoer voor ingelogde partijen. **Nooit in git**: deze repo is openbaar |
 | `data/` | De openbare data: per gemeente uitslagen per stembureau (2010–2026), partijen, buurtgrenzen en CBS-wijkprofiel |
 | `app/` | De site: Vue 3 + Vite + TypeScript. Zie [app/README.md](app/README.md) |
 | `scripts/test.sh` | Alle toetsen |

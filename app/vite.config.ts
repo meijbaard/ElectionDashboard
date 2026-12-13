@@ -32,8 +32,40 @@ function openbareData(): Plugin {
   }
 }
 
+// ALLEEN bij `npm run dev`: de afgeschermde uitvoer van de pijplijn en een
+// proefsessie als beheerder, zodat het partijdeel te ontwikkelen is zonder de
+// server uit deploy/. Er is hier bewust geen closeBundle: wat afgeschermd is
+// komt nooit in dist/. Op de server bewaakt nginx /partij-data/ met een vraag
+// aan de api, en antwoordt de api zelf op /api/ik.
+const AFGESCHERMD = resolve(__dirname, '../afgeschermd/gemeenten')
+
+function proefsessie(): Plugin {
+  return {
+    name: 'proefsessie',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api/ik', (_verzoek, antwoord) => {
+        antwoord.setHeader('Content-Type', 'application/json; charset=utf-8')
+        antwoord.end(JSON.stringify({ ingelogd: true, naam: 'Proefsessie', beheerder: true, toegang: [] }))
+      })
+      server.middlewares.use('/partij-data', (verzoek, antwoord, verder) => {
+        const pad = normalize(decodeURIComponent((verzoek.url ?? '/').split('?')[0]))
+        const bestand = join(AFGESCHERMD, pad)
+        if (!bestand.startsWith(AFGESCHERMD) || extname(bestand) !== '.json') return verder()
+        if (!existsSync(bestand) || !statSync(bestand).isFile()) {
+          antwoord.statusCode = 404
+          antwoord.setHeader('Content-Type', 'application/json; charset=utf-8')
+          return antwoord.end('{"fout":"niet gevonden"}')
+        }
+        antwoord.setHeader('Content-Type', SOORTEN['.json'])
+        createReadStream(bestand).pipe(antwoord)
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [vue(), openbareData()],
+  plugins: [vue(), openbareData(), proefsessie()],
   build: { target: 'es2022', chunkSizeWarningLimit: 700 },
   preview: { port: 4173 },
 })

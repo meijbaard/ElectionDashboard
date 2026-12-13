@@ -1,20 +1,23 @@
 // Haalt de data van de pijplijn op. Elk bestand één keer per bezoek.
 
-import type { Begrip, Bron, Gebieden, GemeenteIngang, Manifest, Uitslagen, Wijkprofiel } from './soorten.ts'
+import type { Begrip, Bron, Gebieden, GemeenteIngang, Kandidaten, Kansen, Manifest, Uitslagen, Wijkprofiel } from './soorten.ts'
 
 const BASIS = '/data'
+// Afgeschermde bestanden: nginx vraagt de api per aanvraag of deze bezoeker ze mag zien.
+const AFGESCHERMD = '/partij-data'
 const geheugen = new Map<string, Promise<unknown>>()
 
 export class DataFout extends Error {
   constructor(public pad: string, public status: number) {
-    super(status === 404 ? `Niet gevonden: ${pad}` : `Kon ${pad} niet laden (${status})`)
+    super(status === 404 ? `Niet gevonden: ${pad}` : status === 401 ? 'Niet ingelogd' : status === 403 ? 'Geen toegang' : `Kon ${pad} niet laden (${status})`)
   }
 }
 
-function haal<T>(pad: string): Promise<T> {
-  let belofte = geheugen.get(pad) as Promise<T> | undefined
+function haal<T>(pad: string, basis = BASIS): Promise<T> {
+  const sleutel = `${basis}/${pad}`
+  let belofte = geheugen.get(sleutel) as Promise<T> | undefined
   if (!belofte) {
-    belofte = fetch(`${BASIS}/${pad}`, { headers: { Accept: 'application/json' } }).then((antwoord) => {
+    belofte = fetch(sleutel, { headers: { Accept: 'application/json' } }).then((antwoord) => {
       // Een enkele-pagina-app antwoordt op een onbekend pad met index.html;
       // dat is geen data, ook al is de status 200.
       const soort = antwoord.headers.get('content-type') ?? ''
@@ -22,8 +25,8 @@ function haal<T>(pad: string): Promise<T> {
       return antwoord.json() as Promise<T>
     })
     // Een mislukte aanvraag niet onthouden: de volgende poging mag opnieuw.
-    belofte.catch(() => geheugen.delete(pad))
-    geheugen.set(pad, belofte)
+    belofte.catch(() => geheugen.delete(sleutel))
+    geheugen.set(sleutel, belofte)
   }
   return belofte
 }
@@ -35,3 +38,6 @@ export const laadManifest = (slug: string) => haal<Manifest>(`gemeenten/${slug}/
 export const laadUitslagen = (slug: string) => haal<Uitslagen>(`gemeenten/${slug}/uitslagen.json`)
 export const laadGebieden = (slug: string) => haal<Gebieden>(`gemeenten/${slug}/gebieden.geojson`)
 export const laadWijkprofiel = (slug: string) => haal<Wijkprofiel>(`gemeenten/${slug}/wijkprofiel.json`)
+
+export const laadKansen = (slug: string, partij: string) => haal<Kansen>(`${slug}/${partij}/kansen.json`, AFGESCHERMD)
+export const laadKandidaten = (slug: string, partij: string) => haal<Kandidaten>(`${slug}/${partij}/kandidaten.json`, AFGESCHERMD)

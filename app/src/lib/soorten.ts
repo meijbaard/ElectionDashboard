@@ -179,3 +179,97 @@ export interface Gebieden {
   bron: string
   features: GebiedFeature[]
 }
+
+// --- Afgeschermd: alleen voor ingelogde partijen (pijplijn/kansen.py, voorkeur.py) ---
+
+export type Typering = 'winnen' | 'mobiliseren' | 'vasthouden' | 'lage prioriteit'
+
+export interface Kansonderdelen {
+  /** Verschil met het eigen gemeentegemiddelde, in procentpunten en in stemmen die dat scheelt. */
+  achterstand: { punten: number; stemmen: number }
+  gat: { landelijk: number; verwacht: number; punten: number; stemmen: number; pool: number; verkiezingen: number } | null
+  mobilisatie: { uitval: number; thuisblijvers: number; aanhang: number; stemmen: number; pool: number } | null
+  trend: { punten: number; relatief: number | null } | null
+  beweeglijkheid: number | null
+}
+
+export interface Kansbuurt {
+  code: string
+  naam: string
+  /** Buurten zonder stembureau die hier vermoedelijk stemmen. */
+  bedient: string[]
+  stembureaus: string[]
+  geldig: number
+  stemmen: number
+  aandeel: number
+  onderdelen: Kansonderdelen
+  winbaar: number
+  mobiliseerbaar: number
+  potentieel: number
+  typering: Typering
+  zekerheid: 'redelijk' | 'beperkt' | 'laag'
+  kanttekeningen: string[]
+}
+
+export interface Kansen {
+  gemeente: string
+  partij: { id: string; naam: string; soort?: string }
+  verkiezingen: { nu: string; vorige: string | null; landelijk: string[]; kamer: string | null }
+  gemeentecijfers: {
+    stemmen: number
+    aandeel: number | null
+    maatstaf: number
+    landelijk: number | null
+    omzetting: number | null
+    trend: number | null
+    uitval: number | null
+    beweeglijkheid: number | null
+    zetels: { aantal: number | null; raad: number; tot_volgende_zetel: number | null; marge_laatste_zetel: number | null } | null
+  }
+  regels: { sterk_vanaf: number; drempel_stemmen: number; weinig_stemmen: number; matig_stemmen: number }
+  typeringen: Record<Typering, string>
+  totaal: { winbaar: number; mobiliseerbaar: number; potentieel: number }
+  buurten: Kansbuurt[]
+}
+
+export interface Kandidaat {
+  nr: number
+  naam: string
+  woonplaats: string | null
+  stemmen: number
+  gekozen: boolean
+  /** Gekozen met voorkeurstemmen (en niet op lijstvolgorde). */
+  met_voorkeur: boolean
+  drempel_gehaald: boolean
+  /** Stemmen per stembureau, in de volgorde van de openbare uitslag. */
+  per_bureau: number[]
+}
+
+export interface Kandidatenlijst {
+  nr: number
+  naam: string
+  stemmen: number
+  zetels?: number | null
+  via?: VerwanteLijsten['via']
+  kandidaten: Kandidaat[]
+}
+
+export interface Kandidaten {
+  gemeente: string
+  partij: { id: string; naam: string }
+  verkiezingen: Record<string, {
+    voorkeurdrempel: { procent: number | null; stemmen: number | null }
+    heeft_namen: boolean
+    heeft_gekozenen: boolean
+    lijsten: Kandidatenlijst[]
+  }>
+}
+
+/** Wat /api/ik over de bezoeker zegt. De schil verbergt hiermee; de server beslist. */
+export interface Sessie {
+  ingelogd: boolean
+  naam?: string
+  beheerder?: boolean
+  /** Per gemeente (slug) en partij; partij leeg = alle partijen in die gemeente. */
+  toegang?: { gemeente: string; partij: string | null; rol: string }[]
+}

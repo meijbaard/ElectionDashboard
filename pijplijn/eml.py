@@ -237,7 +237,14 @@ def lees_definitie(stroom):
 
 
 def lees_resultaat(stroom):
-    """Leest een Resultaat (520): per lijstnummer de gekozen kandidaatnummers."""
+    """Leest een Resultaat (520): per lijstnummer de gekozenen.
+
+    Het kandidaatnummer in dit bestand is de volgorde waarin iemand gekozen
+    is, niet de plaats op de lijst: wie met voorkeurstemmen een ander
+    voorbijgaat krijgt hier een lager nummer. Wie de gekozene op de lijst wil
+    terugvinden moet dat dus op naam doen. 'Ranking' 1 betekent gekozen met
+    voorkeurstemmen, 2 op lijstvolgorde.
+    """
     gekozen = {}
     huidige = None
     for _, element in ET.iterparse(stroom, events=("end",)):
@@ -248,9 +255,11 @@ def lees_resultaat(stroom):
             huidige = _getal(lijst.get("Id"))
             gekozen.setdefault(huidige, {"naam": (lijst.findtext(NS + "RegisteredName") or "").strip(), "gekozen": []})
         else:
-            kandidaat = element.find(NS + "Candidate/" + NS + "CandidateIdentifier")
+            kandidaat = element.find(NS + "Candidate")
             if kandidaat is not None and huidige is not None and element.findtext(NS + "Elected") == "yes":
-                gekozen[huidige]["gekozen"].append(_getal(kandidaat.get("Id")))
+                persoon = _naam(kandidaat)
+                persoon["met_voorkeur"] = element.findtext(NS + "Ranking") == "1"
+                gekozen[huidige]["gekozen"].append(persoon)
         element.clear()
     return gekozen
 
@@ -297,6 +306,20 @@ def zelftest():
     definitie = lees_definitie(io.BytesIO(
         b"<EML><kr:NumberOfSeats>21</kr:NumberOfSeats><kr:PreferenceThreshold>25</kr:PreferenceThreshold></EML>"))
     assert definitie == {"zetels": 21, "voorkeurdrempel": 25}, definitie
+    # Resultaat: het nummer is de volgorde van verkiezing; de naam zegt wie het is.
+    def gekozene(nr, achternaam, rang, gekozen="yes"):
+        return (f'<Selection><Candidate><CandidateIdentifier Id="{nr}"/><CandidateFullName>'
+                f'<xnl:PersonName xmlns:xnl="{XNL[1:-1]}"><xnl:NameLine NameType="Initials">A.</xnl:NameLine>'
+                f'<xnl:LastName>{achternaam}</xnl:LastName></xnl:PersonName></CandidateFullName></Candidate>'
+                f'<Ranking>{rang}</Ranking><Elected>{gekozen}</Elected></Selection>')
+    resultaat = lees_resultaat(io.BytesIO((
+        f'<EML xmlns="{NS[1:-1]}"><Result><Election><Contest>'
+        '<Selection><AffiliationIdentifier Id="1"><RegisteredName>Lijst A</RegisteredName></AffiliationIdentifier><Elected>yes</Elected></Selection>'
+        + gekozene(1, "Zomer", 1) + gekozene(2, "Akker", 2) + gekozene(3, "Beek", 2, "no") +
+        '<Selection><AffiliationIdentifier Id="2"><RegisteredName>Lijst B</RegisteredName></AffiliationIdentifier><Elected>no</Elected></Selection>'
+        '</Contest></Election></Result></EML>').encode()))
+    assert [(g["achternaam"], g["met_voorkeur"]) for g in resultaat[1]["gekozen"]] == [("Zomer", True), ("Akker", False)], resultaat
+    assert resultaat[2]["gekozen"] == []
     print("eml: zelftest geslaagd")
 
 

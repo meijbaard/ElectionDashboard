@@ -23,9 +23,23 @@ npm run preview    # het bouwsel bekijken op poort 4173
 | `/<gemeente>/zetels` | Zetelverdeling, de berekening stap voor stap, en 'wat als' |
 | `/<gemeente>/wijken` | CBS-wijkprofiel per buurt, naast de uitslag |
 | `/over` | Bronnen, begrippen en kanttekeningen |
+| `/<gemeente>/partij/<partij>/kansen` | **Afgeschermd.** Kansenkaart: waar valt iets te halen |
+| `/<gemeente>/partij/<partij>/voorkeur` | **Afgeschermd.** Voorkeurstemmen per kandidaat en buurt |
+| `/<gemeente>/partij/<partij>/duiding` | **Afgeschermd.** Kansenkaart naast het CBS-wijkprofiel |
 
 De gekozen verkiezing staat in het adres (`?v=GR2026`), zodat elke weergave te delen is.
 De server moet onbekende paden naar `index.html` sturen (history-modus).
+
+## Het partijdeel
+
+De pagina's zelf zijn openbare code; afgeschermd zijn de bestanden onder `/partij-data/`.
+De schil vraagt bij `/api/ik` wie er is ingelogd en verbergt daarmee het menu, maar of een
+bezoeker een bestand krijgt beslist de server bij elke aanvraag (401 niet ingelogd,
+403 geen toegang tot deze partij of gemeente).
+
+Bij `npm run dev` serveert Vite de map `../afgeschermd/` en een proefsessie als beheerder,
+zodat het partijdeel zonder server te ontwikkelen is. Dat gebeurt alleen in de
+ontwikkelserver: `npm run build` neemt niets afgeschermds mee naar `dist/`.
 
 ## Opbouw
 
