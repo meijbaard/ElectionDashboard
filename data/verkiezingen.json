@@ -1,0 +1,164 @@
+{
+ "verkiezingen": [
+  {
+   "id": "TK2010",
+   "soort": "TK",
+   "datum": "2010-06-09",
+   "naam": "Tweede Kamer 2010",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2010"
+   }
+  },
+  {
+   "id": "TK2012",
+   "soort": "TK",
+   "datum": "2012-09-12",
+   "naam": "Tweede Kamer 2012",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2012"
+   }
+  },
+  {
+   "id": "GR2014",
+   "soort": "GR",
+   "datum": "2014-03-19",
+   "naam": "Gemeenteraad 2014",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2014"
+   }
+  },
+  {
+   "id": "EP2014",
+   "soort": "EP",
+   "datum": "2014-05-22",
+   "naam": "Europees Parlement 2014",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslag-van-het-europees-parlement-2014"
+   }
+  },
+  {
+   "id": "PS2015",
+   "soort": "PS",
+   "datum": "2015-03-18",
+   "naam": "Provinciale Staten 2015",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezngsuitslag-provinciale-staten-2015"
+   }
+  },
+  {
+   "id": "TK2017",
+   "soort": "TK",
+   "datum": "2017-03-15",
+   "naam": "Tweede Kamer 2017",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2017"
+   }
+  },
+  {
+   "id": "GR2018",
+   "soort": "GR",
+   "datum": "2018-03-21",
+   "naam": "Gemeenteraad 2018",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2018"
+   }
+  },
+  {
+   "id": "PS2019",
+   "soort": "PS",
+   "datum": "2019-03-20",
+   "naam": "Provinciale Staten 2019",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslag-provinciale-staten-2019"
+   }
+  },
+  {
+   "id": "EP2019",
+   "soort": "EP",
+   "datum": "2019-05-23",
+   "naam": "Europees Parlement 2019",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslag-europees-parlement-2019"
+   }
+  },
+  {
+   "id": "TK2021",
+   "soort": "TK",
+   "datum": "2021-03-17",
+   "naam": "Tweede Kamer 2021",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2021"
+   }
+  },
+  {
+   "id": "GR2022",
+   "soort": "GR",
+   "datum": "2022-03-16",
+   "naam": "Gemeenteraad 2022",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2022"
+   }
+  },
+  {
+   "id": "PS2023",
+   "soort": "PS",
+   "datum": "2023-03-15",
+   "naam": "Provinciale Staten 2023",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslag-provinciale-staten-2023"
+   }
+  },
+  {
+   "id": "TK2023",
+   "soort": "TK",
+   "datum": "2023-11-22",
+   "naam": "Tweede Kamer 2023",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2023"
+   }
+  },
+  {
+   "id": "EP2024",
+   "soort": "EP",
+   "datum": "2024-06-06",
+   "naam": "Europees Parlement 2024",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslag-europees-parlement-2024"
+   }
+  },
+  {
+   "id": "TK2025",
+   "soort": "TK",
+   "datum": "2025-10-29",
+   "naam": "Tweede Kamer 2025",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslag-tweede-kamer-2025"
+   }
+  },
+  {
+   "id": "GR2026",
+   "soort": "GR",
+   "datum": "2026-03-18",
+   "naam": "Gemeenteraad 2026",
+   "bron": {
+    "id": "kiesraad",
+    "dataset": "https://data.overheid.nl/dataset/verkiezingsuitslagen-gemeenteraad-2026"
+   }
+  }
+ ]
+}

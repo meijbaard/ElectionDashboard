@@ -1,0 +1,50 @@
+{
+ "toelichting": "Welke CBS-kerncijfers het wijkprofiel toont. 'kolom' is de CBS-kolomnaam zonder volgnummer (dat nummer verschilt per jaar). Met 'noemer' wordt het cijfer een aandeel: kolom gedeeld door de (som van de) noemer. Herkomstcijfers staan er bewust niet in: het dashboard is ook een campagne-instrument.",
+ "tabellen": [
+  {"id": "86165NED", "jaar": 2025},
+  {"id": "85984NED", "jaar": 2024},
+  {"id": "85618NED", "jaar": 2023}
+ ],
+ "groepen": [
+  {"id": "bevolking", "naam": "Bevolking"},
+  {"id": "wonen", "naam": "Wonen"},
+  {"id": "opleiding", "naam": "Opleiding"},
+  {"id": "werk", "naam": "Werk en inkomen"},
+  {"id": "omgeving", "naam": "Omgeving"}
+ ],
+ "indicatoren": [
+  {"id": "inwoners", "groep": "bevolking", "naam": "Inwoners", "eenheid": "aantal", "kolom": "AantalInwoners"},
+  {"id": "dichtheid", "groep": "bevolking", "naam": "Inwoners per km²", "eenheid": "per km²", "kolom": "Bevolkingsdichtheid"},
+  {"id": "leeftijd_0_15", "groep": "bevolking", "naam": "0 tot 15 jaar", "eenheid": "%", "kolom": "k_0Tot15Jaar", "noemer": ["AantalInwoners"]},
+  {"id": "leeftijd_15_25", "groep": "bevolking", "naam": "15 tot 25 jaar", "eenheid": "%", "kolom": "k_15Tot25Jaar", "noemer": ["AantalInwoners"]},
+  {"id": "leeftijd_25_45", "groep": "bevolking", "naam": "25 tot 45 jaar", "eenheid": "%", "kolom": "k_25Tot45Jaar", "noemer": ["AantalInwoners"]},
+  {"id": "leeftijd_45_65", "groep": "bevolking", "naam": "45 tot 65 jaar", "eenheid": "%", "kolom": "k_45Tot65Jaar", "noemer": ["AantalInwoners"]},
+  {"id": "leeftijd_65_plus", "groep": "bevolking", "naam": "65 jaar of ouder", "eenheid": "%", "kolom": "k_65JaarOfOuder", "noemer": ["AantalInwoners"]},
+  {"id": "huishoudens", "groep": "bevolking", "naam": "Huishoudens", "eenheid": "aantal", "kolom": "HuishoudensTotaal"},
+  {"id": "eenpersoons", "groep": "bevolking", "naam": "Eenpersoonshuishoudens", "eenheid": "%", "kolom": "Eenpersoonshuishoudens", "noemer": ["HuishoudensTotaal"]},
+  {"id": "met_kinderen", "groep": "bevolking", "naam": "Huishoudens met kinderen", "eenheid": "%", "kolom": "HuishoudensMetKinderen", "noemer": ["HuishoudensTotaal"]},
+  {"id": "huishoudgrootte", "groep": "bevolking", "naam": "Gemiddelde huishoudensgrootte", "eenheid": "personen", "kolom": "GemiddeldeHuishoudensgrootte"},
+
+  {"id": "woningen", "groep": "wonen", "naam": "Woningen", "eenheid": "aantal", "kolom": "Woningvoorraad"},
+  {"id": "woz", "groep": "wonen", "naam": "Gemiddelde WOZ-waarde", "eenheid": "× € 1.000", "kolom": "GemiddeldeWOZWaardeVanWoningen"},
+  {"id": "koop", "groep": "wonen", "naam": "Koopwoningen", "eenheid": "%", "kolom": "Koopwoningen"},
+  {"id": "huur_corporatie", "groep": "wonen", "naam": "Huur van woningcorporatie", "eenheid": "%", "kolom": "InBezitWoningcorporatie"},
+  {"id": "huur_overig", "groep": "wonen", "naam": "Huur van overige verhuurders", "eenheid": "%", "kolom": "InBezitOverigeVerhuurders"},
+  {"id": "meergezins", "groep": "wonen", "naam": "Appartementen (meergezinswoningen)", "eenheid": "%", "kolom": "PercentageMeergezinswoning"},
+
+  {"id": "opleiding_laag", "groep": "opleiding", "naam": "Basisonderwijs, vmbo, mbo 1", "eenheid": "%", "kolom": "BasisonderwijsVmboMbo1", "noemer": ["BasisonderwijsVmboMbo1", "HavoVwoMbo24", "HboWo"], "toelichting": "Aandeel van de inwoners van 15 tot 75 jaar van wie het opleidingsniveau bekend is."},
+  {"id": "opleiding_midden", "groep": "opleiding", "naam": "Havo, vwo, mbo 2-4", "eenheid": "%", "kolom": "HavoVwoMbo24", "noemer": ["BasisonderwijsVmboMbo1", "HavoVwoMbo24", "HboWo"], "toelichting": "Aandeel van de inwoners van 15 tot 75 jaar van wie het opleidingsniveau bekend is."},
+  {"id": "opleiding_hoog", "groep": "opleiding", "naam": "Hbo of wo", "eenheid": "%", "kolom": "HboWo", "noemer": ["BasisonderwijsVmboMbo1", "HavoVwoMbo24", "HboWo"], "toelichting": "Aandeel van de inwoners van 15 tot 75 jaar van wie het opleidingsniveau bekend is."},
+
+  {"id": "arbeidsparticipatie", "groep": "werk", "naam": "Nettoarbeidsparticipatie", "eenheid": "%", "kolom": "Nettoarbeidsparticipatie", "toelichting": "Aandeel van de inwoners van 15 tot 75 jaar met betaald werk."},
+  {"id": "zelfstandigen", "groep": "werk", "naam": "Zelfstandigen onder de werkenden", "eenheid": "%", "kolom": "PercentageZelfstandigen"},
+  {"id": "inkomen", "groep": "werk", "naam": "Gemiddeld inkomen per inwoner", "eenheid": "× € 1.000", "kolom": "GemiddeldInkomenPerInwoner"},
+  {"id": "laag_inkomen", "groep": "werk", "naam": "Huishoudens in de laagste 40% inkomens", "eenheid": "%", "kolom": "k_40HuishoudensMetLaagsteInkomen", "toelichting": "Landelijk is dit per definitie 40%; hoger betekent meer huishoudens met een laag inkomen dan gemiddeld."},
+  {"id": "hoog_inkomen", "groep": "werk", "naam": "Huishoudens in de hoogste 20% inkomens", "eenheid": "%", "kolom": "k_20HuishoudensMetHoogsteInkomen", "toelichting": "Landelijk is dit per definitie 20%."},
+  {"id": "bijstand", "groep": "werk", "naam": "Personen met bijstand", "eenheid": "per 1.000 inwoners", "kolom": "PersonenPerSoortUitkeringBijstand", "noemer": ["AantalInwoners"], "factor": 1000},
+
+  {"id": "stedelijkheid", "groep": "omgeving", "naam": "Stedelijkheid", "eenheid": "klasse 1-5", "kolom": "MateVanStedelijkheid", "toelichting": "1 = zeer sterk stedelijk, 5 = niet stedelijk."},
+  {"id": "autos", "groep": "omgeving", "naam": "Personenauto's per huishouden", "eenheid": "per huishouden", "kolom": "PersonenautoSParticulierenPerHh", "ook": ["PersonenautoSPerHuishouden"]},
+  {"id": "afstand_supermarkt", "groep": "omgeving", "naam": "Afstand tot grote supermarkt", "eenheid": "km", "kolom": "AfstandTotGroteSupermarkt"}
+ ]
+}

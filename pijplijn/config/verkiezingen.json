@@ -1,0 +1,21 @@
+{
+  "toelichting": "Register van verkiezingen. 'dataset' is de naam van de dataset van de Kiesraad op data.overheid.nl; de bestanden daarin zoekt ophalen.py zelf op via de CKAN-API, zodat een hernoemd bestand geen codewijziging vraagt.",
+  "verkiezingen": [
+    {"id": "TK2010", "soort": "TK", "datum": "2010-06-09", "dataset": "verkiezingsuitslag-tweede-kamer-2010"},
+    {"id": "TK2012", "soort": "TK", "datum": "2012-09-12", "dataset": "verkiezingsuitslag-tweede-kamer-2012"},
+    {"id": "GR2014", "soort": "GR", "datum": "2014-03-19", "dataset": "verkiezingsuitslagen-gemeenteraad-2014"},
+    {"id": "EP2014", "soort": "EP", "datum": "2014-05-22", "dataset": "verkiezingsuitslag-van-het-europees-parlement-2014"},
+    {"id": "PS2015", "soort": "PS", "datum": "2015-03-18", "dataset": "verkiezngsuitslag-provinciale-staten-2015"},
+    {"id": "TK2017", "soort": "TK", "datum": "2017-03-15", "dataset": "verkiezingsuitslag-tweede-kamer-2017"},
+    {"id": "GR2018", "soort": "GR", "datum": "2018-03-21", "dataset": "verkiezingsuitslagen-gemeenteraad-2018"},
+    {"id": "PS2019", "soort": "PS", "datum": "2019-03-20", "dataset": "verkiezingsuitslag-provinciale-staten-2019"},
+    {"id": "EP2019", "soort": "EP", "datum": "2019-05-23", "dataset": "verkiezingsuitslag-europees-parlement-2019"},
+    {"id": "TK2021", "soort": "TK", "datum": "2021-03-17", "dataset": "verkiezingsuitslag-tweede-kamer-2021"},
+    {"id": "GR2022", "soort": "GR", "datum": "2022-03-16", "dataset": "verkiezingsuitslagen-gemeenteraad-2022"},
+    {"id": "PS2023", "soort": "PS", "datum": "2023-03-15", "dataset": "verkiezingsuitslag-provinciale-staten-2023"},
+    {"id": "TK2023", "soort": "TK", "datum": "2023-11-22", "dataset": "verkiezingsuitslag-tweede-kamer-2023"},
+    {"id": "EP2024", "soort": "EP", "datum": "2024-06-06", "dataset": "verkiezingsuitslag-europees-parlement-2024"},
+    {"id": "TK2025", "soort": "TK", "datum": "2025-10-29", "dataset": "verkiezingsuitslag-tweede-kamer-2025"},
+    {"id": "GR2026", "soort": "GR", "datum": "2026-03-18", "dataset": "verkiezingsuitslagen-gemeenteraad-2026"}
+  ]
+}

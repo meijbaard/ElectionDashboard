@@ -1,0 +1,18 @@
+{
+ "toelichting": "Begrippen die het dashboard gebruikt, in gewone taal. De schil toont ze als uitleg bij een cijfer.",
+ "begrippen": [
+  {"id": "kiesgerechtigden", "naam": "Kiesgerechtigden", "uitleg": "Het aantal inwoners dat bij deze verkiezing mocht stemmen. Dit getal bestaat alleen voor de gemeente als geheel: omdat je in elk stembureau van je gemeente mag stemmen, hoort een kiezer niet bij één stembureau."},
+  {"id": "opkomst", "naam": "Opkomst", "uitleg": "Het aantal getelde stembiljetten (geldig, blanco en ongeldig) gedeeld door het aantal kiesgerechtigden. De Kiesraad rekent met het aantal toegelaten kiezers; het verschil is hooguit enkele stemmen."},
+  {"id": "geldig", "naam": "Geldige stemmen", "uitleg": "Stemmen op een kandidaat. Blanco en ongeldige stemmen tellen wel mee voor de opkomst, niet voor de zetelverdeling."},
+  {"id": "stembureau", "naam": "Stembureau", "uitleg": "De uitslag per stembureau zegt waar is gestemd, niet waar de kiezers wonen. Het benadert de buurt, maar is geen telling van de bewoners."},
+  {"id": "buurtcijfer", "naam": "Uitslag per buurt", "uitleg": "De optelsom van de gewone stembureaus die in die buurt staan. Stembureaus op een station, bijzondere stembureaus, briefstembureaus en vervroegd stemmen tellen daarin niet mee, omdat hun kiezers uit de hele gemeente komen. Een buurt zonder stembureau heeft geen eigen cijfer."},
+  {"id": "kiesdeler", "naam": "Kiesdeler", "uitleg": "Het aantal geldige stemmen gedeeld door het aantal zetels: zoveel stemmen is één volle zetel waard."},
+  {"id": "restzetel", "naam": "Restzetel", "uitleg": "Een zetel die overblijft nadat elke lijst haar volle zetels heeft gekregen. In een raad van 19 zetels of meer gaan restzetels naar de grootste gemiddelden; in een kleinere raad naar de grootste overschotten, waarbij een lijst minstens 75% van de kiesdeler moet hebben gehaald."},
+  {"id": "grootste_gemiddelden", "naam": "Grootste gemiddelden", "uitleg": "Elke restzetel gaat naar de lijst die, als ze die zetel erbij krijgt, het hoogste aantal stemmen per zetel heeft. Dit stelsel is gunstig voor grote lijsten."},
+  {"id": "grootste_overschotten", "naam": "Grootste overschotten", "uitleg": "Restzetels gaan naar de lijsten die na aftrek van hun volle zetels de meeste stemmen overhouden. Dit stelsel is gunstiger voor kleine lijsten."},
+  {"id": "lijstencombinatie", "naam": "Lijstencombinatie", "uitleg": "Tot en met 2017 konden lijsten zich verbinden; bij het verdelen van de restzetels telden ze dan als één lijst. Lijstencombinaties zijn afgeschaft."},
+  {"id": "lijstuitputting", "naam": "Lijstuitputting", "uitleg": "Een lijst kan niet meer zetels krijgen dan ze kandidaten heeft. Wat ze teveel zou krijgen gaat naar een andere lijst."},
+  {"id": "loting", "naam": "Loting", "uitleg": "Hebben twee lijsten precies evenveel recht op de laatste zetel, dan beslist het lot. Een berekening kan die uitkomst niet voorspellen."},
+  {"id": "gezamenlijke_lijst", "naam": "Gezamenlijke lijst", "uitleg": "Partijen die met één lijst meedoen, zoals GroenLinks-PvdA of ChristenUnie-SGP. Bij een vergelijking door de jaren telt het dashboard de afzonderlijke lijsten van eerdere jaren bij elkaar op, en meldt dat erbij."}
+ ]
+}

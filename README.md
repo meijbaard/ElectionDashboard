@@ -1,4 +1,27 @@
-# Verkiezingsdashboard Gemeente Baarn
+# Verkiezingsdashboard
+
+> **In opbouw (tak `claude/kind-sagan-20sksa`).** Het dashboard wordt opnieuw opgezet:
+> rechtstreeks op de officiële bestanden van de Kiesraad, voor elke gemeente dezelfde vorm,
+> eerst Baarn en Woudenberg. De pijplijn en de data staan er (`pijplijn/`, `data/`); de
+> nieuwe site volgt. Tot die klaar is draait de oude pagina hieronder ongewijzigd door.
+
+## Nieuwe opzet
+
+| Map | Wat |
+|---|---|
+| `pijplijn/` | Haalt de Kiesraad-bestanden op, controleert ze en schrijft `data/`. Zie [pijplijn/README.md](pijplijn/README.md) |
+| `data/` | De openbare data: per gemeente uitslagen per stembureau (2010–2026), partijen, buurtgrenzen en CBS-wijkprofiel |
+| `scripts/test.sh` | Alle toetsen |
+
+Bronnen: Kiesraad (verkiezingsuitslagen, CC0), CBS (wijk- en buurtkaart, kerncijfers), PDOK.
+
+```bash
+python3 pijplijn/ophalen.py && python3 pijplijn/bouwen.py && bash scripts/test.sh
+```
+
+---
+
+# Oude pagina: Verkiezingsdashboard Gemeente Baarn
 
 Dit project bevat een interactief dashboard voor het analyseren van verkiezingsuitslagen in de gemeente Baarn. Het dashboard visualiseert de uitslagen per buurt op een kaart, berekent de mogelijke zetelverdelingen en biedt analyses over de samenwerking tussen politieke partijen.
 

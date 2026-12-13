@@ -1,0 +1,8 @@
+{
+  "toelichting": "Alleen wat de pijplijn niet zelf kan weten. Kleuren van lokale partijen komen uit het oude dashboard.",
+  "partijen": {
+    "voorbaarn": {"kleur": "#FDB913"},
+    "baarnse-onafhankelijke-partij": {"kleur": "#FF6600"},
+    "lts": {"kleur": "#4B0082"}
+  }
+}

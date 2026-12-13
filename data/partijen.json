@@ -1,0 +1,163 @@
+{
+ "partijen": [
+  {
+   "id": "vvd",
+   "naam": "VVD",
+   "kleur": "#004D9F"
+  },
+  {
+   "id": "pvv",
+   "naam": "PVV",
+   "kleur": "#0B2545"
+  },
+  {
+   "id": "cda",
+   "naam": "CDA",
+   "kleur": "#49A942"
+  },
+  {
+   "id": "d66",
+   "naam": "D66",
+   "kleur": "#00B140"
+  },
+  {
+   "id": "groenlinks",
+   "naam": "GroenLinks",
+   "kort": "GL",
+   "kleur": "#66CC00"
+  },
+  {
+   "id": "pvda",
+   "naam": "PvdA",
+   "kleur": "#E30613"
+  },
+  {
+   "id": "groenlinks-pvda",
+   "naam": "GroenLinks-PvdA",
+   "kort": "GL-PvdA",
+   "kleur": "#DA127D",
+   "onderdelen": [
+    "groenlinks",
+    "pvda"
+   ]
+  },
+  {
+   "id": "sp",
+   "naam": "SP",
+   "kleur": "#EC0000"
+  },
+  {
+   "id": "christenunie",
+   "naam": "ChristenUnie",
+   "kort": "CU",
+   "kleur": "#00AEEF"
+  },
+  {
+   "id": "sgp",
+   "naam": "SGP",
+   "kleur": "#F47920"
+  },
+  {
+   "id": "christenunie-sgp",
+   "naam": "ChristenUnie-SGP",
+   "kort": "CU-SGP",
+   "kleur": "#1B7FB5",
+   "onderdelen": [
+    "christenunie",
+    "sgp"
+   ]
+  },
+  {
+   "id": "pvdd",
+   "naam": "Partij voor de Dieren",
+   "kort": "PvdD",
+   "kleur": "#006633"
+  },
+  {
+   "id": "50plus",
+   "naam": "50PLUS",
+   "kleur": "#9B3C88"
+  },
+  {
+   "id": "fvd",
+   "naam": "Forum voor Democratie",
+   "kort": "FvD",
+   "kleur": "#800000"
+  },
+  {
+   "id": "denk",
+   "naam": "DENK",
+   "kleur": "#00C1D5"
+  },
+  {
+   "id": "volt",
+   "naam": "Volt",
+   "kleur": "#5A2A84"
+  },
+  {
+   "id": "ja21",
+   "naam": "JA21",
+   "kleur": "#1C3F6E"
+  },
+  {
+   "id": "bbb",
+   "naam": "BBB",
+   "kleur": "#92C83E"
+  },
+  {
+   "id": "nsc",
+   "naam": "Nieuw Sociaal Contract",
+   "kort": "NSC",
+   "kleur": "#00788A"
+  },
+  {
+   "id": "bij1",
+   "naam": "BIJ1",
+   "kleur": "#C9A400"
+  },
+  {
+   "id": "bvnl",
+   "naam": "BVNL",
+   "kleur": "#27457A"
+  },
+  {
+   "id": "piratenpartij",
+   "naam": "Piratenpartij",
+   "kleur": "#6B4E9B"
+  },
+  {
+   "id": "splinter",
+   "naam": "Splinter",
+   "kleur": "#E76F51"
+  },
+  {
+   "id": "trots",
+   "naam": "Trots op Nederland",
+   "kort": "TROTS",
+   "kleur": "#C8102E"
+  },
+  {
+   "id": "lp",
+   "naam": "Libertaire Partij",
+   "kort": "LP",
+   "kleur": "#B8860B"
+  },
+  {
+   "id": "vnl",
+   "naam": "VoorNederland",
+   "kort": "VNL",
+   "kleur": "#3A5A8C"
+  },
+  {
+   "id": "jezus-leeft",
+   "naam": "Jezus Leeft",
+   "kleur": "#8C7A5B"
+  },
+  {
+   "id": "nl-plan",
+   "naam": "Nederland met een PLAN",
+   "kort": "NL PLAN",
+   "kleur": "#7A8B99"
+  }
+ ]
+}

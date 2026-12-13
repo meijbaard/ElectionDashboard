@@ -1,0 +1,54 @@
+{
+ "gemeenten": [
+  {
+   "code": "GM0308",
+   "slug": "baarn",
+   "naam": "Baarn",
+   "inwoners": 25184,
+   "zetels": 21,
+   "verkiezingen": [
+    "TK2010",
+    "TK2012",
+    "GR2014",
+    "EP2014",
+    "PS2015",
+    "TK2017",
+    "GR2018",
+    "PS2019",
+    "EP2019",
+    "TK2021",
+    "GR2022",
+    "PS2023",
+    "TK2023",
+    "EP2024",
+    "TK2025",
+    "GR2026"
+   ]
+  },
+  {
+   "code": "GM0351",
+   "slug": "woudenberg",
+   "naam": "Woudenberg",
+   "inwoners": 14760,
+   "zetels": 17,
+   "verkiezingen": [
+    "TK2010",
+    "TK2012",
+    "GR2014",
+    "EP2014",
+    "PS2015",
+    "TK2017",
+    "GR2018",
+    "PS2019",
+    "EP2019",
+    "TK2021",
+    "GR2022",
+    "PS2023",
+    "TK2023",
+    "EP2024",
+    "TK2025",
+    "GR2026"
+   ]
+  }
+ ]
+}

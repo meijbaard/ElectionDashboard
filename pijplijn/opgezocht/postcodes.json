@@ -1,0 +1,371 @@
+{
+ "3741AH": {
+  "punt": [
+   5.29374,
+   52.21279
+  ],
+  "straat": "Burgemeester Penstraat",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3741AK": {
+  "punt": [
+   5.29411,
+   52.21354
+  ],
+  "straat": "Kerkstraat",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3741BE": {
+  "punt": [
+   5.27795,
+   52.21838
+  ],
+  "straat": "Zandvoortweg",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3741CR": {
+  "punt": [
+   5.28633,
+   52.2193
+  ],
+  "straat": "Goeman Borgesiuslaan",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3741GS": {
+  "punt": [
+   5.26198,
+   52.21898
+  ],
+  "straat": "Amsterdamsestraatweg",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3741MR": {
+  "punt": [
+   5.25304,
+   52.22312
+  ],
+  "straat": "Oude Amsterdamsestraatweg",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3741RS": {
+  "punt": [
+   5.29634,
+   52.21787
+  ],
+  "straat": "de Geerenweg",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3741TA": {
+  "punt": [
+   5.29713,
+   52.21483
+  ],
+  "straat": "Rembrandtlaan",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3741VJ": {
+  "punt": [
+   5.28621,
+   52.21867
+  ],
+  "straat": "Troelstralaan",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3741WE": {
+  "punt": [
+   5.28423,
+   52.21674
+  ],
+  "straat": "Plataanlaan",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3741XG": {
+  "punt": [
+   5.27636,
+   52.21919
+  ],
+  "straat": "Prof. Meijerslaan",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3742AB": {
+  "punt": [
+   5.29881,
+   52.2101
+  ],
+  "straat": "Tromplaan",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3742AK": {
+  "punt": [
+   5.30116,
+   52.21079
+  ],
+  "straat": "Heemskerklaan",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3742CS": {
+  "punt": [
+   5.29098,
+   52.20227
+  ],
+  "straat": "Torenlaan",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3742RC": {
+  "punt": [
+   5.29985,
+   52.20704
+  ],
+  "straat": "Margrietstraat",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3742RL": {
+  "punt": [
+   5.29892,
+   52.2049
+  ],
+  "straat": "Dahliastraat",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3742SJ": {
+  "punt": [
+   5.29473,
+   52.20602
+  ],
+  "straat": "Meester de Groothof",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3742TG": {
+  "punt": [
+   5.30049,
+   52.20465
+  ],
+  "straat": "Begoniastraat",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3742XM": {
+  "punt": [
+   5.30167,
+   52.20688
+  ],
+  "straat": "Maatkampweg",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3743AR": {
+  "punt": [
+   5.26674,
+   52.21582
+  ],
+  "straat": "Jacob van Lenneplaan",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3743BA": {
+  "punt": [
+   5.29022,
+   52.21144
+  ],
+  "straat": "Laanstraat",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3743BE": {
+  "punt": [
+   5.29047,
+   52.21169
+  ],
+  "straat": "Laanstraat",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3743EG": {
+  "punt": [
+   5.28575,
+   52.21078
+  ],
+  "straat": "Spoorstraat",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3743EN": {
+  "punt": [
+   5.2912,
+   52.21078
+  ],
+  "straat": "Stationsweg",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3743GD": {
+  "punt": [
+   5.29013,
+   52.2111
+  ],
+  "straat": "Oranjestraat",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3743KM": {
+  "punt": [
+   5.28273,
+   52.20882
+  ],
+  "straat": "Stationsplein",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3743KN": {
+  "punt": [
+   5.28066,
+   52.20999
+  ],
+  "straat": "Oude Utrechtseweg",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3744AA": {
+  "punt": [
+   5.27357,
+   52.19724
+  ],
+  "straat": "Amsterdamsestraatweg",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3744MN": {
+  "punt": [
+   5.23854,
+   52.22054
+  ],
+  "straat": "Zandheuvelweg",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3744PA": {
+  "punt": [
+   5.22817,
+   52.21849
+  ],
+  "straat": "Nieuwenoordlaan",
+  "plaats": "Baarn",
+  "gemeente": "GM0308"
+ },
+ "3749AA": {
+  "punt": [
+   5.22432,
+   52.17984
+  ],
+  "straat": "Slotlaan",
+  "plaats": "Lage Vuursche",
+  "gemeente": "GM0308"
+ },
+ "3749AD": {
+  "punt": [
+   5.22213,
+   52.17936
+  ],
+  "straat": "Dorpsstraat",
+  "plaats": "Lage Vuursche",
+  "gemeente": "GM0308"
+ },
+ "3931AP": {
+  "punt": [
+   5.41114,
+   52.08597
+  ],
+  "straat": "De Bosrand",
+  "plaats": "Woudenberg",
+  "gemeente": "GM0351"
+ },
+ "3931CC": {
+  "punt": [
+   5.42562,
+   52.08269
+  ],
+  "straat": "Nico Bergsteijnweg",
+  "plaats": "Woudenberg",
+  "gemeente": "GM0351"
+ },
+ "3931CR": {
+  "punt": [
+   5.42973,
+   52.08179
+  ],
+  "straat": "Bevrijdingshof",
+  "plaats": "Woudenberg",
+  "gemeente": "GM0351"
+ },
+ "3931EH": {
+  "punt": [
+   5.41698,
+   52.08187
+  ],
+  "straat": "Dorpsstraat",
+  "plaats": "Woudenberg",
+  "gemeente": "GM0351"
+ },
+ "3931EP": {
+  "punt": [
+   5.44319,
+   52.07949
+  ],
+  "straat": "Stationsweg Oost",
+  "plaats": "Woudenberg",
+  "gemeente": "GM0351"
+ },
+ "3931GJ": {
+  "punt": [
+   5.43893,
+   52.08169
+  ],
+  "straat": "Velduil",
+  "plaats": "Woudenberg",
+  "gemeente": "GM0351"
+ },
+ "3931KJ": {
+  "punt": [
+   5.42004,
+   52.08061
+  ],
+  "straat": "Schans",
+  "plaats": "Woudenberg",
+  "gemeente": "GM0351"
+ },
+ "3931KK": {
+  "punt": [
+   5.41604,
+   52.08098
+  ],
+  "straat": "Parklaan",
+  "plaats": "Woudenberg",
+  "gemeente": "GM0351"
+ },
+ "3931SR": {
+  "punt": [
+   5.42533,
+   52.08407
+  ],
+  "straat": "Kersentuin",
+  "plaats": "Woudenberg",
+  "gemeente": "GM0351"
+ }
+}

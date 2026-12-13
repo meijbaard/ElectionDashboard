@@ -1,0 +1,8 @@
+{
+  "toelichting": "Welke gemeenten de pijplijn bouwt. Een gemeente toevoegen is hier een regel erbij en de pijplijn draaien. 'gebiedsjaar' is de CBS-indeling van wijken en buurten die voor de kaart wordt gebruikt.",
+  "gebiedsjaar": 2025,
+  "gemeenten": [
+    {"code": "GM0308", "slug": "baarn", "naam": "Baarn"},
+    {"code": "GM0351", "slug": "woudenberg", "naam": "Woudenberg"}
+  ]
+}

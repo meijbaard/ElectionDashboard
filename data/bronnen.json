@@ -1,0 +1,45 @@
+{
+ "toelichting": "De bronnen van het dashboard. De schil toont onder elke pagina welke bron bij de cijfers hoort.",
+ "bronnen": [
+  {
+   "id": "kiesraad",
+   "naam": "Kiesraad, verkiezingsuitslagen (EML)",
+   "houder": "Kiesraad",
+   "url": "https://data.overheid.nl/community/organization/kiesraad",
+   "licentie": "CC0 1.0",
+   "omschrijving": "De officiële uitslagen per stembureau, per lijst en per kandidaat, zoals vastgesteld door de gemeentelijke stembureaus en gepubliceerd door de Kiesraad."
+  },
+  {
+   "id": "cbs-kaart",
+   "naam": "CBS Wijk- en buurtkaart",
+   "houder": "Centraal Bureau voor de Statistiek / Kadaster",
+   "url": "https://www.pdok.nl/introductie/-/article/cbs-wijken-en-buurten",
+   "licentie": "CC BY 4.0",
+   "omschrijving": "De grenzen van wijken en buurten, opgehaald via PDOK."
+  },
+  {
+   "id": "cbs-kerncijfers",
+   "naam": "CBS Kerncijfers wijken en buurten",
+   "houder": "Centraal Bureau voor de Statistiek",
+   "url": "https://www.cbs.nl/nl-nl/dossier/nederland-regionaal/wijk-en-buurtstatistieken",
+   "licentie": "CC BY 4.0",
+   "omschrijving": "Inwoners, huishoudens, woningen, opleiding en inkomen per buurt. Niet elk cijfer is van hetzelfde jaar; het jaar staat bij het cijfer."
+  },
+  {
+   "id": "pdok-locatieserver",
+   "naam": "PDOK Locatieserver (BAG)",
+   "houder": "Kadaster",
+   "url": "https://www.pdok.nl/pdok-locatieserver",
+   "licentie": "CC0 1.0",
+   "omschrijving": "De plek van een stembureau, afgeleid van de postcode in de naam van het stembureau."
+  },
+  {
+   "id": "pdok-brt",
+   "naam": "BRT Achtergrondkaart",
+   "houder": "Kadaster",
+   "url": "https://www.pdok.nl/introductie/-/article/basisregistratie-topografie-achtergrondkaarten-brt-a-",
+   "licentie": "CC BY 4.0",
+   "omschrijving": "De grijze ondergrond van de kaart."
+  }
+ ]
+}

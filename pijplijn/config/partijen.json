@@ -1,0 +1,288 @@
+{
+ "toelichting": "Landelijke partijen. 'schrijfwijzen' zijn de lijstnamen zoals ze in de Kiesraad-bestanden voorkomen; vergelijken gebeurt zonder hoofdletters, leestekens en spaties. 'onderdelen' maakt van een gezamenlijke lijst de optelsom van haar partijen, zodat een vergelijking door de jaren klopt als partijen samengaan of weer uit elkaar gaan. Lokale partijen staan hier niet: die herkent de pijplijn per gemeente zelf.",
+ "partijen": [
+  {
+   "id": "vvd",
+   "naam": "VVD",
+   "kleur": "#004D9F",
+   "schrijfwijzen": [
+    "VVD"
+   ]
+  },
+  {
+   "id": "pvv",
+   "naam": "PVV",
+   "kleur": "#0B2545",
+   "schrijfwijzen": [
+    "PVV (Partij voor de Vrijheid)",
+    "PVV",
+    "Partij voor de Vrijheid"
+   ]
+  },
+  {
+   "id": "cda",
+   "naam": "CDA",
+   "kleur": "#49A942",
+   "schrijfwijzen": [
+    "CDA",
+    "Christen Democratisch Appèl (CDA)",
+    "Christen-Democratisch Appèl (CDA)",
+    "CDA - Europese Volkspartij"
+   ]
+  },
+  {
+   "id": "d66",
+   "naam": "D66",
+   "kleur": "#00B140",
+   "schrijfwijzen": [
+    "D66",
+    "Democraten 66 (D66)",
+    "Democraten 66 (D66) - ALDE"
+   ]
+  },
+  {
+   "id": "groenlinks",
+   "naam": "GroenLinks",
+   "kort": "GL",
+   "kleur": "#66CC00",
+   "schrijfwijzen": [
+    "GROENLINKS",
+    "GroenLinks"
+   ]
+  },
+  {
+   "id": "pvda",
+   "naam": "PvdA",
+   "kleur": "#E30613",
+   "schrijfwijzen": [
+    "Partij van de Arbeid (P.v.d.A.)",
+    "Partij van de Arbeid (PvdA)",
+    "Partij van de Arbeid",
+    "PvdA",
+    "P.v.d.A./Europese Sociaaldemocraten"
+   ]
+  },
+  {
+   "id": "groenlinks-pvda",
+   "naam": "GroenLinks-PvdA",
+   "kort": "GL-PvdA",
+   "kleur": "#DA127D",
+   "schrijfwijzen": [
+    "GROENLINKS / Partij van de Arbeid (PvdA)",
+    "GROENLINKS - Partij van de Arbeid (PvdA)",
+    "Partij van de Arbeid (P.v.d.A.) / GROENLINKS",
+    "Partij van de Arbeid / GROENLINKS",
+    "PvdA-GroenLinks",
+    "GroenLinks-PvdA",
+    "GroenLinks/PvdA",
+    "PvdA/GroenLinks",
+    "Progressief Nederland",
+    "PRO"
+   ],
+   "onderdelen": [
+    "groenlinks",
+    "pvda"
+   ]
+  },
+  {
+   "id": "sp",
+   "naam": "SP",
+   "kleur": "#EC0000",
+   "schrijfwijzen": [
+    "SP (Socialistische Partij)",
+    "SP",
+    "Socialistische Partij"
+   ]
+  },
+  {
+   "id": "christenunie",
+   "naam": "ChristenUnie",
+   "kort": "CU",
+   "kleur": "#00AEEF",
+   "schrijfwijzen": [
+    "ChristenUnie"
+   ]
+  },
+  {
+   "id": "sgp",
+   "naam": "SGP",
+   "kleur": "#F47920",
+   "schrijfwijzen": [
+    "Staatkundig Gereformeerde Partij (SGP)",
+    "SGP"
+   ]
+  },
+  {
+   "id": "christenunie-sgp",
+   "naam": "ChristenUnie-SGP",
+   "kort": "CU-SGP",
+   "kleur": "#1B7FB5",
+   "schrijfwijzen": [
+    "ChristenUnie-SGP",
+    "ChristenUnie/SGP",
+    "SGP-ChristenUnie",
+    "SGP/ChristenUnie"
+   ],
+   "onderdelen": [
+    "christenunie",
+    "sgp"
+   ]
+  },
+  {
+   "id": "pvdd",
+   "naam": "Partij voor de Dieren",
+   "kort": "PvdD",
+   "kleur": "#006633",
+   "schrijfwijzen": [
+    "Partij voor de Dieren",
+    "PvdD"
+   ]
+  },
+  {
+   "id": "50plus",
+   "naam": "50PLUS",
+   "kleur": "#9B3C88",
+   "schrijfwijzen": [
+    "50PLUS"
+   ]
+  },
+  {
+   "id": "fvd",
+   "naam": "Forum voor Democratie",
+   "kort": "FvD",
+   "kleur": "#800000",
+   "schrijfwijzen": [
+    "Forum voor Democratie",
+    "FVD"
+   ]
+  },
+  {
+   "id": "denk",
+   "naam": "DENK",
+   "kleur": "#00C1D5",
+   "schrijfwijzen": [
+    "DENK"
+   ]
+  },
+  {
+   "id": "volt",
+   "naam": "Volt",
+   "kleur": "#5A2A84",
+   "schrijfwijzen": [
+    "Volt",
+    "Volt Nederland"
+   ]
+  },
+  {
+   "id": "ja21",
+   "naam": "JA21",
+   "kleur": "#1C3F6E",
+   "schrijfwijzen": [
+    "JA21"
+   ]
+  },
+  {
+   "id": "bbb",
+   "naam": "BBB",
+   "kleur": "#92C83E",
+   "schrijfwijzen": [
+    "BBB",
+    "BoerBurgerBeweging"
+   ]
+  },
+  {
+   "id": "nsc",
+   "naam": "Nieuw Sociaal Contract",
+   "kort": "NSC",
+   "kleur": "#00788A",
+   "schrijfwijzen": [
+    "Nieuw Sociaal Contract",
+    "Nieuw Sociaal Contract (NSC)",
+    "NSC"
+   ]
+  },
+  {
+   "id": "bij1",
+   "naam": "BIJ1",
+   "kleur": "#C9A400",
+   "schrijfwijzen": [
+    "BIJ1",
+    "Artikel 1"
+   ]
+  },
+  {
+   "id": "bvnl",
+   "naam": "BVNL",
+   "kleur": "#27457A",
+   "schrijfwijzen": [
+    "BVNL / Groep Van Haga",
+    "Belang van Nederland (BVNL)",
+    "BVNL"
+   ]
+  },
+  {
+   "id": "piratenpartij",
+   "naam": "Piratenpartij",
+   "kleur": "#6B4E9B",
+   "schrijfwijzen": [
+    "Piratenpartij"
+   ]
+  },
+  {
+   "id": "splinter",
+   "naam": "Splinter",
+   "kleur": "#E76F51",
+   "schrijfwijzen": [
+    "Splinter"
+   ]
+  },
+  {
+   "id": "trots",
+   "naam": "Trots op Nederland",
+   "kort": "TROTS",
+   "kleur": "#C8102E",
+   "schrijfwijzen": [
+    "Trots op Nederland (TROTS)",
+    "TROTS OP NEDERLAND LIJST RITA VERDONK"
+   ]
+  },
+  {
+   "id": "lp",
+   "naam": "Libertaire Partij",
+   "kort": "LP",
+   "kleur": "#B8860B",
+   "schrijfwijzen": [
+    "Libertarische Partij (LP)",
+    "LP (Libertaire Partij)"
+   ]
+  },
+  {
+   "id": "vnl",
+   "naam": "VoorNederland",
+   "kort": "VNL",
+   "kleur": "#3A5A8C",
+   "schrijfwijzen": [
+    "VNL (VoorNederland)"
+   ]
+  },
+  {
+   "id": "jezus-leeft",
+   "naam": "Jezus Leeft",
+   "kleur": "#8C7A5B",
+   "schrijfwijzen": [
+    "JEZUS LEEFT"
+   ]
+  },
+  {
+   "id": "nl-plan",
+   "naam": "Nederland met een PLAN",
+   "kort": "NL PLAN",
+   "kleur": "#7A8B99",
+   "schrijfwijzen": [
+    "Nederland met een PLAN",
+    "NL PLAN",
+    "NL PLAN EU"
+   ]
+  }
+ ]
+}

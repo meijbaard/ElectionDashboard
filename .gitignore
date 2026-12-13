@@ -1,1 +1,14 @@
 graphify-out/
+
+# Pijplijn: gedownloade bronbestanden (honderden MB) horen niet in git.
+pijplijn/.cache/
+__pycache__/
+*.pyc
+
+# Afgeschermde uitvoer voor het partijdeel: NOOIT in git, deze repo is openbaar.
+afgeschermd/
+
+# Schil
+node_modules/
+app/dist/
+.env

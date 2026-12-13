@@ -1,0 +1,23 @@
+{
+  "toelichting": "Gedeelde toetsgevallen voor pijplijn/zetels.py en app/src/lib/zetels.ts. De gevallen met een gemeentenaam zijn officiële uitslagen (Kiesraad, EML Resultaat); de overige zijn uitgeschreven randgevallen.",
+  "gevallen": [
+    {"naam": "Woudenberg GR 2026 (17 zetels, grootste overschotten)", "zetels": 17,
+     "stemmen": [2231, 3000, 766, 1040, 615, 366], "verwacht": [5, 6, 2, 2, 1, 1]},
+    {"naam": "Woudenberg GR 2026 als het grootste gemiddelden was geweest", "zetels": 17, "stelsel": "gemiddelden",
+     "stemmen": [2231, 3000, 766, 1040, 615, 366], "verwacht": [5, 7, 2, 2, 1, 0]},
+    {"naam": "Onder de 75%-drempel geen restzetel uit overschotten", "zetels": 5,
+     "stemmen": [500, 360, 140], "verwacht": [3, 2, 0]},
+    {"naam": "Iedere lijst boven de drempel al een restzetel: verder met gemiddelden", "zetels": 7,
+     "stemmen": [3400, 3000, 100, 100, 100, 100, 100, 100], "verwacht": [4, 3, 0, 0, 0, 0, 0, 0]},
+    {"naam": "Na de overschotten doet de grootste lijst weer mee bij de gemiddelden", "zetels": 5,
+     "stemmen": [505, 99, 98, 97, 96, 95], "stelsel": "overschotten", "verwacht": [4, 1, 0, 0, 0, 0]},
+    {"naam": "Volstrekte meerderheid van stemmen krijgt meerderheid van zetels (artikel P 9)", "zetels": 5,
+     "stemmen": [510, 170, 165, 155], "stelsel": "overschotten", "verwacht": [3, 1, 1, 0]},
+    {"naam": "Eén lijst krijgt alles", "zetels": 3, "stemmen": [10], "verwacht": [3]},
+    {"naam": "Enkhuizen GR 2022 (17 zetels): lijst 10 heeft één kandidaat, de tweede zetel gaat naar een andere lijst", "zetels": 17,
+     "stemmen": [1116, 485, 832, 658, 601, 649, 606, 326, 1184, 716, 380],
+     "kandidaten": [17, 6, 11, 11, 10, 8, 13, 14, 12, 1, 6], "verwacht": [3, 1, 2, 2, 1, 2, 1, 0, 3, 1, 1]},
+    {"naam": "Gelijke stand om de laatste restzetel: in het echt beslist het lot", "zetels": 3, "stelsel": "gemiddelden",
+     "stemmen": [100, 100, 40], "verwacht": [2, 1, 0], "loting": true}
+  ]
+}

@@ -1,0 +1,3681 @@
+{
+ "code": "GM0308",
+ "slug": "baarn",
+ "naam": "Baarn",
+ "gebiedsjaar": 2025,
+ "inwoners": 25184,
+ "verkiezingen": [
+  {
+   "id": "TK2010",
+   "soort": "TK",
+   "datum": "2010-06-09",
+   "naam": "Tweede Kamer 2010",
+   "stembureaus": 14
+  },
+  {
+   "id": "TK2012",
+   "soort": "TK",
+   "datum": "2012-09-12",
+   "naam": "Tweede Kamer 2012",
+   "stembureaus": 15
+  },
+  {
+   "id": "GR2014",
+   "soort": "GR",
+   "datum": "2014-03-19",
+   "naam": "Gemeenteraad 2014",
+   "stembureaus": 14,
+   "zetels": 19,
+   "stelsel": "gemiddelden"
+  },
+  {
+   "id": "EP2014",
+   "soort": "EP",
+   "datum": "2014-05-22",
+   "naam": "Europees Parlement 2014",
+   "stembureaus": 14
+  },
+  {
+   "id": "PS2015",
+   "soort": "PS",
+   "datum": "2015-03-18",
+   "naam": "Provinciale Staten 2015",
+   "stembureaus": 14
+  },
+  {
+   "id": "TK2017",
+   "soort": "TK",
+   "datum": "2017-03-15",
+   "naam": "Tweede Kamer 2017",
+   "stembureaus": 14
+  },
+  {
+   "id": "GR2018",
+   "soort": "GR",
+   "datum": "2018-03-21",
+   "naam": "Gemeenteraad 2018",
+   "stembureaus": 14,
+   "zetels": 19,
+   "stelsel": "gemiddelden"
+  },
+  {
+   "id": "PS2019",
+   "soort": "PS",
+   "datum": "2019-03-20",
+   "naam": "Provinciale Staten 2019",
+   "stembureaus": 14
+  },
+  {
+   "id": "EP2019",
+   "soort": "EP",
+   "datum": "2019-05-23",
+   "naam": "Europees Parlement 2019",
+   "stembureaus": 14
+  },
+  {
+   "id": "TK2021",
+   "soort": "TK",
+   "datum": "2021-03-17",
+   "naam": "Tweede Kamer 2021",
+   "stembureaus": 23
+  },
+  {
+   "id": "GR2022",
+   "soort": "GR",
+   "datum": "2022-03-16",
+   "naam": "Gemeenteraad 2022",
+   "stembureaus": 18,
+   "zetels": 19,
+   "stelsel": "gemiddelden"
+  },
+  {
+   "id": "PS2023",
+   "soort": "PS",
+   "datum": "2023-03-15",
+   "naam": "Provinciale Staten 2023",
+   "stembureaus": 12
+  },
+  {
+   "id": "TK2023",
+   "soort": "TK",
+   "datum": "2023-11-22",
+   "naam": "Tweede Kamer 2023",
+   "stembureaus": 13
+  },
+  {
+   "id": "EP2024",
+   "soort": "EP",
+   "datum": "2024-06-06",
+   "naam": "Europees Parlement 2024",
+   "stembureaus": 12
+  },
+  {
+   "id": "TK2025",
+   "soort": "TK",
+   "datum": "2025-10-29",
+   "naam": "Tweede Kamer 2025",
+   "stembureaus": 13
+  },
+  {
+   "id": "GR2026",
+   "soort": "GR",
+   "datum": "2026-03-18",
+   "naam": "Gemeenteraad 2026",
+   "stembureaus": 13,
+   "zetels": 21,
+   "stelsel": "gemiddelden"
+  }
+ ],
+ "partijen": [
+  {
+   "id": "vvd",
+   "naam": "VVD",
+   "kort": "VVD",
+   "kleur": "#004D9F",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      4
+     ]
+    },
+    "TK2012": {
+     "nrs": [
+      1
+     ]
+    },
+    "GR2014": {
+     "nrs": [
+      1
+     ]
+    },
+    "EP2014": {
+     "nrs": [
+      4
+     ]
+    },
+    "PS2015": {
+     "nrs": [
+      1
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      1
+     ]
+    },
+    "GR2018": {
+     "nrs": [
+      2
+     ]
+    },
+    "PS2019": {
+     "nrs": [
+      1
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      4
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      1
+     ]
+    },
+    "GR2022": {
+     "nrs": [
+      1
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      2
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      1
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      2
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      3
+     ]
+    },
+    "GR2026": {
+     "nrs": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "pvv",
+   "naam": "PVV",
+   "kort": "PVV",
+   "kleur": "#0B2545",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      5
+     ]
+    },
+    "TK2012": {
+     "nrs": [
+      3
+     ]
+    },
+    "EP2014": {
+     "nrs": [
+      2
+     ]
+    },
+    "PS2015": {
+     "nrs": [
+      5
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      3
+     ]
+    },
+    "PS2019": {
+     "nrs": [
+      5
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      3
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      2
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      8
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      4
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      8
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "cda",
+   "naam": "CDA",
+   "kort": "CDA",
+   "kleur": "#49A942",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      1
+     ]
+    },
+    "TK2012": {
+     "nrs": [
+      4
+     ]
+    },
+    "GR2014": {
+     "nrs": [
+      3
+     ]
+    },
+    "EP2014": {
+     "nrs": [
+      1
+     ]
+    },
+    "PS2015": {
+     "nrs": [
+      3
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      5
+     ]
+    },
+    "GR2018": {
+     "nrs": [
+      4
+     ]
+    },
+    "PS2019": {
+     "nrs": [
+      3
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      2
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      3
+     ]
+    },
+    "GR2022": {
+     "nrs": [
+      4
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      4
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      5
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      3
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      7
+     ]
+    },
+    "GR2026": {
+     "nrs": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "d66",
+   "naam": "D66",
+   "kort": "D66",
+   "kleur": "#00B140",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      8
+     ]
+    },
+    "TK2012": {
+     "nrs": [
+      6
+     ]
+    },
+    "GR2014": {
+     "nrs": [
+      5
+     ]
+    },
+    "EP2014": {
+     "nrs": [
+      5
+     ]
+    },
+    "PS2015": {
+     "nrs": [
+      4
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      6
+     ]
+    },
+    "GR2018": {
+     "nrs": [
+      3
+     ]
+    },
+    "PS2019": {
+     "nrs": [
+      2
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      1
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      4
+     ]
+    },
+    "GR2022": {
+     "nrs": [
+      2
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      5
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      2
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      5
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      5
+     ]
+    },
+    "GR2026": {
+     "nrs": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "groenlinks",
+   "naam": "GroenLinks",
+   "kort": "GL",
+   "kleur": "#66CC00",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      6
+     ]
+    },
+    "TK2012": {
+     "nrs": [
+      7
+     ]
+    },
+    "GR2014": {
+     "nrs": [
+      6
+     ]
+    },
+    "EP2014": {
+     "nrs": [
+      6
+     ]
+    },
+    "PS2015": {
+     "nrs": [
+      6
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      8
+     ]
+    },
+    "GR2018": {
+     "nrs": [
+      5
+     ]
+    },
+    "PS2019": {
+     "nrs": [
+      7
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      8
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      5
+     ]
+    },
+    "GR2022": {
+     "nrs": [
+      5
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      1
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      3
+     ],
+     "via": "gezamenlijk"
+    },
+    "EP2024": {
+     "nrs": [
+      1
+     ],
+     "via": "gezamenlijk"
+    },
+    "TK2025": {
+     "nrs": [
+      2
+     ],
+     "via": "gezamenlijk"
+    },
+    "GR2026": {
+     "nrs": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "pvda",
+   "naam": "PvdA",
+   "kort": "PvdA",
+   "kleur": "#E30613",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      2
+     ]
+    },
+    "TK2012": {
+     "nrs": [
+      2
+     ]
+    },
+    "GR2014": {
+     "nrs": [
+      2
+     ]
+    },
+    "EP2014": {
+     "nrs": [
+      3
+     ]
+    },
+    "PS2015": {
+     "nrs": [
+      2
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      2
+     ]
+    },
+    "GR2018": {
+     "nrs": [
+      6
+     ]
+    },
+    "PS2019": {
+     "nrs": [
+      4
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      6
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      7
+     ]
+    },
+    "GR2022": {
+     "nrs": [
+      6
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      6
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      3
+     ],
+     "via": "gezamenlijk"
+    },
+    "EP2024": {
+     "nrs": [
+      1
+     ],
+     "via": "gezamenlijk"
+    },
+    "TK2025": {
+     "nrs": [
+      2
+     ],
+     "via": "gezamenlijk"
+    },
+    "GR2026": {
+     "nrs": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "groenlinks-pvda",
+   "naam": "GroenLinks-PvdA",
+   "kort": "GL-PvdA",
+   "kleur": "#DA127D",
+   "soort": "landelijk",
+   "onderdelen": [
+    "groenlinks",
+    "pvda"
+   ],
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      2,
+      6
+     ],
+     "via": "onderdelen"
+    },
+    "TK2012": {
+     "nrs": [
+      2,
+      7
+     ],
+     "via": "onderdelen"
+    },
+    "GR2014": {
+     "nrs": [
+      2,
+      6
+     ],
+     "via": "onderdelen"
+    },
+    "EP2014": {
+     "nrs": [
+      3,
+      6
+     ],
+     "via": "onderdelen"
+    },
+    "PS2015": {
+     "nrs": [
+      2,
+      6
+     ],
+     "via": "onderdelen"
+    },
+    "TK2017": {
+     "nrs": [
+      2,
+      8
+     ],
+     "via": "onderdelen"
+    },
+    "GR2018": {
+     "nrs": [
+      5,
+      6
+     ],
+     "via": "onderdelen"
+    },
+    "PS2019": {
+     "nrs": [
+      4,
+      7
+     ],
+     "via": "onderdelen"
+    },
+    "EP2019": {
+     "nrs": [
+      6,
+      8
+     ],
+     "via": "onderdelen"
+    },
+    "TK2021": {
+     "nrs": [
+      5,
+      7
+     ],
+     "via": "onderdelen"
+    },
+    "GR2022": {
+     "nrs": [
+      5,
+      6
+     ],
+     "via": "onderdelen"
+    },
+    "PS2023": {
+     "nrs": [
+      1,
+      6
+     ],
+     "via": "onderdelen"
+    },
+    "TK2023": {
+     "nrs": [
+      3
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      1
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      2
+     ]
+    },
+    "GR2026": {
+     "nrs": [
+      3,
+      5
+     ],
+     "via": "onderdelen"
+    }
+   }
+  },
+  {
+   "id": "sp",
+   "naam": "SP",
+   "kort": "SP",
+   "kleur": "#EC0000",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      3
+     ]
+    },
+    "TK2012": {
+     "nrs": [
+      5
+     ]
+    },
+    "EP2014": {
+     "nrs": [
+      7
+     ]
+    },
+    "PS2015": {
+     "nrs": [
+      7
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      4
+     ]
+    },
+    "PS2019": {
+     "nrs": [
+      6
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      5
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      6
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      10
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      6
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      15
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "christenunie",
+   "naam": "ChristenUnie",
+   "kort": "CU",
+   "kleur": "#00AEEF",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      7
+     ]
+    },
+    "TK2012": {
+     "nrs": [
+      8
+     ]
+    },
+    "GR2014": {
+     "nrs": [
+      7
+     ],
+     "via": "gezamenlijk"
+    },
+    "EP2014": {
+     "nrs": [
+      8
+     ],
+     "via": "gezamenlijk"
+    },
+    "PS2015": {
+     "nrs": [
+      8
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      7
+     ]
+    },
+    "GR2018": {
+     "nrs": [
+      8
+     ],
+     "via": "gezamenlijk"
+    },
+    "PS2019": {
+     "nrs": [
+      8
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      7
+     ],
+     "via": "gezamenlijk"
+    },
+    "TK2021": {
+     "nrs": [
+      8
+     ]
+    },
+    "GR2022": {
+     "nrs": [
+      7
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      7
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      9
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      11
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      13
+     ]
+    },
+    "GR2026": {
+     "nrs": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "sgp",
+   "naam": "SGP",
+   "kort": "SGP",
+   "kleur": "#F47920",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      10
+     ]
+    },
+    "TK2012": {
+     "nrs": [
+      9
+     ]
+    },
+    "GR2014": {
+     "nrs": [
+      7
+     ],
+     "via": "gezamenlijk"
+    },
+    "EP2014": {
+     "nrs": [
+      8
+     ],
+     "via": "gezamenlijk"
+    },
+    "PS2015": {
+     "nrs": [
+      9
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      9
+     ]
+    },
+    "GR2018": {
+     "nrs": [
+      8
+     ],
+     "via": "gezamenlijk"
+    },
+    "PS2019": {
+     "nrs": [
+      10
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      7
+     ],
+     "via": "gezamenlijk"
+    },
+    "TK2021": {
+     "nrs": [
+      11
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      11
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      12
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      12
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "christenunie-sgp",
+   "naam": "ChristenUnie-SGP",
+   "kort": "CU-SGP",
+   "kleur": "#1B7FB5",
+   "soort": "landelijk",
+   "onderdelen": [
+    "christenunie",
+    "sgp"
+   ],
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      7,
+      10
+     ],
+     "via": "onderdelen"
+    },
+    "TK2012": {
+     "nrs": [
+      8,
+      9
+     ],
+     "via": "onderdelen"
+    },
+    "GR2014": {
+     "nrs": [
+      7
+     ]
+    },
+    "EP2014": {
+     "nrs": [
+      8
+     ]
+    },
+    "PS2015": {
+     "nrs": [
+      8,
+      9
+     ],
+     "via": "onderdelen"
+    },
+    "TK2017": {
+     "nrs": [
+      7,
+      9
+     ],
+     "via": "onderdelen"
+    },
+    "GR2018": {
+     "nrs": [
+      8
+     ]
+    },
+    "PS2019": {
+     "nrs": [
+      8,
+      10
+     ],
+     "via": "onderdelen"
+    },
+    "EP2019": {
+     "nrs": [
+      7
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      8,
+      11
+     ],
+     "via": "onderdelen"
+    },
+    "GR2022": {
+     "nrs": [
+      7
+     ],
+     "via": "onderdelen",
+     "ontbreekt": [
+      "sgp"
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      7,
+      11
+     ],
+     "via": "onderdelen"
+    },
+    "TK2023": {
+     "nrs": [
+      9,
+      12
+     ],
+     "via": "onderdelen"
+    },
+    "EP2024": {
+     "nrs": [
+      11,
+      12
+     ],
+     "via": "onderdelen"
+    },
+    "TK2025": {
+     "nrs": [
+      12,
+      13
+     ],
+     "via": "onderdelen"
+    },
+    "GR2026": {
+     "nrs": [
+      8
+     ],
+     "via": "onderdelen",
+     "ontbreekt": [
+      "sgp"
+     ]
+    }
+   }
+  },
+  {
+   "id": "pvdd",
+   "naam": "Partij voor de Dieren",
+   "kort": "PvdD",
+   "kleur": "#006633",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      9
+     ]
+    },
+    "TK2012": {
+     "nrs": [
+      10
+     ]
+    },
+    "EP2014": {
+     "nrs": [
+      18
+     ]
+    },
+    "PS2015": {
+     "nrs": [
+      11
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      10
+     ]
+    },
+    "PS2019": {
+     "nrs": [
+      9
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      9
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      9
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      9
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      8
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      6
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "50plus",
+   "naam": "50PLUS",
+   "kort": "50PLUS",
+   "kleur": "#9B3C88",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2012": {
+     "nrs": [
+      16
+     ]
+    },
+    "EP2014": {
+     "nrs": [
+      12
+     ]
+    },
+    "PS2015": {
+     "nrs": [
+      10
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      11
+     ]
+    },
+    "PS2019": {
+     "nrs": [
+      11
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      10
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      10
+     ]
+    },
+    "GR2022": {
+     "nrs": [
+      8
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      12
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      14
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      7
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      20
+     ]
+    },
+    "GR2026": {
+     "nrs": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "fvd",
+   "naam": "Forum voor Democratie",
+   "kort": "FvD",
+   "kleur": "#800000",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2017": {
+     "nrs": [
+      16
+     ]
+    },
+    "PS2019": {
+     "nrs": [
+      14
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      14
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      13
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      3
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      7
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      4
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "denk",
+   "naam": "DENK",
+   "kort": "DENK",
+   "kleur": "#00C1D5",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2017": {
+     "nrs": [
+      14
+     ]
+    },
+    "PS2019": {
+     "nrs": [
+      12
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      12
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      12
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      13
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      13
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "volt",
+   "naam": "Volt",
+   "kort": "Volt",
+   "kleur": "#5A2A84",
+   "soort": "landelijk",
+   "lijsten": {
+    "EP2019": {
+     "nrs": [
+      16
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      17
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      17
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      10
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      17
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "ja21",
+   "naam": "JA21",
+   "kort": "JA21",
+   "kleur": "#1C3F6E",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2021": {
+     "nrs": [
+      15
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      16
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      11
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      9
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "bbb",
+   "naam": "BBB",
+   "kort": "BBB",
+   "kleur": "#92C83E",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2021": {
+     "nrs": [
+      23
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      15
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      15
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      13
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "nsc",
+   "naam": "Nieuw Sociaal Contract",
+   "kort": "NSC",
+   "kleur": "#00788A",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2023": {
+     "nrs": [
+      19
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      19
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "bij1",
+   "naam": "BIJ1",
+   "kort": "BIJ1",
+   "kleur": "#C9A400",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2017": {
+     "nrs": [
+      21
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      14
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      16
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "bvnl",
+   "naam": "BVNL",
+   "kort": "BVNL",
+   "kleur": "#27457A",
+   "soort": "landelijk",
+   "lijsten": {
+    "PS2023": {
+     "nrs": [
+      18
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      18
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      18
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "piratenpartij",
+   "naam": "Piratenpartij",
+   "kort": "Piratenpartij",
+   "kleur": "#6B4E9B",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      18
+     ]
+    },
+    "TK2012": {
+     "nrs": [
+      11
+     ]
+    },
+    "EP2014": {
+     "nrs": [
+      11
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      20
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      19
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      21
+     ]
+    }
+   }
+  },
+  {
+   "id": "splinter",
+   "naam": "Splinter",
+   "kort": "Splinter",
+   "kleur": "#E76F51",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2021": {
+     "nrs": [
+      22
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "trots",
+   "naam": "Trots op Nederland",
+   "kort": "TROTS",
+   "kleur": "#C8102E",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      13
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      28
+     ]
+    }
+   }
+  },
+  {
+   "id": "lp",
+   "naam": "Libertaire Partij",
+   "kort": "LP",
+   "kleur": "#B8860B",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2012": {
+     "nrs": [
+      14
+     ]
+    },
+    "PS2015": {
+     "nrs": [
+      14
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      23
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      20
+     ]
+    },
+    "TK2023": {
+     "nrs": [
+      21
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "vnl",
+   "naam": "VoorNederland",
+   "kort": "VNL",
+   "kleur": "#3A5A8C",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2017": {
+     "nrs": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "jezus-leeft",
+   "naam": "Jezus Leeft",
+   "kort": "Jezus Leeft",
+   "kleur": "#8C7A5B",
+   "soort": "landelijk",
+   "lijsten": {
+    "EP2014": {
+     "nrs": [
+      16
+     ]
+    },
+    "PS2015": {
+     "nrs": [
+      15
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      25
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      11
+     ]
+    },
+    "TK2021": {
+     "nrs": [
+      27
+     ]
+    }
+   }
+  },
+  {
+   "id": "nl-plan",
+   "naam": "Nederland met een PLAN",
+   "kort": "NL PLAN",
+   "kleur": "#7A8B99",
+   "soort": "landelijk",
+   "lijsten": {
+    "TK2023": {
+     "nrs": [
+      24
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      10
+     ]
+    },
+    "TK2025": {
+     "nrs": [
+      25
+     ]
+    }
+   }
+  },
+  {
+   "id": "nieuw-nederland",
+   "naam": "Nieuw Nederland",
+   "kort": "Nieuw Nederland",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Nieuw Nederland"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "partij-voor-mens-en-spirit",
+   "naam": "Partij voor Mens en Spirit",
+   "kort": "MenS",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Partij voor Mens en Spirit (MenS)"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      14
+     ]
+    },
+    "TK2012": {
+     "nrs": [
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "heel-nl",
+   "naam": "Heel NL",
+   "kort": "Heel NL",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Heel NL"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "partij-een",
+   "naam": "Partij één",
+   "kort": "Partij één",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Partij één"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "lijst-17-tk2010",
+   "naam": "Lijst 17 (blanco lijst)",
+   "kort": "Lijst 17",
+   "kleur": "#8A8F98",
+   "soort": "overig",
+   "lijsten": {
+    "TK2010": {
+     "nrs": [
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "nederland-lokaal",
+   "naam": "Nederland Lokaal",
+   "kort": "Nederland Lokaal",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Nederland Lokaal"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2012": {
+     "nrs": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "democratisch-politiek-keerpunt-dpk",
+   "naam": "Democratisch Politiek Keerpunt DPK",
+   "kort": "Democratisch Politiek Keerpunt DPK",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Democratisch Politiek Keerpunt DPK"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2012": {
+     "nrs": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "liberaal-democratische-partij",
+   "naam": "Liberaal Democratische Partij",
+   "kort": "LibDem",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Liberaal Democratische Partij",
+    "Liberaal Democratische Partij (LibDem)"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2012": {
+     "nrs": [
+      17
+     ]
+    },
+    "EP2014": {
+     "nrs": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "anti-europa-partij",
+   "naam": "Anti Europa Partij",
+   "kort": "Anti Europa Partij",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Anti Europa Partij"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2012": {
+     "nrs": [
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "sopn",
+   "naam": "SOPN",
+   "kort": "SOPN",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "SOPN"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2012": {
+     "nrs": [
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "partij-van-de-toekomst",
+   "naam": "Partij van de Toekomst",
+   "kort": "PvdT",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Partij van de Toekomst (PvdT)"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2012": {
+     "nrs": [
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "baarnse-onafhankelijke-partij",
+   "naam": "Baarnse Onafhankelijke Partij",
+   "kort": "BOP",
+   "soort": "lokaal",
+   "schrijfwijzen": [
+    "Baarnse Onafhankelijke Partij",
+    "Baarnse Onafhankelijke Partij (BOP)"
+   ],
+   "kleur": "#FF6600",
+   "lijsten": {
+    "GR2014": {
+     "nrs": [
+      4
+     ]
+    },
+    "GR2018": {
+     "nrs": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "lts",
+   "naam": "Lijst Tinus Snyders",
+   "kort": "LTS",
+   "soort": "lokaal",
+   "schrijfwijzen": [
+    "L T S (Lijst Tinus Snyders)",
+    "LTS (Lijst Tinus Snyders)"
+   ],
+   "kleur": "#4B0082",
+   "lijsten": {
+    "GR2014": {
+     "nrs": [
+      8
+     ]
+    },
+    "GR2018": {
+     "nrs": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "artikel50",
+   "naam": "Artikel50",
+   "kort": "Artikel50",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Artikel50"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "EP2014": {
+     "nrs": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "iq-de-rechten-plichten-partij",
+   "naam": "IQ, de Rechten-Plichten-Partij",
+   "kort": "IQ, de Rechten-Plichten-Partij",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "IQ, de Rechten-Plichten-Partij"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "EP2014": {
+     "nrs": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "de-groenen",
+   "naam": "De Groenen",
+   "kort": "De Groenen",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "De Groenen"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "EP2014": {
+     "nrs": [
+      13
+     ]
+    },
+    "EP2019": {
+     "nrs": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "anti-eu-partij",
+   "naam": "Anti  EU  Partij",
+   "kort": "ro",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Anti  EU(ro)  Partij"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "EP2014": {
+     "nrs": [
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "ikkiesvooreerlijk-eu",
+   "naam": "ikkiesvooreerlijk.eu",
+   "kort": "ikkiesvooreerlijk.eu",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "ikkiesvooreerlijk.eu"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "EP2014": {
+     "nrs": [
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "aandacht-en-eenvoud",
+   "naam": "Aandacht en Eenvoud",
+   "kort": "Aandacht en Eenvoud",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Aandacht en Eenvoud"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "EP2014": {
+     "nrs": [
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "vrijzinnige-partij",
+   "naam": "Vrijzinnige Partij",
+   "kort": "Vrijzinnige Partij",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Vrijzinnige Partij"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "PS2015": {
+     "nrs": [
+      12
+     ]
+    },
+    "TK2017": {
+     "nrs": [
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "provincie-inwonersbelangen",
+   "naam": "Provincie@Inwonersbelangen",
+   "kort": "Provincie@Inwonersbelangen",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Provincie@Inwonersbelangen"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "PS2015": {
+     "nrs": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "ondernemerspartij",
+   "naam": "OndernemersPartij",
+   "kort": "OndernemersPartij",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "OndernemersPartij"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2017": {
+     "nrs": [
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "nieuwe-wegen",
+   "naam": "NIEUWE WEGEN",
+   "kort": "NIEUWE WEGEN",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "NIEUWE WEGEN"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2017": {
+     "nrs": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "de-burger-beweging",
+   "naam": "De Burger Beweging",
+   "kort": "De Burger Beweging",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "De Burger Beweging"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2017": {
+     "nrs": [
+      17
+     ]
+    }
+   }
+  },
+  {
+   "id": "geenpeil",
+   "naam": "GeenPeil",
+   "kort": "GeenPeil",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "GeenPeil"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2017": {
+     "nrs": [
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "niet-stemmers",
+   "naam": "Niet Stemmers",
+   "kort": "Niet Stemmers",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Niet Stemmers"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2017": {
+     "nrs": [
+      22
+     ]
+    }
+   }
+  },
+  {
+   "id": "stemnl",
+   "naam": "StemNL",
+   "kort": "StemNL",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "StemNL"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2017": {
+     "nrs": [
+      26
+     ]
+    }
+   }
+  },
+  {
+   "id": "mens-en-spirit-basisinkomen-partij-v-r",
+   "naam": "MenS en Spirit / Basisinkomen Partij / V-R",
+   "kort": "MenS en Spirit / Basisinkomen Partij / V-R",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "MenS en Spirit / Basisinkomen Partij / V-R"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2017": {
+     "nrs": [
+      27
+     ]
+    }
+   }
+  },
+  {
+   "id": "voorbaarn",
+   "naam": "VoorBaarn",
+   "kort": "VoorBaarn",
+   "soort": "lokaal",
+   "schrijfwijzen": [
+    "VoorBaarn"
+   ],
+   "kleur": "#FDB913",
+   "lijsten": {
+    "GR2018": {
+     "nrs": [
+      9
+     ]
+    },
+    "GR2022": {
+     "nrs": [
+      3
+     ]
+    },
+    "GR2026": {
+     "nrs": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "u26-gemeenten",
+   "naam": "U26 GEMEENTEN",
+   "kort": "U26 GEMEENTEN",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "U26 GEMEENTEN"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "PS2019": {
+     "nrs": [
+      13
+     ]
+    },
+    "PS2023": {
+     "nrs": [
+      19
+     ]
+    }
+   }
+  },
+  {
+   "id": "vanderegio-piratenpartij",
+   "naam": "vandeRegio & Piratenpartij",
+   "kort": "vandeRegio & Piratenpartij",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "vandeRegio & Piratenpartij"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "EP2019": {
+     "nrs": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "code-oranje",
+   "naam": "CODE ORANJE",
+   "kort": "CODE ORANJE",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "CODE ORANJE"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2021": {
+     "nrs": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "nida",
+   "naam": "NIDA",
+   "kort": "NIDA",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "NIDA"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2021": {
+     "nrs": [
+      18
+     ]
+    }
+   }
+  },
+  {
+   "id": "jong",
+   "naam": "JONG",
+   "kort": "JONG",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "JONG"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2021": {
+     "nrs": [
+      21
+     ]
+    }
+   }
+  },
+  {
+   "id": "nlbeter",
+   "naam": "NLBeter",
+   "kort": "NLBeter",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "NLBeter"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2021": {
+     "nrs": [
+      24
+     ]
+    }
+   }
+  },
+  {
+   "id": "lijst-henk-krol",
+   "naam": "Lijst Henk Krol",
+   "kort": "Lijst Henk Krol",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Lijst Henk Krol"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2021": {
+     "nrs": [
+      25
+     ]
+    }
+   }
+  },
+  {
+   "id": "oprecht",
+   "naam": "OPRECHT",
+   "kort": "OPRECHT",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "OPRECHT"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2021": {
+     "nrs": [
+      26
+     ]
+    }
+   }
+  },
+  {
+   "id": "u-buntu-connected-front",
+   "naam": "U-Buntu Connected Front",
+   "kort": "U-Buntu Connected Front",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "U-Buntu Connected Front"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2021": {
+     "nrs": [
+      29
+     ]
+    }
+   }
+  },
+  {
+   "id": "de-feestpartij",
+   "naam": "DE FEESTPARTIJ",
+   "kort": "DFP",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "DE FEESTPARTIJ (DFP)"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2021": {
+     "nrs": [
+      32
+     ]
+    }
+   }
+  },
+  {
+   "id": "vrij-en-sociaal-nederland",
+   "naam": "Vrij en Sociaal Nederland",
+   "kort": "Vrij en Sociaal Nederland",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Vrij en Sociaal Nederland"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2021": {
+     "nrs": [
+      33
+     ]
+    }
+   }
+  },
+  {
+   "id": "zwarte-piet-is-zwart",
+   "naam": "ZWARTE PIET IS ZWART",
+   "kort": "ZWARTE PIET IS ZWART",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "ZWARTE PIET IS ZWART"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "PS2023": {
+     "nrs": [
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "piratenpartij-de-groenen",
+   "naam": "Piratenpartij - De Groenen",
+   "kort": "Piratenpartij - De Groenen",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Piratenpartij - De Groenen"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2023": {
+     "nrs": [
+      17
+     ]
+    },
+    "EP2024": {
+     "nrs": [
+      20
+     ]
+    }
+   }
+  },
+  {
+   "id": "lef-voor-de-nieuwe-generatie",
+   "naam": "LEF - Voor de Nieuwe Generatie",
+   "kort": "LEF - Voor de Nieuwe Generatie",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "LEF - Voor de Nieuwe Generatie"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2023": {
+     "nrs": [
+      22
+     ]
+    }
+   }
+  },
+  {
+   "id": "samen-voor-nederland",
+   "naam": "Samen voor Nederland",
+   "kort": "Samen voor Nederland",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Samen voor Nederland"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2023": {
+     "nrs": [
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "partijvdsport",
+   "naam": "PartijvdSport",
+   "kort": "PartijvdSport",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "PartijvdSport"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2023": {
+     "nrs": [
+      25
+     ]
+    }
+   }
+  },
+  {
+   "id": "politieke-partij-voor-basisinkomen",
+   "naam": "Politieke Partij voor Basisinkomen",
+   "kort": "Politieke Partij voor Basisinkomen",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Politieke Partij voor Basisinkomen"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2023": {
+     "nrs": [
+      26
+     ]
+    }
+   }
+  },
+  {
+   "id": "meer-directe-democratie",
+   "naam": "Meer Directe Democratie",
+   "kort": "Meer Directe Democratie",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Meer Directe Democratie"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "EP2024": {
+     "nrs": [
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "vanderegio",
+   "naam": "vandeRegio",
+   "kort": "vandeRegio",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "vandeRegio"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "EP2024": {
+     "nrs": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "vrede-voor-dieren",
+   "naam": "Vrede voor Dieren",
+   "kort": "Vrede voor Dieren",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Vrede voor Dieren"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2025": {
+     "nrs": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "fnp",
+   "naam": "FNP",
+   "kort": "FNP",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "FNP"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2025": {
+     "nrs": [
+      22
+     ]
+    }
+   }
+  },
+  {
+   "id": "vrij-verbond",
+   "naam": "Vrij Verbond",
+   "kort": "Vrij Verbond",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "Vrij Verbond"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2025": {
+     "nrs": [
+      23
+     ]
+    }
+   }
+  },
+  {
+   "id": "de-linie",
+   "naam": "DE LINIE",
+   "kort": "DE LINIE",
+   "soort": "overig",
+   "schrijfwijzen": [
+    "DE LINIE"
+   ],
+   "kleur": "#8A8F98",
+   "lijsten": {
+    "TK2025": {
+     "nrs": [
+      24
+     ]
+    }
+   }
+  }
+ ],
+ "wijken": [
+  {
+   "code": "WK030800",
+   "naam": "Baarn"
+  },
+  {
+   "code": "WK030801",
+   "naam": "Baarn-Noord, Eemdal en Eemland"
+  },
+  {
+   "code": "WK030802",
+   "naam": "P.H.W.park"
+  },
+  {
+   "code": "WK030804",
+   "naam": "Buitengebied"
+  },
+  {
+   "code": "WK030805",
+   "naam": "Lage Vuursche"
+  }
+ ],
+ "buurten": [
+  {
+   "code": "BU03080000",
+   "naam": "Centrum",
+   "wijk": "WK030800",
+   "midden": [
+    5.29001,
+    52.2124
+   ]
+  },
+  {
+   "code": "BU03080001",
+   "naam": "Schoonoordpark",
+   "wijk": "WK030800",
+   "midden": [
+    5.2968,
+    52.21061
+   ]
+  },
+  {
+   "code": "BU03080002",
+   "naam": "Transvaal",
+   "wijk": "WK030800",
+   "midden": [
+    5.27969,
+    52.21214
+   ]
+  },
+  {
+   "code": "BU03080003",
+   "naam": "Zandvoort",
+   "wijk": "WK030800",
+   "midden": [
+    5.28277,
+    52.21637
+   ]
+  },
+  {
+   "code": "BU03080004",
+   "naam": "Oude-Oosterhei",
+   "wijk": "WK030800",
+   "midden": [
+    5.29555,
+    52.20678
+   ]
+  },
+  {
+   "code": "BU03080005",
+   "naam": "Nieuwe-Oosterhei",
+   "wijk": "WK030800",
+   "midden": [
+    5.29679,
+    52.20264
+   ]
+  },
+  {
+   "code": "BU03080006",
+   "naam": "Pekingpark",
+   "wijk": "WK030800",
+   "midden": [
+    5.28814,
+    52.20676
+   ]
+  },
+  {
+   "code": "BU03080007",
+   "naam": "Amaliapark",
+   "wijk": "WK030800",
+   "midden": [
+    5.28432,
+    52.20962
+   ]
+  },
+  {
+   "code": "BU03080100",
+   "naam": "Componistenwijk",
+   "wijk": "WK030801",
+   "midden": [
+    5.26522,
+    52.22144
+   ]
+  },
+  {
+   "code": "BU03080101",
+   "naam": "Professorenwijk",
+   "wijk": "WK030801",
+   "midden": [
+    5.27974,
+    52.22131
+   ]
+  },
+  {
+   "code": "BU03080102",
+   "naam": "Staatsliedenwijk",
+   "wijk": "WK030801",
+   "midden": [
+    5.28903,
+    52.21913
+   ]
+  },
+  {
+   "code": "BU03080103",
+   "naam": "Schilderswijk",
+   "wijk": "WK030801",
+   "midden": [
+    5.29794,
+    52.2185
+   ]
+  },
+  {
+   "code": "BU03080104",
+   "naam": "Eemdal-Noord",
+   "wijk": "WK030801",
+   "midden": [
+    5.30501,
+    52.21236
+   ]
+  },
+  {
+   "code": "BU03080105",
+   "naam": "Eemdal-Zuid",
+   "wijk": "WK030801",
+   "midden": [
+    5.30433,
+    52.20395
+   ]
+  },
+  {
+   "code": "BU03080109",
+   "naam": "Eemland waaronder Eembrugge",
+   "wijk": "WK030801",
+   "midden": [
+    5.3203,
+    52.21781
+   ]
+  },
+  {
+   "code": "BU03080200",
+   "naam": "Wilhelminapark",
+   "wijk": "WK030802",
+   "midden": [
+    5.26726,
+    52.21403
+   ]
+  },
+  {
+   "code": "BU03080201",
+   "naam": "Pr. Hendrikpark",
+   "wijk": "WK030802",
+   "midden": [
+    5.27624,
+    52.20696
+   ]
+  },
+  {
+   "code": "BU03080400",
+   "naam": "Verspreide huizen Baarn",
+   "wijk": "WK030804",
+   "midden": [
+    5.2517,
+    52.20004
+   ]
+  },
+  {
+   "code": "BU03080401",
+   "naam": "Amerpoort Sherpa",
+   "wijk": "WK030804",
+   "midden": [
+    5.22758,
+    52.21962
+   ]
+  },
+  {
+   "code": "BU03080500",
+   "naam": "Lage Vuursche",
+   "wijk": "WK030805",
+   "midden": [
+    5.22191,
+    52.18052
+   ]
+  },
+  {
+   "code": "BU03080501",
+   "naam": "Verspreide huizen Lage Vuursche",
+   "wijk": "WK030805",
+   "midden": [
+    5.22567,
+    52.18681
+   ]
+  }
+ ],
+ "soorten_stembureau": {
+  "vast": "Gewoon stembureau",
+  "station": "Stembureau op een station: kiezers uit de hele gemeente",
+  "bijzonder": "Bijzonder stembureau (beperkte toegang of tijdelijke opzet)",
+  "brief": "Briefstembureau",
+  "vervroegd": "Vervroegd stemmen (maandag of dinsdag)"
+ },
+ "telt_mee_in_buurt": [
+  "vast"
+ ],
+ "dekking": {
+  "verkiezingen_zonder_telling": [],
+  "stembureaus_zonder_buurt": [],
+  "postcode_uit_ander_jaar": [
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Gemeentehuis Baarn ing Laanstraat 1",
+    "postcode": "3743BA"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Zorgcentrum Schoonoord",
+    "postcode": "3742AB"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Maria Koningin Kerk",
+    "postcode": "3742XM"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Guido de Bresschool ing Maatkampweg",
+    "postcode": "3742TG"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Gebouw \"De Pool\"",
+    "postcode": "3742RL"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Gebouw Elan",
+    "postcode": "3742SJ"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Waldheim MAVO",
+    "postcode": "3742CS"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Gebouw Brandpunt",
+    "postcode": "3743KN"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Rest. Greenfield's ingang Chopinln",
+    "postcode": "3741GS"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Dorpshuis \"De Furs\"",
+    "postcode": "3749AA"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Verzorgingstehuis \"De Blinkert\"",
+    "postcode": "3741BE"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Brandweerkazerne",
+    "postcode": "3741WE"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "Woon en Zorgcentrum \"Santvoorde\"",
+    "postcode": "3741VJ"
+   },
+   {
+    "verkiezing": "TK2010",
+    "stembureau": "De Speeldoos",
+    "postcode": "3741TA"
+   }
+  ],
+  "buurten_zonder_stembureau": {
+   "verkiezing": "GR2026",
+   "buurten": [
+    "BU03080002",
+    "BU03080006",
+    "BU03080007",
+    "BU03080100",
+    "BU03080101",
+    "BU03080104",
+    "BU03080105",
+    "BU03080109",
+    "BU03080201",
+    "BU03080400",
+    "BU03080401",
+    "BU03080501"
+   ]
+  },
+  "locaties": [
+   {
+    "postcode": "3741AH",
+    "punt": [
+     5.29374,
+     52.21279
+    ],
+    "buurt": "BU03080000",
+    "namen": [
+     "Nutsgebouw"
+    ],
+    "verkiezingen": [
+     "TK2021"
+    ]
+   },
+   {
+    "postcode": "3741AK",
+    "punt": [
+     5.29411,
+     52.21354
+    ],
+    "buurt": "BU03080000",
+    "namen": [
+     "Lokaal-O"
+    ],
+    "verkiezingen": [
+     "PS2023"
+    ]
+   },
+   {
+    "postcode": "3741BE",
+    "punt": [
+     5.27795,
+     52.21838
+    ],
+    "buurt": "BU03080003",
+    "namen": [
+     "Verzorgingstehuis \"De Blinkert\"",
+     "Verzorgingstehuis De Blinkert",
+     "De Blinkert"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019",
+     "GR2022",
+     "PS2023",
+     "TK2023",
+     "EP2024",
+     "TK2025",
+     "GR2026"
+    ]
+   },
+   {
+    "postcode": "3741CR",
+    "punt": [
+     5.28633,
+     52.2193
+    ],
+    "buurt": "BU03080102",
+    "namen": [
+     "De Trits, kantine"
+    ],
+    "verkiezingen": [
+     "TK2021"
+    ]
+   },
+   {
+    "postcode": "3741GS",
+    "punt": [
+     5.26198,
+     52.21898
+    ],
+    "buurt": "BU03080100",
+    "namen": [
+     "Rest. Greenfield's ingang Chopinln",
+     "Rest. Greenfield's ingang Chopinlaan"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019"
+    ]
+   },
+   {
+    "postcode": "3741MR",
+    "punt": [
+     5.25304,
+     52.22312
+    ],
+    "buurt": "BU03080400",
+    "namen": [
+     "Drive-thru / Gemeentewerf",
+     "Drive through (Gemeentewerf)"
+    ],
+    "verkiezingen": [
+     "TK2021",
+     "GR2022"
+    ]
+   },
+   {
+    "postcode": "3741RS",
+    "punt": [
+     5.29634,
+     52.21787
+    ],
+    "buurt": "BU03080103",
+    "namen": [
+     "IJsbaan Baarn",
+     "SV Baarn"
+    ],
+    "verkiezingen": [
+     "TK2021",
+     "TK2021",
+     "GR2022"
+    ]
+   },
+   {
+    "postcode": "3741TA",
+    "punt": [
+     5.29713,
+     52.21483
+    ],
+    "buurt": "BU03080103",
+    "namen": [
+     "De Speeldoos",
+     "Theater De Speeldoos"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019",
+     "TK2021",
+     "GR2022",
+     "PS2023",
+     "TK2023",
+     "EP2024",
+     "TK2025",
+     "GR2026"
+    ]
+   },
+   {
+    "postcode": "3741VJ",
+    "punt": [
+     5.28621,
+     52.21867
+    ],
+    "buurt": "BU03080102",
+    "namen": [
+     "Woon en Zorgcentrum \"Santvoorde\"",
+     "Woon- en zorgcentrum \"Santvoorde\"",
+     "Woon- en Zorgcentrum \"Santvoorde\"",
+     "Woon- en zorgcentrum Santvoorde",
+     "Santvoorde (bijzonder stemlokaal)",
+     "Santvoorde"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019",
+     "GR2022",
+     "PS2023",
+     "TK2023",
+     "EP2024",
+     "TK2025",
+     "GR2026"
+    ]
+   },
+   {
+    "postcode": "3741WE",
+    "punt": [
+     5.28423,
+     52.21674
+    ],
+    "buurt": "BU03080003",
+    "namen": [
+     "Brandweerkazerne"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019"
+    ]
+   },
+   {
+    "postcode": "3741XG",
+    "punt": [
+     5.27636,
+     52.21919
+    ],
+    "buurt": "BU03080101",
+    "namen": [
+     "Gaspard de Coligny (oude locatie)"
+    ],
+    "verkiezingen": [
+     "TK2021",
+     "TK2021",
+     "TK2021"
+    ]
+   },
+   {
+    "postcode": "3742AB",
+    "punt": [
+     5.29881,
+     52.2101
+    ],
+    "buurt": "BU03080001",
+    "namen": [
+     "Zorgcentrum Schoonoord",
+     "Schoonoord Amaris"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "TK2025",
+     "GR2026"
+    ]
+   },
+   {
+    "postcode": "3742AK",
+    "punt": [
+     5.30116,
+     52.21079
+    ],
+    "buurt": "BU03080001",
+    "namen": [
+     "Wintertuin"
+    ],
+    "verkiezingen": [
+     "GR2022"
+    ]
+   },
+   {
+    "postcode": "3742CS",
+    "punt": [
+     5.29098,
+     52.20227
+    ],
+    "buurt": "BU03080400",
+    "namen": [
+     "Waldheim MAVO"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012"
+    ]
+   },
+   {
+    "postcode": "3742RC",
+    "punt": [
+     5.29985,
+     52.20704
+    ],
+    "buurt": "BU03080004",
+    "namen": [
+     "Basisschool De Uitkijck"
+    ],
+    "verkiezingen": [
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019"
+    ]
+   },
+   {
+    "postcode": "3742RL",
+    "punt": [
+     5.29892,
+     52.2049
+    ],
+    "buurt": "BU03080005",
+    "namen": [
+     "Gebouw \"De Pool\"",
+     "Gebouw De Pool",
+     "Speeltuin Oosterkwartier"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019",
+     "TK2021",
+     "TK2021",
+     "GR2022",
+     "PS2023",
+     "TK2023",
+     "EP2024",
+     "TK2025",
+     "GR2026"
+    ]
+   },
+   {
+    "postcode": "3742SJ",
+    "punt": [
+     5.29473,
+     52.20602
+    ],
+    "buurt": "BU03080004",
+    "namen": [
+     "Gebouw Elan"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019",
+     "TK2021",
+     "GR2022",
+     "PS2023",
+     "TK2023",
+     "EP2024",
+     "TK2025",
+     "GR2026"
+    ]
+   },
+   {
+    "postcode": "3742TG",
+    "punt": [
+     5.30049,
+     52.20465
+    ],
+    "buurt": "BU03080005",
+    "namen": [
+     "Guido de Bresschool ing Maatkampweg"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019"
+    ]
+   },
+   {
+    "postcode": "3742XM",
+    "punt": [
+     5.30167,
+     52.20688
+    ],
+    "buurt": "BU03080004",
+    "namen": [
+     "Maria Koningin Kerk"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019",
+     "TK2021",
+     "GR2022",
+     "PS2023",
+     "TK2023",
+     "EP2024"
+    ]
+   },
+   {
+    "postcode": "3743AR",
+    "punt": [
+     5.26674,
+     52.21582
+    ],
+    "buurt": "BU03080200",
+    "namen": [
+     "Berg en Dal (Apostolisch Genootschap)"
+    ],
+    "verkiezingen": [
+     "GR2022",
+     "PS2023",
+     "TK2023",
+     "EP2024",
+     "TK2025",
+     "GR2026"
+    ]
+   },
+   {
+    "postcode": "3743BA",
+    "punt": [
+     5.29022,
+     52.21144
+    ],
+    "buurt": "BU03080000",
+    "namen": [
+     "Gemeentehuis Baarn ing Laanstraat 1",
+     "Gemeentehuis Baarn (publieksplein)",
+     "Gemeentehuis Baarn Stationsweg 18",
+     "Gemeentehuis Baarn",
+     "Gemeentehuis Baarn (maandag)",
+     "Gemeentehuis Baarn (dinsdag)",
+     "Gemeentehuis Baarn (Laanstraat)"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019",
+     "TK2021",
+     "TK2021",
+     "TK2021",
+     "GR2022",
+     "GR2022",
+     "GR2022",
+     "GR2026"
+    ]
+   },
+   {
+    "postcode": "3743BE",
+    "punt": [
+     5.29047,
+     52.21169
+    ],
+    "buurt": "BU03080000",
+    "namen": [
+     "Gemeentehuis Baarn (Laanstraat)"
+    ],
+    "verkiezingen": [
+     "TK2023",
+     "EP2024",
+     "TK2025"
+    ]
+   },
+   {
+    "postcode": "3743EG",
+    "punt": [
+     5.28575,
+     52.21078
+    ],
+    "buurt": "BU03080007",
+    "namen": [
+     "Gymzaal De Spoorslag"
+    ],
+    "verkiezingen": [
+     "TK2021"
+    ]
+   },
+   {
+    "postcode": "3743EN",
+    "punt": [
+     5.2912,
+     52.21078
+    ],
+    "buurt": "BU03080000",
+    "namen": [
+     "De Herberg van Paulus",
+     "Briefstembureau (gemeentehuis)",
+     "Gemeentehuis Baarn",
+     "Gemeentehuis Baarn (Stationsweg)"
+    ],
+    "verkiezingen": [
+     "TK2021",
+     "TK2021",
+     "PS2023",
+     "TK2023",
+     "EP2024",
+     "TK2025"
+    ]
+   },
+   {
+    "postcode": "3743GD",
+    "punt": [
+     5.29013,
+     52.2111
+    ],
+    "buurt": "BU03080000",
+    "namen": [
+     "De Leuning"
+    ],
+    "verkiezingen": [
+     "GR2026"
+    ]
+   },
+   {
+    "postcode": "3743KM",
+    "punt": [
+     5.28273,
+     52.20882
+    ],
+    "buurt": "BU03080007",
+    "namen": [
+     "NS station",
+     "NS Station",
+     "NS station (maandag)",
+     "NS station (dinsdag)",
+     "NS station (pleinzijde)",
+     "NS Station (spoorzijde)"
+    ],
+    "verkiezingen": [
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019",
+     "TK2021",
+     "GR2022",
+     "GR2022",
+     "GR2022",
+     "PS2023",
+     "TK2023",
+     "TK2023",
+     "EP2024",
+     "EP2024",
+     "TK2025",
+     "TK2025",
+     "GR2026",
+     "GR2026"
+    ]
+   },
+   {
+    "postcode": "3743KN",
+    "punt": [
+     5.28066,
+     52.20999
+    ],
+    "buurt": "BU03080007",
+    "namen": [
+     "Gebouw Brandpunt"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019"
+    ]
+   },
+   {
+    "postcode": "3744AA",
+    "punt": [
+     5.27357,
+     52.19724
+    ],
+    "buurt": "BU03080400",
+    "namen": [
+     "Oranjerie (Paleis Soestdijk)"
+    ],
+    "verkiezingen": [
+     "PS2023"
+    ]
+   },
+   {
+    "postcode": "3744MN",
+    "punt": [
+     5.23854,
+     52.22054
+    ],
+    "buurt": "BU03080400",
+    "namen": [
+     "Sherpa (bijzonder stembureau)",
+     "Sherpa (bijzonder stemlokaal)"
+    ],
+    "verkiezingen": [
+     "TK2021",
+     "TK2023",
+     "TK2025",
+     "GR2026"
+    ]
+   },
+   {
+    "postcode": "3744PA",
+    "punt": [
+     5.22817,
+     52.21849
+    ],
+    "buurt": "BU03080401",
+    "namen": [
+     "Amerpoort (bijzonder stembureau)",
+     "Amerpoort (bijzonder stemlokaal)"
+    ],
+    "verkiezingen": [
+     "TK2021",
+     "GR2022"
+    ]
+   },
+   {
+    "postcode": "3749AA",
+    "punt": [
+     5.22432,
+     52.17984
+    ],
+    "buurt": "BU03080500",
+    "namen": [
+     "Dorpshuis \"De Furs\"",
+     "Dorpshuis \"de Furs\"",
+     "Dorpshuis de Furs",
+     "Dorpshuis de Furs Lage Vuursche"
+    ],
+    "verkiezingen": [
+     "TK2010",
+     "TK2012",
+     "GR2014",
+     "EP2014",
+     "PS2015",
+     "TK2017",
+     "GR2018",
+     "PS2019",
+     "EP2019",
+     "TK2021",
+     "GR2022",
+     "TK2023",
+     "EP2024",
+     "TK2025",
+     "GR2026"
+    ]
+   },
+   {
+    "postcode": "3749AD",
+    "punt": [
+     5.22213,
+     52.17936
+    ],
+    "buurt": "BU03080500",
+    "namen": [
+     "Dorpshuis de Furs"
+    ],
+    "verkiezingen": [
+     "PS2023"
+    ]
+   }
+  ]
+ }
+}
