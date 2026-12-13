@@ -1,0 +1,152 @@
+// Wie mag wat zien en wie mag wie toelaten: de beslisregels, zonder database.
+//
+// HET MODEL
+//   Een account heeft hooguit één platformrol ('admin': beheert alles) en nul
+//   of meer koppelingen. Een koppeling is (gemeente, partij, rol):
+//     rol     partij_beheerder  ziet het partijdeel en beheert de partijgenoten
+//             partij_lid        ziet het partijdeel
+//     partij  een partij-id, of null: alle partijen in die gemeente
+//   Wie geen koppeling heeft voor een gemeente en partij, krijgt daar niets van.
+//
+// Alles hier is puur: de routes halen de koppelingen op en vragen deze
+// functies om het oordeel. Zo is elke regel te toetsen zonder database
+// (toegangslib.test.mjs) en staat er maar één versie van.
+
+export const ROLLEN = ['partij_beheerder', 'partij_lid'];
+
+// Een gemeenteslug of partij-id: kleine letters, cijfers en losse streepjes.
+// Niets anders komt in een pad of een query terecht.
+const DEEL = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const isDeel = (waarde) => typeof waarde === 'string' && waarde.length <= 80 && DEEL.test(waarde);
+
+const isAdmin = (gebruiker) => gebruiker?.platformrol === 'admin';
+
+// ─── DE POORT OP DE AFGESCHERMDE BESTANDEN ───────────────────────────────────
+
+/** Het pad zoals een webserver het uitlevert: procentcodering weg, dubbele
+ *  schuine strepen samengevoegd, `.` en `..` opgelost. Null als het pad iets
+ *  bevat wat in een bestandspad niets te zoeken heeft. Nginx geeft het al
+ *  genormaliseerd door; de api doet het zelf nog eens, zodat het oordeel niet
+ *  afhangt van één regel in de nginx-configuratie. */
+export function normaliseerPad(ruw) {
+  if (typeof ruw !== 'string' || !ruw.startsWith('/') || ruw.length > 500) return null;
+  let pad = ruw.split(/[?#]/)[0];
+  // Hooguit twee keer decoderen: wie dubbel codeert (%252e) wil iets
+  // verbergen, en na twee rondes moet het pad stabiel zijn.
+  for (let ronde = 0; ronde < 2; ronde++) {
+    let gedecodeerd;
+    try { gedecodeerd = decodeURIComponent(pad); } catch { return null; }
+    if (gedecodeerd === pad) break;
+    pad = gedecodeerd;
+    if (ronde === 1 && /%[0-9a-f]{2}/i.test(pad)) return null;
+  }
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f\\]/.test(pad)) return null;
+  const uit = [];
+  for (const deel of pad.split('/')) {
+    if (deel === '' || deel === '.') continue;
+    if (deel === '..') {
+      if (!uit.length) return null;      // boven de root uit
+      uit.pop();
+      continue;
+    }
+    uit.push(deel);
+  }
+  return `/${uit.join('/')}`;
+}
+
+/** Ontleedt /partij-data/<gemeente>/<partij>/<bestand>.json. Alleen precies
+ *  die vorm; alles wat afwijkt is null en daarmee dicht. */
+export function ontleedPartijPad(ruw) {
+  const pad = normaliseerPad(ruw);
+  if (!pad) return null;
+  const delen = pad.split('/');
+  if (delen.length !== 5 || delen[1] !== 'partij-data') return null;
+  const [, , slug, partij, bestand] = delen;
+  if (!isDeel(slug) || !isDeel(partij)) return null;
+  if (!/^[a-z0-9_]+\.json$/.test(bestand)) return null;
+  return { slug, partij, bestand };
+}
+
+/** Mag dit account het partijdeel van deze partij in deze gemeente zien? */
+export function magPartij(gebruiker, koppelingen, slug, partij) {
+  if (!gebruiker) return false;
+  if (isAdmin(gebruiker)) return true;
+  return (koppelingen ?? []).some((k) => k.gemeente === slug && (k.partij == null || k.partij === partij));
+}
+
+/** Het oordeel van de poort: 'open' of 'verboden'. Dicht tenzij: een pad dat
+ *  de poort niet begrijpt, gaat niet open. */
+export function beoordeelPartijPad(ruw, gebruiker, koppelingen) {
+  const doel = ontleedPartijPad(ruw);
+  if (!doel) return 'verboden';
+  return magPartij(gebruiker, koppelingen, doel.slug, doel.partij) ? 'open' : 'verboden';
+}
+
+// ─── WIE MAG WIE TOELATEN ────────────────────────────────────────────────────
+// Een partijbeheerder beheert alleen de leden van zijn eigen partij in zijn
+// eigen gemeente, en geeft nooit meer weg dan hij zelf heeft. Een beheerder
+// aanwijzen doet alleen de platformbeheerder: anders kan één account zichzelf
+// vermenigvuldigen.
+
+/** De bereiken waarin dit account mensen mag beheren: per gemeente welke
+ *  partijen (null = alle). Voor de platformbeheerder is dat alles; de routes
+ *  vragen dat apart op. */
+export function beheerBereik(koppelingen) {
+  const perGemeente = new Map();
+  for (const k of koppelingen ?? []) {
+    if (k.rol !== 'partij_beheerder') continue;
+    const huidig = perGemeente.get(k.gemeente);
+    if (huidig === null) continue;                     // al alle partijen
+    if (k.partij == null) perGemeente.set(k.gemeente, null);
+    else perGemeente.set(k.gemeente, [...new Set([...(huidig ?? []), k.partij])]);
+  }
+  return perGemeente;
+}
+
+/** Beheert dit account mensen in deze gemeente (in welk bereik dan ook)? */
+export function beheertIn(gebruiker, koppelingen, slug) {
+  return isAdmin(gebruiker) || beheerBereik(koppelingen).has(slug);
+}
+
+/** Valt een koppeling (partij, rol) binnen wat deze beheerder mag aanraken?
+ *  Voor toekennen en intrekken dezelfde regel: wat je niet mag geven, mag je
+ *  ook niet afnemen. */
+function binnenBereik(gebruiker, koppelingen, { slug, partij, rol }) {
+  if (isAdmin(gebruiker)) return true;
+  const bereik = beheerBereik(koppelingen);
+  if (!bereik.has(slug)) return false;
+  if (rol !== 'partij_lid') return false;
+  const partijen = bereik.get(slug);
+  if (partijen === null) return true;                  // beheert alle partijen hier
+  return partij != null && partijen.includes(partij);
+}
+
+/** Waarom deze toekenning niet mag, of null als hij mag. `bekendePartijen`
+ *  zijn de partij-id's met een partijdeel in die gemeente. */
+export function bezwaarTegenToekennen(gebruiker, koppelingen, doel, bekendePartijen) {
+  if (!ROLLEN.includes(doel.rol)) return 'Onbekende rol.';
+  if (doel.partij != null && !(bekendePartijen ?? []).includes(doel.partij)) {
+    return 'Deze partij heeft geen partijdeel in deze gemeente.';
+  }
+  if (!binnenBereik(gebruiker, koppelingen, doel)) {
+    return 'Dit valt buiten wat je mag beheren.';
+  }
+  return null;
+}
+
+export function magIntrekken(gebruiker, koppelingen, koppeling) {
+  return binnenBereik(gebruiker, koppelingen, koppeling);
+}
+
+/** Welke koppelingen uit een gemeente mag deze beheerder zien? De
+ *  platformbeheerder alles; een partijbeheerder alleen die van zijn eigen
+ *  partijen: wie er bij een andere partij is aangesloten, gaat hem niet aan. */
+export function zichtbaarVoorBeheerder(gebruiker, koppelingen, slug, koppeling) {
+  if (isAdmin(gebruiker)) return true;
+  const bereik = beheerBereik(koppelingen);
+  if (!bereik.has(slug)) return false;
+  const partijen = bereik.get(slug);
+  if (partijen === null) return true;
+  return koppeling.partij != null && partijen.includes(koppeling.partij);
+}

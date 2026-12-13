@@ -1,0 +1,6 @@
+{
+ "gemeenten": [
+  { "code": "GM9001", "slug": "voorbeeldstad", "naam": "Voorbeeldstad" },
+  { "code": "GM9002", "slug": "proefdorp", "naam": "Proefdorp" }
+ ]
+}

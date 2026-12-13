@@ -1,0 +1,11 @@
+{
+ "code": "GM9001", "slug": "voorbeeldstad", "naam": "Voorbeeldstad",
+ "verkiezingen": [
+  { "id": "GR2022", "soort": "GR" }, { "id": "TK2025", "soort": "TK" }, { "id": "GR2026", "soort": "GR" }
+ ],
+ "partijen": [
+  { "id": "lokaal-belang", "naam": "Lokaal Belang", "lijsten": { "GR2022": { "nrs": [1] }, "GR2026": { "nrs": [1] } } },
+  { "id": "dorpspartij", "naam": "Dorpspartij", "lijsten": { "GR2026": { "nrs": [2] } } },
+  { "id": "oude-partij", "naam": "Oude Partij", "lijsten": { "GR2022": { "nrs": [3] } } }
+ ]
+}

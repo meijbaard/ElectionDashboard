@@ -1,0 +1,19 @@
+{
+  "name": "verkiezingsdashboard-api",
+  "private": true,
+  "type": "module",
+  "description": "Api van het verkiezingsdashboard: inloggen, tweede factor, toegang per gemeente en partij.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "14.2.0",
+    "argon2": "0.45.3",
+    "express": "4.22.3",
+    "mariadb": "3.5.5",
+    "nodemailer": "10.6.6",
+    "qrcode": "1.5.4"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,8 @@
+{
+ "code": "GM9002", "slug": "proefdorp", "naam": "Proefdorp",
+ "verkiezingen": [ { "id": "GR2026", "soort": "GR" } ],
+ "partijen": [
+  { "id": "lokaal-belang", "naam": "Lokaal Belang", "lijsten": { "GR2026": { "nrs": [1] } } },
+  { "id": "dorpspartij", "naam": "Dorpspartij", "lijsten": { "GR2026": { "nrs": [2] } } }
+ ]
+}
