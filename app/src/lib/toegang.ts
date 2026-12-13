@@ -45,6 +45,9 @@ type Wijze = 'rechtstreeks' | 'onderdeel' | null
  * aangekondigde samenvoeging. Dat werkt maar één kant op: een koppeling aan de
  * samenvoeging opent de kaarten van haar onderdelen niet, en lid zijn van het
  * ene onderdeel opent de kaart van het andere niet.
+ *
+ * Dezelfde regel als komtMee in deploy/api/toegangslib.mjs; de twee moeten
+ * gelijk blijven, anders toont het menu een kaart die de poort weigert.
  */
 function wijze(sessie: Sessie, manifest: Manifest, partij: string): Wijze {
   if (!sessie.ingelogd) return null
@@ -60,8 +63,29 @@ function wijze(sessie: Sessie, manifest: Manifest, partij: string): Wijze {
   const raad = laatsteRaad(manifest)
   const doel = manifest.partijen.find((p) => p.id === partij)
   if (!raad || !doel || doel.vooruitblik !== true || !heeftCampagnedeel(doel, raad)) return null
+  return koppelingen.some((t) => !!t.partij && gaatOpIn(manifest, raad, t.partij, doel)) ? 'onderdeel' : null
+}
+
+/**
+ * Gaat deze partij op in de samenvoeging `doel`? Twee manieren, en geen derde:
+ * ze staat zelf tussen de onderdelen, of ze is zelf een gezamenlijke lijst
+ * waarvan alle onderdelen tussen die van de samenvoeging staan. Dat tweede is
+ * nodig omdat de pijplijn een geneste samenvoeging uitvlakt: gaat Roos en Eik
+ * samen met Lokaal Belang, dan noemt het manifest bij de samenvoeging Roos, Eik
+ * en Lokaal Belang, en niet Roos en Eik. Alle onderdelen, niet één: een lijst
+ * die maar half opgaat, hoort er niet bij.
+ */
+function gaatOpIn(manifest: Manifest, raad: string, eigen: string, doel: Partij): boolean {
   const onderdelen = doel.onderdelen ?? []
-  return koppelingen.some((t) => !!t.partij && onderdelen.includes(t.partij)) ? 'onderdeel' : null
+  if (onderdelen.includes(eigen)) return true
+  if (eigen === doel.id) return false
+  const lijst = manifest.partijen.find((p) => p.id === eigen)
+  // De api kent de onderdelen alleen van partijen met een campagnedeel
+  // (registerlib.mjs); hier dezelfde eis, zodat de schil niet ruimer oordeelt.
+  if (!lijst || !heeftCampagnedeel(lijst, raad)) return false
+  const eigenOnderdelen = lijst.onderdelen ?? []
+  // Zonder onderdelen is `every` waar voor een lege lijst: dan zou elke losse partij bij elke samenvoeging horen.
+  return eigenOnderdelen.length > 0 && eigenOnderdelen.every((o) => onderdelen.includes(o))
 }
 
 /** Mag deze bezoeker het campagnedeel van deze partij in de gemeente van dit manifest zien? */

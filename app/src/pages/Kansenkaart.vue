@@ -97,6 +97,12 @@ const gezamenlijk = computed(() => {
   return { ...g, tekst: opsomming(g.verkiezingen.map(naam)), kaart, mag: kaart && sessie.magPartij(winkel.manifest, g.partij) }
 })
 const eigenLandelijk = computed(() => opsomming((kansen.value?.verkiezingen.landelijk ?? []).map(naam)))
+// Zonder 'gat' bij een buurt zijn er twee redenen, en ze vragen een andere
+// uitleg. Is er geen enkele landelijke verkiezing waar de stemmen van de partij
+// alleen zijn, dan ligt het aan de gezamenlijke lijst. Is die er wel, dan ligt
+// het aan deze buurt (toen geen stembureau, of een ander aantal) en schrijft de
+// pijplijn de reden bij de kanttekeningen van de buurt.
+const aantalLandelijk = computed(() => kansen.value?.verkiezingen.landelijk.length ?? 0)
 const ietsGeschat = computed(() => (kansen.value?.buurten ?? []).some((b) => b.onderdelen.mobilisatie?.aanhang_geschat))
 
 // --- Vooruitblik: de kaart van een aangekondigde samenvoeging ---
@@ -293,10 +299,21 @@ const bijdragenVan = (b: Kansbuurt) => (b.bijdragen ?? []).map((bijdrage) => {
               {{ gezamenlijk ? `Bij ${eigenLandelijk}` : 'Bij landelijke verkiezingen' }} haalt de partij hier {{ procent(detail.onderdelen.gat.landelijk) }}. Zet ze dat om zoals elders in de gemeente,
               dan is dat {{ procent(detail.onderdelen.gat.verwacht) }} bij de raad; het is {{ procent(detail.aandeel) }}.
               <span v-if="detail.onderdelen.gat.pool">Ongeveer {{ getal(detail.onderdelen.gat.pool) }} kiezers stemmen hier landelijk wel en lokaal niet op de partij.</span>
+              <!-- Niet elke landelijke verkiezing is in elke buurt te vergelijken; zonder deze zin beweert de tekst erboven meer dan er is gerekend. -->
+              <span v-if="detail.onderdelen.gat.verkiezingen < aantalLandelijk">
+                In deze buurt rust dat op {{ detail.onderdelen.gat.verkiezingen }} van de {{ aantalLandelijk }} verkiezingen<template
+                  v-if="detail.kanttekeningen.length">; welke hier afviel en waarom, staat bij de kanttekeningen hieronder</template>.
+              </span>
+            </dd>
+          </template>
+          <template v-else-if="gezamenlijk || aantalLandelijk">
+            <dt>Landelijk wel, lokaal niet <span class="badge">niet te vergelijken</span></dt>
+            <dd v-if="aantalLandelijk">
+              In deze buurt is de uitslag bij {{ eigenLandelijk }} niet met de raadsverkiezing te vergelijken<template
+                v-if="detail.kanttekeningen.length">; waarom, staat bij de kanttekeningen hieronder</template>.
             </dd>
           </template>
           <template v-if="gezamenlijk">
-            <dt v-if="!detail.onderdelen.gat">Landelijk wel, lokaal niet <span class="badge">niet te vergelijken</span></dt>
             <dd class="gezamenlijk">
               Bij {{ gezamenlijk.tekst }} stond de partij op de gezamenlijke lijst {{ gezamenlijk.naam }}. Die stemmen zijn niet van één partij
               en tellen hier daarom niet mee<template v-if="detail.onderdelen.gat">: de vergelijking rust alleen op {{ eigenLandelijk }}</template>.
@@ -388,7 +405,9 @@ const bijdragenVan = (b: Kansbuurt) => (b.bijdragen ?? []).map((bijdrage) => {
           </p>
           <p><strong>Winnen</strong> is het grootste van twee getallen: de achterstand op die maatstaf<span v-if="kansen.verkiezingen.landelijk.length">, en wat de partij
             zou halen als ze haar landelijke aanhang in de buurt ({{ kansen.verkiezingen.landelijk.map(naam).join(', ') }}) net zo goed omzette in raadsstemmen als gemiddeld in de gemeente</span>.
-            De twee overlappen en worden daarom niet opgeteld.</p>
+            De twee overlappen en worden daarom niet opgeteld.
+            <template v-if="kansen.verkiezingen.landelijk.length">De vergelijking met landelijk gebeurt per verkiezing, over de buurten die toen en nu evenveel stembureaus hadden;
+              waar dat niet zo was, telt die verkiezing voor de buurt niet mee en staat dat erbij. Ook de trend en de opkomst van de gemeente gaan over dezelfde buurten in beide verkiezingen.</template></p>
           <p v-if="gezamenlijk">
             Bij {{ gezamenlijk.tekst }} stond de partij op de gezamenlijke lijst {{ gezamenlijk.naam }}. Die verkiezingen tellen niet mee als landelijke aanhang:
             de stemmen op zo'n lijst zijn niet aan één partij toe te wijzen, en wie ze toch meetelt, telt dezelfde kiezers bij elke partij van de lijst opnieuw.

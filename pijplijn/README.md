@@ -60,7 +60,10 @@ het manifest `"vooruitblik": true`:
   `naam` en ten minste twee `onderdelen` (partij-id's uit het manifest) zijn verplicht;
   `kort` en `kleur` mogen erbij. De combinatie wordt een partij in het manifest. Doet ze
   later onder haar eigen naam mee en is dat haar `id`, dan krijgt die partij de onderdelen
-  erbij en loopt de reeks door. Een fout in dit blok stopt de bouw.
+  erbij en loopt de reeks door. Dat mag alleen bij een partij die nooit naast een van de
+  onderdelen op het stembiljet stond: een samengevoegde partij doet niet naast haar eigen
+  onderdelen mee. Anders is het `id` van een andere partij en zouden de leden van de
+  onderdelen háár kansenkaart kunnen openen. Een fout in dit blok stopt de bouw.
 
 Het veld beslist twee dingen: de combinatie krijgt een kansenkaart, ook waar haar partijen
 bij de laatste raadsverkiezing nog apart meededen, en wie aan een onderdeel gekoppeld is
@@ -119,6 +122,22 @@ De kansenkaart drukt elk onderdeel uit in stemmen die een buurt achterloopt op h
 gemiddelde van de partij in de gemeente; de opbouw staat bovenin `kansen.py` en op de
 pagina zelf onder 'Zo is dit berekend'.
 
+Stembureaus verhuizen, en het onderdeel **`gat`** vergelijkt daarom alleen wat te
+vergelijken is. Een buurt telt bij een landelijke verkiezing mee als ze daar en bij de
+raadsverkiezing allebei een gewoon stembureau had, en evenveel. De omzetting van
+landelijke aanhang in raadsstemmen wordt per landelijke verkiezing berekend over precies
+die buurten (raadsaandeel gedeeld door landelijk aandeel, allebei over dezelfde buurten).
+Per buurt is `verwacht` het gemiddelde, over de verkiezingen waarin de buurt meetelt, van
+haar aandeel bij die verkiezing maal de omzetting van die verkiezing; `verkiezingen` zegt
+hoeveel dat er zijn. Telt een buurt bij een verkiezing niet mee, dan staat dat bij haar
+kanttekeningen ('Bij Provinciale Staten 2023 stonden hier 2 stembureaus, nu 1: …', of
+'… stond hier geen stembureau: …') en is haar `zekerheid` hooguit beperkt: het gaat om de
+cijfers van die buurt, en zonder (een deel van) het gat valt haar potentieel alleen lager
+uit dan dat van de andere buurten. `gemeentecijfers.landelijk` en `.omzetting` zijn het
+gewone gemiddelde over de landelijke verkiezingen van het aandeel en de omzetting, elk over
+de vergelijkbare buurten van die verkiezing; de omzetting is dus niet de maatstaf gedeeld
+door `landelijk`.
+
 Stemmen op een gezamenlijke lijst zijn niet van één partij. De kaart van een losse partij
 rekent ze daarom nergens als haar eigen aandeel:
 
@@ -172,7 +191,8 @@ Daardoor geeft een herbouw byte voor byte dezelfde data en kan die zonder netwer
   staat precies bij de verkiezingen waarvoor een bestand bestaat.
 - Een `vooruitblik` staat alleen bij een partij die de optelsom is van ten minste twee
   partijen uit dezelfde gemeente, die zelf geen combinatie zijn, en haar optelsom bevat
-  alleen lijsten van die partijen.
+  alleen lijsten van die partijen. Had ze bij een verkiezing een eigen lijst, dan had geen
+  van haar onderdelen daar ook een eigen lijst.
 - Onder `data/` staat alleen wat de pijplijn daar hoort te schrijven. Een `kansen.json`,
   een map `afgeschermd`, een bestand met de inhoud van een kansenkaart of een onbekend
   bestand is een fout.

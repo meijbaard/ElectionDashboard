@@ -12,6 +12,16 @@ import { isDeel } from './toegangslib.mjs';
 
 const VERS_MS = 60_000;
 
+// Hoe lang een gelezen stand nog geldt als lezen daarna mislukt. Uit de stand
+// volgt toegang: wie aan een onderdeel is gekoppeld, ziet de gezamenlijke
+// kaart zolang het manifest de samenvoeging noemt. Bleef de laatste stand
+// zonder grens gelden, dan hield een manifest dat weg is of kapot blijft die
+// kaart voor altijd open, ook als de samenvoeging intussen is ingetrokken.
+// Tien minuten is ruim voor een pijplijn die net schrijft (dat duurt
+// seconden) en kort genoeg om een storing niet voor toestemming aan te zien.
+// Daarna geldt hetzelfde als bij een register dat nog nooit iets las.
+export const HOUDBAAR_MS = 10 * 60_000;
+
 /** Maakt de pijplijn voor deze partij een campagnedeel (kansenkaart)? `raadId`
  *  is de laatste raadsverkiezing. Twee gevallen: een eigen lijst bij die
  *  verkiezing, of een aangekondigde samenvoeging (`vooruitblik`) waarvan de
@@ -43,8 +53,11 @@ export function partijenMetCampagnedeel(manifest) {
     .map((p) => {
       const uit = { id: p.id, naam: String(p.naam ?? p.id) };
       // Alleen wat de vorm van een partij-id heeft: een onderdeel wordt later
-      // met de partij van een koppeling vergeleken.
-      const onderdelen = Array.isArray(p.onderdelen) ? p.onderdelen.filter(isDeel) : [];
+      // met de partij van een koppeling vergeleken. Klopt er één niet, dan
+      // vervallen ze allemaal. De toegangsregels vragen ook of ALLE onderdelen
+      // van een lijst in een samenvoeging opgaan; een lijst waar de helft van
+      // is weggelaten zou die vraag ten onrechte met ja beantwoorden.
+      const onderdelen = Array.isArray(p.onderdelen) && p.onderdelen.every(isDeel) ? p.onderdelen : [];
       if (onderdelen.length) uit.onderdelen = onderdelen;
       // Alleen letterlijk `true` telt: een vooruitblik geeft de leden van de
       // onderdelen toegang, dus bij twijfel is het er geen.
@@ -54,47 +67,63 @@ export function partijenMetCampagnedeel(manifest) {
 }
 
 export function maakRegister(dataMap, { nu = () => Date.now(), lees = readFile } = {}) {
-  let stand = { tijd: -Infinity, gemeenten: [] };
-  const partijenStand = new Map();     // slug → { tijd, partijen }
+  // `geprobeerd`: de laatste leespoging, gelukt of niet (zo wordt een kapot
+  // bestand niet bij elke aanvraag opnieuw gelezen). `gelezen`: de laatste
+  // keer dat het lukte; daar hangt aan hoe lang de stand nog geldt.
+  let stand = { geprobeerd: -Infinity, gelezen: -Infinity, gemeenten: [] };
+  const partijenStand = new Map();     // slug → { geprobeerd, gelezen, partijen }
+
+  const houdbaar = (s) => nu() - s.gelezen <= HOUDBAAR_MS;
 
   async function leesJson(...delen) {
     return JSON.parse(await lees(path.join(dataMap, ...delen), 'utf8'));
   }
 
   /** Alle gemeenten uit de openbare data: [{ code, slug, naam }]. Bij een
-   *  leesfout blijft de vorige stand gelden: een pijplijn die net schrijft mag
-   *  de api niet zonder gemeenten zetten. */
+   *  leesfout blijft de vorige stand nog HOUDBAAR_MS gelden: een pijplijn die
+   *  net schrijft mag de api niet zonder gemeenten zetten. Is er geen stand
+   *  (meer), dan is dat een fout en geen lege lijst: de aanroeper moet weten
+   *  dat de data onleesbaar is, niet denken dat er geen gemeenten zijn. */
   async function gemeenten() {
-    if (nu() - stand.tijd < VERS_MS) return stand.gemeenten;
-    try {
-      const index = await leesJson('index.json');
-      const lijst = (index.gemeenten ?? [])
-        .filter((g) => /^GM\d{4}$/.test(g.code) && isDeel(g.slug) && typeof g.naam === 'string')
-        .map((g) => ({ code: g.code, slug: g.slug, naam: g.naam.slice(0, 120) }));
-      stand = { tijd: nu(), gemeenten: lijst };
-    } catch (e) {
-      if (stand.tijd === -Infinity) throw new Error(`De openbare data is niet te lezen (${dataMap}/index.json): ${e.message}`);
-      console.error('register: index.json niet te lezen, de vorige stand blijft gelden:', e.message);
-      stand = { ...stand, tijd: nu() };
+    if (nu() - stand.geprobeerd >= VERS_MS) {
+      try {
+        const index = await leesJson('index.json');
+        const lijst = (index.gemeenten ?? [])
+          .filter((g) => /^GM\d{4}$/.test(g.code) && isDeel(g.slug) && typeof g.naam === 'string')
+          .map((g) => ({ code: g.code, slug: g.slug, naam: g.naam.slice(0, 120) }));
+        stand = { geprobeerd: nu(), gelezen: nu(), gemeenten: lijst };
+      } catch (e) {
+        stand = { ...stand, geprobeerd: nu(), fout: e.message };
+        if (houdbaar(stand)) console.error('register: index.json niet te lezen, de vorige stand blijft nog even gelden:', e.message);
+      }
     }
+    if (!houdbaar(stand)) throw new Error(`De openbare data is niet te lezen (${dataMap}/index.json): ${stand.fout}`);
     return stand.gemeenten;
   }
 
   /** De partijen met een campagnedeel in deze gemeente. Is het manifest niet
-   *  te lezen, dan blijft de vorige stand gelden, en zonder vorige stand is de
-   *  lijst leeg: er is dan niemand uit te nodigen en er volgt geen toegang tot
-   *  een gezamenlijke kaart uit. De vorige stand en niet meteen leeg, omdat
-   *  het oordeel een minuut blijft staan: een pijplijn die net schrijft zou
-   *  anders leden een minuut lang buiten hun gezamenlijke kaart houden. */
+   *  te lezen, dan blijft de vorige stand nog HOUDBAAR_MS gelden. De vorige
+   *  stand en niet meteen leeg: een pijplijn die net schrijft zou leden
+   *  anders buiten hun gezamenlijke kaart houden. Daarna, en zonder vorige
+   *  stand, is de lijst leeg: er is dan niemand uit te nodigen en er volgt
+   *  geen toegang tot een gezamenlijke kaart uit, tot het manifest weer te
+   *  lezen is. */
   async function partijenVan(slug) {
     if (!isDeel(slug)) return [];
-    const vorige = partijenStand.get(slug);
-    if (vorige && nu() - vorige.tijd < VERS_MS) return vorige.partijen;
-    let partijen = vorige?.partijen ?? [];
-    try { partijen = partijenMetCampagnedeel(await leesJson('gemeenten', slug, 'manifest.json')); }
-    catch (e) { console.error(`register: manifest van ${slug} niet te lezen:`, e.message); }
-    partijenStand.set(slug, { tijd: nu(), partijen });
-    return partijen;
+    let s = partijenStand.get(slug);
+    if (!s || nu() - s.geprobeerd >= VERS_MS) {
+      try {
+        const partijen = partijenMetCampagnedeel(await leesJson('gemeenten', slug, 'manifest.json'));
+        s = { geprobeerd: nu(), gelezen: nu(), partijen };
+      } catch (e) {
+        console.error(`register: manifest van ${slug} niet te lezen:`, e.message);
+        s = { geprobeerd: nu(), gelezen: s?.gelezen ?? -Infinity, partijen: s?.partijen ?? [] };
+      }
+      partijenStand.set(slug, s);
+    }
+    // Bij elke aanroep opnieuw, ook als er niet opnieuw gelezen is: de grens
+    // mag niet opschuiven doordat een mislukte poging nog een minuut meetelt.
+    return houdbaar(s) ? s.partijen : [];
   }
 
   /** Zet de gemeenten uit de data in de tabel. Voegt toe en werkt naam en slug

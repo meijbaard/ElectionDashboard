@@ -12,7 +12,11 @@
 //   Gaan partijen samen verder (in het manifest: een partij met `onderdelen`
 //   en `vooruitblik`), dan maakt de pijplijn ook een kaart voor de combinatie.
 //   Een koppeling aan een onderdeel laat die kaart zien: wie bij een van de
-//   partijen hoort, plant de gezamenlijke campagne mee. Verder gaat het niet:
+//   partijen hoort, plant de gezamenlijke campagne mee. Is een onderdeel zelf
+//   een gezamenlijke lijst (Roos en Eik gaat met Lokaal Belang samen), dan
+//   noemt het manifest bij de combinatie alleen de losse partijen (Roos, Eik,
+//   Lokaal Belang). Een koppeling aan Roos en Eik telt dan ook: al haar
+//   onderdelen gaan in de combinatie op. Verder gaat het niet:
 //     - de kaart van het andere onderdeel blijft dicht;
 //     - een koppeling aan de combinatie zelf geeft alleen de gezamenlijke
 //       kaart, niet die van de onderdelen;
@@ -83,13 +87,41 @@ export function ontleedPartijPad(ruw) {
   return { slug, partij, bestand };
 }
 
+/** Hoe hoort `eigenPartij` bij de combinatie `doel`? De plek van het eerste
+ *  eigen onderdeel in de combinatie, of -1 als ze er niet in opgaat.
+ *  `doel` en `partijen` komen uit het register ({ id, onderdelen?, vooruitblik? }).
+ *
+ *  Twee manieren, en geen derde:
+ *    - de partij staat zelf tussen de onderdelen van de combinatie;
+ *    - de partij is zelf een gezamenlijke lijst waarvan ALLE onderdelen tussen
+ *      die van de combinatie staan. De pijplijn vlakt een geneste samenvoeging
+ *      uit tot losse partijen; zonder deze regel zou wie aan de gezamenlijke
+ *      lijst zelf is gekoppeld de kaart missen die elk van haar onderdelen
+ *      wel krijgt. Alle onderdelen, niet één: een lijst die maar half in de
+ *      combinatie opgaat, hoort er niet bij.
+ *  Dat de partij onderdelen heeft, staat in het register; staat ze daar niet
+ *  in (geen campagnedeel, of het register kon het manifest niet lezen), dan
+ *  telt alleen de eerste manier. */
+function plekIn(eigenPartij, doel, partijen) {
+  if (eigenPartij == null || !Array.isArray(doel?.onderdelen)) return -1;
+  const zelf = doel.onderdelen.indexOf(eigenPartij);
+  if (zelf >= 0) return zelf;
+  // De combinatie zelf is geen onderdeel van zichzelf.
+  if (eigenPartij === doel.id) return -1;
+  const eigen = (partijen ?? []).find((p) => p.id === eigenPartij);
+  // Zonder onderdelen is `every` waar voor een lege lijst: dan zou elke
+  // losse partij bij elke combinatie horen.
+  if (!Array.isArray(eigen?.onderdelen) || !eigen.onderdelen.length) return -1;
+  const plekken = eigen.onderdelen.map((onderdeel) => doel.onderdelen.indexOf(onderdeel));
+  return plekken.every((plek) => plek >= 0) ? Math.min(...plekken) : -1;
+}
+
 /** Geeft een koppeling aan `eigenPartij` ook toegang tot de kaart van `doel`?
- *  `doel` is een partij uit het register ({ id, onderdelen?, vooruitblik? }).
- *  Alleen bij een aangekondigde samenvoeging, en alleen één stap: een onderdeel
- *  ziet de combinatie, niet wat die combinatie zelf weer als onderdeel heeft. */
-function komtMee(eigenPartij, doel) {
-  return eigenPartij != null && doel?.vooruitblik === true
-    && Array.isArray(doel.onderdelen) && doel.onderdelen.includes(eigenPartij);
+ *  Alleen bij een aangekondigde samenvoeging, en alleen van onderdeel naar
+ *  combinatie: wie aan de combinatie is gekoppeld, ziet daarmee niet de kaart
+ *  van een onderdeel, en wat via een onderdeel meekomt geeft zelf niets door. */
+function komtMee(eigenPartij, doel, partijen) {
+  return doel?.vooruitblik === true && plekIn(eigenPartij, doel, partijen) >= 0;
 }
 
 /** Mag dit account het campagnedeel van deze partij in deze gemeente zien?
@@ -102,7 +134,7 @@ export function magPartij(gebruiker, koppelingen, slug, partij, partijen) {
   const hier = (koppelingen ?? []).filter((k) => k.gemeente === slug);
   if (hier.some((k) => k.partij == null || k.partij === partij)) return true;
   const doel = (partijen ?? []).find((p) => p.id === partij);
-  return hier.some((k) => komtMee(k.partij, doel));
+  return hier.some((k) => komtMee(k.partij, doel, partijen));
 }
 
 /** De gezamenlijke kaarten in deze gemeente die dit account ziet zonder er
@@ -118,9 +150,12 @@ export function meekomendeKaarten(koppelingen, slug, partijen) {
   for (const doel of partijen ?? []) {
     if (eigen.includes(doel.id)) continue;
     // In de volgorde van de combinatie, niet die van de koppelingen: zo
-    // staat er voor iedereen hetzelfde.
-    const via = eigen.filter((partij) => komtMee(partij, doel))
-      .sort((a, b) => doel.onderdelen.indexOf(a) - doel.onderdelen.indexOf(b));
+    // staat er voor iedereen hetzelfde. Een gezamenlijke lijst staat op de
+    // plek van haar eerste onderdeel, achter dat onderdeel zelf.
+    const plek = (partij) => plekIn(partij, doel, partijen);
+    const zelf = (partij) => (doel.onderdelen.includes(partij) ? 0 : 1);
+    const via = eigen.filter((partij) => komtMee(partij, doel, partijen))
+      .sort((a, b) => plek(a) - plek(b) || zelf(a) - zelf(b) || (a < b ? -1 : 1));
     if (via.length) uit.push({ partij: doel.id, naam: doel.naam ?? null, via });
   }
   return uit;

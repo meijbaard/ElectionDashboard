@@ -6,7 +6,7 @@ import {
   normaliseerPad, ontleedPartijPad, magPartij, meekomendeKaarten, beoordeelPartijPad, beheerBereik, beheertIn,
   bezwaarTegenToekennen, magIntrekken, zichtbaarVoorBeheerder, isDeel,
 } from './toegangslib.mjs';
-import { partijenMetCampagnedeel, heeftCampagnedeel, maakRegister } from './registerlib.mjs';
+import { partijenMetCampagnedeel, heeftCampagnedeel, maakRegister, HOUDBAAR_MS } from './registerlib.mjs';
 
 const admin = { id: 1, platformrol: 'admin' };
 const gewoon = { id: 2, platformrol: null };
@@ -155,6 +155,92 @@ test('een onderdeel ziet de gezamenlijke kaart, en verder niets', () => {
   assert.equal(beoordeelPartijPad('/partij-data/proefdorp/samen-verder/kansen.json', gewoon, lidA, REGISTER), 'verboden');
 });
 
+// Een geneste samenvoeging. Roos en Eik is zelf een gezamenlijke lijst met een
+// eigen campagnedeel, en gaat met Lokaal Belang verder als Drie Samen. Het
+// manifest noemt bij Drie Samen alleen de losse partijen: de pijplijn vlakt
+// 'roos-eik' uit tot 'roos' en 'eik'.
+const GENEST = [
+  { id: 'roos', naam: 'Roos' },
+  { id: 'eik', naam: 'Eik' },
+  { id: 'roos-eik', naam: 'Roos en Eik', onderdelen: ['roos', 'eik'] },
+  { id: 'lokaal-belang', naam: 'Lokaal Belang' },
+  { id: 'dorpspartij', naam: 'Dorpspartij' },
+  { id: 'drie-samen', naam: 'Drie Samen', onderdelen: ['roos', 'eik', 'lokaal-belang'], vooruitblik: true },
+];
+const lidVan = (partij, gemeente = 'voorbeeldstad') => [{ gemeente, partij, rol: 'partij_lid' }];
+
+test('een gezamenlijke lijst die in een samenvoeging opgaat, ziet de kaart van die samenvoeging', () => {
+  const mag = (koppelingen, partij, partijen = GENEST, slug = 'voorbeeldstad') => magPartij(gewoon, koppelingen, slug, partij, partijen);
+  // Dit ging mis: een lid van Lokaal Belang kreeg de kaart, een lid van Roos en Eik niet.
+  assert.equal(mag(lidVan('roos-eik'), 'drie-samen'), true);
+  assert.equal(mag(lidVan('lokaal-belang'), 'drie-samen'), true);
+  assert.equal(mag(lidVan('roos'), 'drie-samen'), true);
+  assert.equal(beoordeelPartijPad('/partij-data/voorbeeldstad/drie-samen/kansen.json', gewoon, lidVan('roos-eik'), GENEST), 'open');
+
+  // Het opent verder niets: niet de onderdelen van de eigen lijst, niet het
+  // andere onderdeel van de samenvoeging, niet een partij erbuiten.
+  for (const partij of ['roos', 'eik', 'lokaal-belang', 'dorpspartij', 'bestaat-niet']) {
+    assert.equal(mag(lidVan('roos-eik'), partij), false, partij);
+  }
+  // Niet terug: de samenvoeging opent de gezamenlijke lijst niet, en een
+  // onderdeel van die lijst ook niet (Roos en Eik is geen vooruitblik).
+  assert.equal(mag(lidVan('drie-samen'), 'roos-eik'), false);
+  assert.equal(mag(lidVan('roos'), 'roos-eik'), false);
+  assert.equal(mag(lidVan('lokaal-belang'), 'roos-eik'), false);
+  // Ook niet terug als de gezamenlijke lijst zelf een vooruitblik is: de
+  // onderdelen van Drie Samen vallen er niet allemaal binnen.
+  const beideVooruit = GENEST.map((p) => (p.id === 'roos-eik' ? { ...p, vooruitblik: true } : p));
+  assert.equal(mag(lidVan('drie-samen'), 'roos-eik', beideVooruit), false);
+  assert.equal(mag(lidVan('roos'), 'roos-eik', beideVooruit), true, 'de gewone regel: een onderdeel ziet haar combinatie');
+
+  // Niet naar een andere gemeente, en niet met een koppeling uit een andere gemeente.
+  assert.equal(mag(lidVan('roos-eik'), 'drie-samen', GENEST, 'proefdorp'), false);
+  assert.equal(mag(lidVan('roos-eik', 'proefdorp'), 'drie-samen'), false);
+  assert.equal(beoordeelPartijPad('/partij-data/proefdorp/drie-samen/kansen.json', gewoon, lidVan('roos-eik'), GENEST), 'verboden');
+
+  // Alleen bij een aangekondigde samenvoeging.
+  for (const vooruitblik of [undefined, false, 'true', 1]) {
+    const register = GENEST.map((p) => (p.id === 'drie-samen' ? { ...p, vooruitblik } : p));
+    assert.equal(mag(lidVan('roos-eik'), 'drie-samen', register), false, String(vooruitblik));
+    assert.equal(mag(lidVan('drie-samen'), 'drie-samen', register), true, 'een eigen koppeling blijft gelden');
+  }
+
+  // Alle onderdelen, niet één: een lijst die maar half in de samenvoeging
+  // opgaat, hoort er niet bij.
+  const half = GENEST.map((p) => (p.id === 'roos-eik' ? { ...p, onderdelen: ['roos', 'dorpspartij'] } : p));
+  assert.equal(mag(lidVan('roos-eik'), 'drie-samen', half), false);
+  // Zonder onderdelen (of met iets wat er alleen op lijkt) is er niets wat
+  // erbinnen kan vallen; een lege lijst is geen 'alle onderdelen'.
+  for (const onderdelen of [undefined, null, [], 'roos', { 0: 'roos' }]) {
+    const register = GENEST.map((p) => (p.id === 'roos-eik' ? { ...p, onderdelen } : p));
+    assert.equal(mag(lidVan('roos-eik'), 'drie-samen', register), false, JSON.stringify(onderdelen));
+    assert.equal(mag(lidVan('dorpspartij'), 'drie-samen', register), false);
+  }
+  // Staat de eigen lijst niet in het register (geen campagnedeel, of het
+  // manifest was niet te lezen), dan is niet bekend wat haar onderdelen zijn.
+  assert.equal(mag(lidVan('roos-eik'), 'drie-samen', GENEST.filter((p) => p.id !== 'roos-eik')), false);
+  for (const leeg of [undefined, null, []]) assert.equal(magPartij(gewoon, lidVan('roos-eik'), 'voorbeeldstad', 'drie-samen', leeg), false, String(leeg));
+
+  // Wat /api/ik meldt: de eigen lijst als reden, en bij meer koppelingen in
+  // de volgorde van de samenvoeging (de lijst achter haar eerste onderdeel).
+  assert.deepEqual(meekomendeKaarten(lidVan('roos-eik'), 'voorbeeldstad', GENEST),
+    [{ partij: 'drie-samen', naam: 'Drie Samen', via: ['roos-eik'] }]);
+  assert.deepEqual(meekomendeKaarten([...lidVan('lokaal-belang'), ...lidVan('roos-eik'), ...lidVan('roos')], 'voorbeeldstad', GENEST),
+    [{ partij: 'drie-samen', naam: 'Drie Samen', via: ['roos', 'roos-eik', 'lokaal-belang'] }]);
+  assert.deepEqual(meekomendeKaarten(lidVan('drie-samen'), 'voorbeeldstad', GENEST), [], 'van de samenvoeging komt niets mee');
+  assert.deepEqual(meekomendeKaarten(lidVan('roos-eik'), 'proefdorp', GENEST), []);
+
+  // Het beheer volgt de koppeling zelf: wie Roos en Eik beheert, ziet de
+  // gezamenlijke kaart maar laat er niemand toe.
+  const beheerder = [{ gemeente: 'voorbeeldstad', partij: 'roos-eik', rol: 'partij_beheerder' }];
+  assert.equal(mag(beheerder, 'drie-samen'), true);
+  const ids = GENEST.map((p) => p.id);
+  assert.equal(bezwaarTegenToekennen(gewoon, beheerder, { slug: 'voorbeeldstad', partij: 'roos-eik', rol: 'partij_lid' }, ids), null);
+  assert.match(bezwaarTegenToekennen(gewoon, beheerder, { slug: 'voorbeeldstad', partij: 'drie-samen', rol: 'partij_lid' }, ids), /buiten wat je mag beheren/);
+  assert.equal(magIntrekken(gewoon, beheerder, { slug: 'voorbeeldstad', partij: 'drie-samen', rol: 'partij_lid' }), false);
+  assert.equal(zichtbaarVoorBeheerder(gewoon, beheerder, 'voorbeeldstad', { partij: 'drie-samen' }), false);
+});
+
 test('wat /api/ik als gezamenlijke kaart meldt, is precies wat de poort opent', () => {
   assert.deepEqual(meekomendeKaarten(lidA, 'voorbeeldstad', REGISTER), [{ partij: 'samen-verder', naam: 'Samen Verder', via: ['lokaal-belang'] }]);
   assert.deepEqual(meekomendeKaarten([...lidA, ...lidB], 'voorbeeldstad', REGISTER),
@@ -172,13 +258,15 @@ test('wat /api/ik als gezamenlijke kaart meldt, is precies wat de poort opent', 
   // koppeling of een gemelde gezamenlijke kaart. Zo kan het menu van de schil
   // niet iets tonen wat de poort weigert, of iets weglaten wat hij opent.
   const registers = [REGISTER, [], [...REGISTER, { id: 'oud-verbond', naam: 'Oud Verbond', onderdelen: ['lokaal-belang', 'oude-partij'] }],
-    [...REGISTER, { id: 'groot-verbond', naam: 'Groot Verbond', onderdelen: ['samen-verder', 'lokaal-belang'], vooruitblik: true }]];
+    [...REGISTER, { id: 'groot-verbond', naam: 'Groot Verbond', onderdelen: ['samen-verder', 'lokaal-belang'], vooruitblik: true }],
+    GENEST, [...REGISTER, ...GENEST.filter((p) => !REGISTER.some((r) => r.id === p.id))]];
   const stellen = [[], lidA, lidB, lidSamen, beheerderA, beheerderAlles, [...lidA, ...lidB], [...lidA, ...lidSamen],
-    [{ gemeente: 'proefdorp', partij: 'lokaal-belang', rol: 'partij_lid' }], [...lidA, ...beheerderAlles]];
+    [{ gemeente: 'proefdorp', partij: 'lokaal-belang', rol: 'partij_lid' }], [...lidA, ...beheerderAlles],
+    lidVan('roos-eik'), lidVan('roos'), lidVan('drie-samen'), [...lidVan('roos-eik'), ...lidB], lidVan('roos-eik', 'proefdorp')];
   for (const register of registers) {
     for (const koppelingen of stellen) {
       const gemeld = meekomendeKaarten(koppelingen, 'voorbeeldstad', register).map((k) => k.partij);
-      for (const partij of ['lokaal-belang', 'dorpspartij', 'samen-verder', 'oud-verbond', 'groot-verbond', 'oude-partij']) {
+      for (const partij of ['lokaal-belang', 'dorpspartij', 'samen-verder', 'oud-verbond', 'groot-verbond', 'oude-partij', 'roos', 'eik', 'roos-eik', 'drie-samen']) {
         const eigen = koppelingen.some((k) => k.gemeente === 'voorbeeldstad' && (k.partij == null || k.partij === partij));
         assert.equal(magPartij(gewoon, koppelingen, 'voorbeeldstad', partij, register), eigen || gemeld.includes(partij),
           `${JSON.stringify(koppelingen)} → ${partij}`);
@@ -339,9 +427,25 @@ test('het register geeft onderdelen en vooruitblik alleen door waar ze kloppen',
   assert.deepEqual(partijenMetCampagnedeel(manifest({ ...eigen, onderdelen: ['a', 'b'] })), [{ id: 'samen', naam: 'Samen', onderdelen: ['a', 'b'] }]);
   assert.deepEqual(partijenMetCampagnedeel(manifest({ ...eigen, onderdelen: ['a', 'b'], vooruitblik: true })),
     [{ id: 'samen', naam: 'Samen', onderdelen: ['a', 'b'], vooruitblik: true }]);
-  // Wat geen partij-id is, komt er niet door; zonder onderdelen is er ook geen vooruitblik om door te geven.
-  assert.deepEqual(partijenMetCampagnedeel(manifest({ ...eigen, onderdelen: ['a', '../b', 7, null, 'Hoofdletter'], vooruitblik: true })),
-    [{ id: 'samen', naam: 'Samen', onderdelen: ['a'], vooruitblik: true }]);
+  // Is één onderdeel geen partij-id, dan vervallen ze allemaal: de toegangsregels
+  // vragen of ALLE onderdelen van een lijst in een samenvoeging opgaan, en een
+  // lijst waar de helft uit is weggelaten zou daar ten onrechte aan voldoen.
+  // Zonder onderdelen is er ook geen vooruitblik om door te geven.
+  for (const fout of ['../b', 7, null, 'Hoofdletter', ['b']]) {
+    assert.deepEqual(partijenMetCampagnedeel(manifest({ ...eigen, onderdelen: ['a', fout], vooruitblik: true })),
+      [{ id: 'samen', naam: 'Samen' }], JSON.stringify(fout));
+  }
+  {
+    // Het geval zelf: 'half' gaat maar met één van haar twee onderdelen in
+    // 'groot' op. Het manifest noemt het andere met een fout id; daar mag geen
+    // toegang uit volgen.
+    const register = partijenMetCampagnedeel({ verkiezingen: [{ id: 'GR2026', soort: 'GR' }], partijen: [
+      { id: 'half', naam: 'Half', onderdelen: ['a', 'Fout Id'], lijsten: { GR2026: { nrs: [1] } } },
+      { id: 'groot', naam: 'Groot', onderdelen: ['a', 'c'], vooruitblik: true, lijsten: { GR2026: { nrs: [2, 3], via: 'onderdelen' } } },
+    ] });
+    assert.equal(magPartij(gewoon, lidVan('half'), 'voorbeeldstad', 'groot', register), false);
+    assert.equal(magPartij(gewoon, lidVan('a'), 'voorbeeldstad', 'groot', register), true);
+  }
   for (const onderdelen of [undefined, null, 'a', [], { 0: 'a' }, [7]]) {
     assert.deepEqual(partijenMetCampagnedeel(manifest({ ...eigen, onderdelen, vooruitblik: true })), [{ id: 'samen', naam: 'Samen' }], JSON.stringify(onderdelen));
   }
@@ -395,6 +499,15 @@ test('het register leest de openbare data en houdt bij een leesfout de vorige st
   tijd += 120_000;
   assert.equal((await register.gemeenten()).length, 1, 'de vorige stand blijft gelden');
   assert.equal((await register.partijenVan('voorbeeldstad')).length, 3);
+  // Maar niet zonder einde: tot en met HOUDBAAR_MS na de laatste geslaagde
+  // lezing (op tijd 0), daarna is er geen stand meer. Voor de gemeenten is dat
+  // een fout, net als bij een register dat nooit iets las.
+  tijd = HOUDBAAR_MS;
+  assert.equal((await register.gemeenten()).length, 1, 'op de grens');
+  tijd = HOUDBAAR_MS + 1;
+  await assert.rejects(() => register.gemeenten(), /niet te lezen.*bezig met schrijven/);
+  await assert.rejects(() => register.synchroniseer({ query: async () => { throw new Error('er wordt niets geschreven'); } }), /niet te lezen/);
+  assert.deepEqual(await register.partijenVan('voorbeeldstad'), []);
 
   const opdrachten = [];
   kapot = false;
@@ -432,6 +545,84 @@ test('zonder leesbaar manifest geen gezamenlijke kaart; een ingetrokken samenvoe
     tijd += 120_000;
     assert.equal(await mag('samen-verder'), false);
     assert.equal(await mag('lokaal-belang'), true);
+  } finally {
+    console.error = stil;
+  }
+});
+
+test('een manifest dat onleesbaar blijft, houdt de gezamenlijke kaart hooguit tien minuten open', async () => {
+  assert.equal(HOUDBAAR_MS, 10 * 60_000);
+  let tijd = 1_000_000;
+  let inhoud = MANIFEST;
+  let gelezen = 0;
+  const lees = async () => { gelezen += 1; if (inhoud === null) throw new Error('niet te lezen'); return JSON.stringify(inhoud); };
+  const stil = console.error;
+  console.error = () => {};             // het register meldt elke leesfout; hier is dat de bedoeling
+  try {
+    const register = maakRegister('/data', { nu: () => tijd, lees });
+    const partijen = async () => (await register.partijenVan('voorbeeldstad')).map((p) => p.id);
+    const mag = async (partij) => magPartij(gewoon, lidA, 'voorbeeldstad', partij, await register.partijenVan('voorbeeldstad'));
+    const toekennen = async () => bezwaarTegenToekennen(admin, [], { slug: 'voorbeeldstad', partij: 'samen', rol: 'partij_lid' }, await partijen());
+
+    const laatstGelukt = tijd;
+    assert.equal(await mag('samen-verder'), true);
+    assert.equal(await toekennen(), null);
+
+    // Vanaf nu is het manifest weg. Elke minuut een nieuwe poging; de oude
+    // stand geldt tot en met tien minuten na de laatste geslaagde lezing.
+    inhoud = null;
+    for (const minuut of [1, 2, 5, 9]) {
+      tijd = laatstGelukt + minuut * 60_000;
+      assert.equal(await mag('samen-verder'), true, `na ${minuut} minuten`);
+    }
+    tijd = laatstGelukt + HOUDBAAR_MS - 1;
+    assert.equal(await mag('samen-verder'), true, 'vlak voor de grens');
+    tijd = laatstGelukt + HOUDBAAR_MS;
+    assert.equal(await mag('samen-verder'), true, 'op de grens');
+
+    // Voorbij de grens: een lege lijst. Geen gezamenlijke kaart en niemand
+    // toe te kennen; de koppeling aan de partij zelf hangt er niet van af.
+    // De poging op 9 minuten telt nog als vers: de grens geldt ook dan.
+    const pogingen = gelezen;
+    tijd = laatstGelukt + HOUDBAAR_MS + 1;
+    assert.deepEqual(await partijen(), []);
+    assert.equal(gelezen, pogingen, 'er is niet opnieuw gelezen; de grens hangt aan de klok, niet aan een nieuwe poging');
+    assert.equal(await mag('samen-verder'), false);
+    assert.equal(await mag('lokaal-belang'), true);
+    assert.match(await toekennen(), /geen campagnedeel/);
+    // En het blijft leeg, hoe lang het ook duurt en hoe vaak er ook gevraagd wordt.
+    for (const minuut of [11, 12, 60, 24 * 60]) {
+      tijd = laatstGelukt + minuut * 60_000;
+      assert.deepEqual(await partijen(), [], `na ${minuut} minuten`);
+    }
+    assert.ok(gelezen > pogingen, 'het register blijft het wel proberen');
+
+    // Weer leesbaar: bij de volgende poging geldt het manifest zoals het er nu staat.
+    inhoud = MANIFEST;
+    tijd += 60_000;
+    assert.deepEqual(await partijen(), ['lokaal-belang', 'samen', 'samen-verder']);
+    assert.equal(await mag('samen-verder'), true);
+
+    // De tien minuten tellen vanaf de laatste geslaagde lezing, niet vanaf de
+    // eerste: een manifest dat tussendoor leesbaar was, begint opnieuw.
+    const opnieuw = tijd;
+    inhoud = null;
+    tijd = opnieuw + HOUDBAAR_MS;
+    assert.equal(await mag('samen-verder'), true);
+    tijd = opnieuw + HOUDBAAR_MS + 1;
+    assert.equal(await mag('samen-verder'), false);
+
+    // Een gemeente staat op zichzelf: de ene onleesbaar maakt de andere niet leeg.
+    let stuk = false;
+    const perGemeente = maakRegister('/data', { nu: () => tijd, lees: async (pad) => {
+      if (stuk && pad.includes('/voorbeeldstad/')) throw new Error('niet te lezen');
+      return JSON.stringify(MANIFEST);
+    } });
+    await perGemeente.partijenVan('voorbeeldstad');
+    stuk = true;
+    tijd += HOUDBAAR_MS + 60_000;
+    assert.deepEqual(await perGemeente.partijenVan('voorbeeldstad'), []);
+    assert.equal((await perGemeente.partijenVan('proefdorp')).length, 3);
   } finally {
     console.error = stil;
   }

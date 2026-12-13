@@ -12,9 +12,10 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
 import { sha256 } from './lib.mjs';
 import { maakKluis } from './sleutellib.mjs';
-import { maakRegister } from './registerlib.mjs';
+import { maakRegister, HOUDBAAR_MS } from './registerlib.mjs';
 import { maakApp, leesConfig } from './app.mjs';
 
 const ORIGIN = 'https://toets.voorbeeld.nl';
@@ -327,6 +328,47 @@ describe('de gezamenlijke kaart in de routes (nagebootste database)', () => {
         { body: { email: 'nieuw@voorbeeld.nl', naam: 'Nieuw Lid', partij: 'samen-verder', rol: 'partij_lid' }, op: leeg });
       assert.equal(r.status, 403);
       assert.match(r.json.fout, /geen campagnedeel/);
+    } finally {
+      console.error = stil;
+    }
+  });
+
+  test('data die onleesbaar blijft: na tien minuten is de gezamenlijke kaart dicht, tot ze weer te lezen is', async () => {
+    // Het echte register op de echte toetsgegevens, met een eigen klok en een
+    // leesfunctie die kan uitvallen (de map is weg, het volume is niet gekoppeld).
+    let tijd = 0;
+    let stuk = false;
+    const lees = async (...args) => { if (stuk) throw new Error('niet te lezen'); return readFile(...args); };
+    const stil = console.error;
+    console.error = () => {};            // het register meldt elke leesfout; hier is dat de bedoeling
+    try {
+      const op = await start(maakRegister(fileURLToPath(new URL('./testdata/data', import.meta.url)), { nu: () => tijd, lees }));
+      const meekomend = async (wie) => (await vraag(wie, 'GET', '/api/ik', { op })).json.toegang.filter((t) => t.viaOnderdelen).map((t) => t.partij);
+      assert.equal(await check('Anna', 'voorbeeldstad', 'samen-verder', op), 204);
+      assert.deepEqual(await meekomend('Anna'), ['samen-verder']);
+
+      stuk = true;
+      tijd = HOUDBAAR_MS;
+      assert.equal(await check('Anna', 'voorbeeldstad', 'samen-verder', op), 204, 'tot en met tien minuten geldt de laatste stand');
+      assert.deepEqual(await meekomend('Anna'), ['samen-verder']);
+
+      tijd = HOUDBAAR_MS + 1;
+      assert.equal(await check('Anna', 'voorbeeldstad', 'samen-verder', op), 403, 'daarna niet meer');
+      assert.equal(await check('Daan', 'voorbeeldstad', 'samen-verder', op), 403);
+      assert.deepEqual(await meekomend('Anna'), []);
+      // Wat aan de koppeling zelf hangt, blijft: de eigen kaart, en de combinatie voor wie eraan gekoppeld is.
+      assert.equal(await check('Anna', 'voorbeeldstad', 'lokaal-belang', op), 204);
+      assert.equal(await check('Sam', 'voorbeeldstad', 'samen-verder', op), 204);
+      // Niemand toe te kennen bij een partij, ook niet door de platformbeheerder.
+      const r = await vraag('Bea', 'POST', '/api/beheer/gemeenten/voorbeeldstad/mensen',
+        { body: { email: 'nieuw@voorbeeld.nl', naam: 'Nieuw Lid', partij: 'lokaal-belang', rol: 'partij_lid' }, op });
+      assert.equal(r.status, 403);
+      assert.match(r.json.fout, /geen campagnedeel/);
+
+      stuk = false;
+      tijd += 60_000;
+      assert.equal(await check('Anna', 'voorbeeldstad', 'samen-verder', op), 204, 'weer leesbaar: weer open');
+      assert.deepEqual(db.onverwacht, [], 'er is niets naar de database geschreven');
     } finally {
       console.error = stil;
     }

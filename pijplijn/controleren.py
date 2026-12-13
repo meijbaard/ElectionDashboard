@@ -10,7 +10,8 @@ te publiceren.
   2. Vorm       elke lijst heeft een partij, elk stembureau een buurt of een
                 regel in het dekkingsrapport, opkomst tussen 0 en 100%; een
                 vooruitblik op een samenvoeging staat alleen bij een partij
-                die de optelsom van andere partijen in de gemeente is.
+                die de optelsom van andere partijen in de gemeente is en
+                nooit naast een van die partijen op het stembiljet stond.
   3. Zetels     de berekende verdeling is de officiële uitslag, of de
                 afwijking is verklaard (loting).
   4. Regressie  de cijfers van het oude dashboard (totaal_stemuitslagen.csv,
@@ -177,7 +178,12 @@ def controleer_vooruitblik(gemeente, manifest, rapport):
     Het veld beslist wie een kansenkaart krijgt en wie die mag zien: een lid
     van een onderdeel ziet ook de kaart van de combinatie. Een vooruitblik
     zonder onderdelen, of met een onderdeel dat de gemeente niet kent, geeft
-    een kaart die niemand kan openen of toegang die nergens op slaat.
+    een kaart die niemand kan openen of toegang die nergens op slaat. En een
+    vooruitblik bij een partij die naast haar 'onderdelen' op het stembiljet
+    stond, is geen samenvoeging maar een andere partij: de leden van die
+    onderdelen zouden haar kansenkaart kunnen openen. bouwen.py weigert zo'n
+    samenvoeging in de config al; dit is het vangnet voor een manifest dat
+    langs een andere weg zo is geworden.
     """
     partijen = {p["id"]: p for p in manifest["partijen"]}
     for partij in manifest["partijen"]:
@@ -196,6 +202,14 @@ def controleer_vooruitblik(gemeente, manifest, rapport):
             rapport.toets(not partijen.get(onderdeel, {}).get("onderdelen"),
                           f"{waar} heeft een vooruitblik met onderdeel '{onderdeel}', dat zelf een gezamenlijke partij is")
         for verkiezing_id, ingang in partij["lijsten"].items():
+            if not ingang.get("via"):
+                # Een eigen lijst: dan deed geen van de onderdelen daar zelf mee, want een
+                # samengevoegde partij doet niet naast haar eigen onderdelen mee.
+                naast = sorted(o for o in set(onderdelen) if o in partijen and o != partij["id"]
+                               and verkiezing_id in partijen[o]["lijsten"]
+                               and not partijen[o]["lijsten"][verkiezing_id].get("via"))
+                rapport.toets(not naast, f"{waar} heeft een vooruitblik, maar had bij {verkiezing_id} een eigen lijst naast "
+                                         f"die van {', '.join(naast)}: dat is geen samenvoeging van die partijen")
             if ingang.get("via") != "onderdelen":
                 continue
             # De optelsom mag alleen lijsten van de eigen onderdelen bevatten, anders klopt de kaart niet.
@@ -587,7 +601,7 @@ def zelftest_vooruitblik():
     manifest = {"partijen": [
         {"id": "lokaal-belang", "lijsten": {"GR2026": {"nrs": [1]}}},
         {"id": "dorpspartij", "lijsten": {"GR2026": {"nrs": [2]}}},
-        {"id": "oude-partij", "lijsten": {"GR2026": {"nrs": [3]}}},
+        {"id": "oude-partij", "lijsten": {"GR2022": {"nrs": [1]}, "GR2026": {"nrs": [3]}}},
         {"id": "samen-lokaal", "onderdelen": ["lokaal-belang", "dorpspartij"], "vooruitblik": True,
          "lijsten": {"GR2026": {"nrs": [1, 2], "via": "onderdelen"}}},
         # Een optelsom zonder vooruitblik is gewoon toegestaan: niet elke gezamenlijke lijst gaat samen.
@@ -618,6 +632,21 @@ def zelftest_vooruitblik():
     # De optelsom bevat een lijst van een partij die niet meedoet aan de samenvoeging.
     gevonden = fouten(lambda p: p["samen-lokaal"]["lijsten"]["GR2026"].update(nrs=[1, 2, 3]))
     assert gevonden == ["Proefdorp: partij samen-lokaal telt in GR2026 lijsten op van oude-partij, die geen onderdeel zijn"], gevonden
+    # De samenvoeging hangt aan een partij die er niets mee te maken heeft: Oude Partij stond in 2026
+    # naast Lokaal Belang en Dorpspartij op het stembiljet, en hun leden zouden haar kaart kunnen openen.
+    gevonden = fouten(lambda p: p["oude-partij"].update(onderdelen=["lokaal-belang", "dorpspartij"], vooruitblik=True))
+    assert gevonden == ["Proefdorp: partij oude-partij heeft een vooruitblik, maar had bij GR2026 een eigen lijst naast die van "
+                        "dorpspartij, lokaal-belang: dat is geen samenvoeging van die partijen"], gevonden
+    # Wel goed: de combinatie doet inmiddels onder haar eigen naam mee, en haar onderdelen staan op die lijst.
+    def later(p):
+        p["samen-lokaal"]["lijsten"]["GR2030"] = {"nrs": [1]}
+        for onderdeel in ("lokaal-belang", "dorpspartij"):
+            p[onderdeel]["lijsten"]["GR2030"] = {"nrs": [1], "via": "gezamenlijk"}
+    assert fouten(later) == [], fouten(later)
+    # Maar niet als een onderdeel daar toch ook zelf meedeed.
+    gevonden = fouten(lambda p: (later(p), p["dorpspartij"]["lijsten"].update(GR2030={"nrs": [2]})))
+    assert gevonden == ["Proefdorp: partij samen-lokaal heeft een vooruitblik, maar had bij GR2030 een eigen lijst naast die van "
+                        "dorpspartij: dat is geen samenvoeging van die partijen"], gevonden
 
 
 def zelftest_kandidaten():

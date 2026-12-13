@@ -174,14 +174,18 @@ class Partijtoewijzing:
                         partij[veld] = instelling[veld]
             ids[sleutel] = partij["id"]
             partijen[partij["id"]] = partij
+        # Bij welke verkiezingen elke partij onder haar eigen naam op het stembiljet stond.
+        eigen_lijst = {}
+        for _, verkiezing_id, _, _, _, sleutel in self._gezien:
+            eigen_lijst.setdefault(ids[sleutel], set()).add(verkiezing_id)
         for samenvoeging in self.samenvoegingen:
-            self._voeg_samen(samenvoeging, partijen)
+            self._voeg_samen(samenvoeging, partijen, eigen_lijst)
         volgorde = [p for p in self.register.volgorde if p in partijen]
         volgorde += [p for p in partijen if p not in volgorde]
         return [partijen[p] for p in volgorde], ids
 
 
-    def _voeg_samen(self, samenvoeging, partijen):
+    def _voeg_samen(self, samenvoeging, partijen, eigen_lijst):
         """Een aangekondigde samenvoeging van partijen in deze gemeente ('samenvoegingen' in de config).
 
         Landelijke samenvoegingen staan in het register; dit is voor lokale
@@ -189,6 +193,15 @@ class Partijtoewijzing:
         met onderdelen en 'vooruitblik', net als een landelijke. Doet ze
         inmiddels onder haar eigen naam mee, dan bestaat de partij al en
         krijgt die de onderdelen erbij, zodat de reeks door de jaren doorloopt.
+
+        Dat mag alleen als die partij ook echt de samenvoeging is. Wie aan een
+        onderdeel gekoppeld is mag de kansenkaart van de combinatie zien: een
+        samenvoeging met het kenmerk van een partij die er niets mee te maken
+        heeft, opent de kaart van die partij voor de leden van de onderdelen.
+        Het kenmerk: een samengevoegde partij doet niet naast haar eigen
+        onderdelen mee. Had de partij bij enige verkiezing een eigen lijst
+        terwijl een onderdeel daar ook een eigen lijst had ('eigen_lijst':
+        partij → verkiezingen), dan is ze een andere partij en stopt de bouw.
 
         Een fout in de config stopt de bouw: een samenvoeging die stilzwijgend
         wegvalt zou pas opvallen als de kaart er niet blijkt te zijn.
@@ -224,6 +237,15 @@ class Partijtoewijzing:
             }
         elif partij.get("onderdelen") and set(partij["onderdelen"]) != set(onderdelen):
             raise ValueError(f"{waar}: de partij bestaat al met andere onderdelen ({', '.join(partij['onderdelen'])})")
+        else:
+            # Zowel de onderdelen zoals ze in de config staan als hun delen: ook een combinatie
+            # die als onderdeel genoemd is, kan niet naast de samenvoeging hebben meegedaan.
+            for onderdeel in [*samenvoeging["onderdelen"], *onderdelen]:
+                naast = sorted(eigen_lijst.get(id_, set()) & eigen_lijst.get(onderdeel, set()))
+                if naast:
+                    raise ValueError(
+                        f"{waar}: '{id_}' is al een partij en had bij {', '.join(naast)} een eigen lijst naast die van "
+                        f"onderdeel '{onderdeel}'; een samengevoegde partij doet niet naast haar eigen onderdelen mee")
         partij["naam"] = naam
         for veld in ("kort", "kleur"):
             if samenvoeging.get(veld):
@@ -669,13 +691,26 @@ def zelftest():
             (dict(samen, naam=""), "zijn verplicht"),
             (dict(samen, id="Samen Lokaal"), "zijn verplicht"),
             (dict(samen, id="roos"), "is van een landelijke partij"),
-            (dict(samen, id="tweede", onderdelen=["roos", "eik"]), "vormen samen al 'roos-eik'")):
+            (dict(samen, id="tweede", onderdelen=["roos", "eik"]), "vormen samen al 'roos-eik'"),
+            # Het kenmerk van een bestaande partij die er niets mee te maken heeft: Oude Partij stond
+            # beide keren naast Lokaal Belang en Dorpspartij op het stembiljet. Zonder deze weigering
+            # kreeg ze hun stemmen niet, maar wel hun leden op haar kansenkaart.
+            (dict(samen, id="oude-partij"), "had bij GR2022, GR2026 een eigen lijst naast die van onderdeel 'lokaal-belang'")):
         try:
             proefdorp({"samenvoegingen": [fout]})
         except ValueError as melding:
             assert "Proefdorp: samenvoeging" in str(melding) and verwacht in str(melding), (fout, str(melding))
         else:
             raise AssertionError(f"deze samenvoeging had de bouw moeten stoppen: {fout}")
+
+    # Eén verkiezing naast een onderdeel is genoeg, ook als de partij later alleen overblijft.
+    try:
+        proefdorp({"samenvoegingen": [dict(samen, id="oude-partij", onderdelen=["lokaal-belang", "dorpspartij"])]},
+                  met_eigen_lijst=True)
+    except ValueError as melding:
+        assert "had bij GR2022 een eigen lijst naast" in str(melding) and "doet niet naast haar eigen onderdelen mee" in str(melding)
+    else:
+        raise AssertionError("Oude Partij is niet de samenvoeging van Lokaal Belang en Dorpspartij")
 
     # Uitzonderingsregels voor stembureaus.
     bureau = {"naam": "Sporthal", "postcode": "1234AB", "soort": "vast"}

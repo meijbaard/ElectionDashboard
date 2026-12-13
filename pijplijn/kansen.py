@@ -28,6 +28,17 @@ partij elders al waarmaakt.
 Een buurt is hier een buurt met een eigen gewoon stembureau, samen met de
 buurten zonder stembureau die er vermoedelijk stemmen ('bedient').
 
+Dezelfde buurten. Stembureaus verhuizen: een buurt heeft de ene keer een
+stembureau en de andere keer niet, of er komt er een bij. Het onderdeel gat
+legt de raadsverkiezing daarom per landelijke verkiezing alleen naast de
+buurten die bij allebei een gewoon stembureau hadden, en evenveel
+('vergelijkbaar'). Ook de omzetting van landelijke aanhang in raadsstemmen
+wordt per landelijke verkiezing over precies die buurten berekend: anders
+deelt ze het aandeel in de ene verzameling buurten door dat in een andere, en
+zit een sterke buurt die maar aan één kant meetelt als winst of verlies in de
+omzetting van alle buurten. Een buurt die bij een landelijke verkiezing niet
+vergelijkbaar is, krijgt dat als kanttekening mee en een lagere zekerheid.
+
 Gezamenlijke lijsten. Een vergelijking is alleen zuiver als de stemmen van de
 partij alleen zijn: een eigen lijst, of voor een gezamenlijke partij de
 optelsom van al haar onderdelen. Stond een partij ergens op een gezamenlijke
@@ -147,6 +158,31 @@ def _aandeel(partij, verkiezing_id, uitslag, cijfer):
         return None
     stemmen = stemmen_van(partij, verkiezing_id, uitslag, cijfer["stemmen"])
     return None if stemmen is None else stemmen / cijfer["geldig"]
+
+
+def vergelijkbaar(cijfer_nu, cijfer_toen):
+    """Zijn de cijfers van een buurt bij twee verkiezingen naast elkaar te leggen?
+
+    Alleen als er beide keren een gewoon stembureau stond, en evenveel. Komt er
+    een stembureau bij of gaat er een weg, dan stemt er een ander deel van de
+    omgeving in de buurt en is een verschil in aandeel ook een verschil in wie
+    er stemde.
+    """
+    return bool(cijfer_nu and cijfer_toen and cijfer_nu["geldig"] and cijfer_toen["geldig"]
+                and len(cijfer_nu["bureaus"]) == len(cijfer_toen["bureaus"]))
+
+
+def _stembureaus(aantal):
+    return "1 stembureau" if aantal == 1 else f"{aantal} stembureaus"
+
+
+def niet_vergelijkbaar(naam, cijfer_nu, cijfer_toen):
+    """De kanttekening bij een buurt die bij een landelijke verkiezing niet vergelijkbaar is, in gewone taal."""
+    if not cijfer_toen or not cijfer_toen["geldig"]:
+        return f"Bij {naam} stond hier geen stembureau: niet meegenomen in de vergelijking met landelijk."
+    toen, nu = len(cijfer_toen["bureaus"]), len(cijfer_nu["bureaus"])
+    return (f"Bij {naam} {'stond' if toen == 1 else 'stonden'} hier {_stembureaus(toen)}, nu {nu}: "
+            "niet meegenomen in de vergelijking met landelijk.")
 
 
 def beweeglijkheid(partijen, nu_id, nu, cijfer_nu, vorige_id, vorige, cijfer_vorige):
@@ -310,13 +346,33 @@ def bereken(manifest, uitslagen, partij):
     gemeente_nu = _som(cijfers_nu)
     maatstaf = _aandeel(partij, nu_id, nu, gemeente_nu)
 
-    def gemeente_aandeel(verkiezing):
-        return _aandeel(partij, verkiezing["id"], uitslagen[verkiezing["id"]], _som(per_verkiezing[verkiezing["id"]]))
-
-    landelijk_gemeente = [a for a in (gemeente_aandeel(v) for v in keuze["landelijk"]) if a is not None]
-    landelijk_gemeente = sum(landelijk_gemeente) / len(landelijk_gemeente) if landelijk_gemeente else None
-    # Hoe goed de partij haar landelijke aanhang in de gemeente omzet in raadsstemmen.
-    omzetting_gemeente = maatstaf / landelijk_gemeente if landelijk_gemeente else None
+    # Hoe goed de partij haar landelijke aanhang in de gemeente omzet in raadsstemmen:
+    # per landelijke verkiezing het raadsaandeel gedeeld door het landelijke aandeel,
+    # allebei over dezelfde, vergelijkbare buurten. Over alle buurten van elke
+    # verkiezing gerekend deelt de omzetting twee verschillende verzamelingen op
+    # elkaar: een sterke buurt die bij de landelijke verkiezing geen stembureau had,
+    # telt dan wel boven de streep mee en niet eronder, en elke andere buurt krijgt
+    # een te hoge verwachting.
+    vergelijking = {}   # verkiezing → {"landelijk": aandeel, "omzetting": factor}, over haar vergelijkbare buurten
+    for verkiezing in keuze["landelijk"]:
+        toen = per_verkiezing[verkiezing["id"]]
+        gedeeld = [code for code, cijfer in cijfers_nu.items() if vergelijkbaar(cijfer, toen.get(code))]
+        raad_gedeeld = _aandeel(partij, nu_id, nu, _som({code: cijfers_nu[code] for code in gedeeld}))
+        landelijk_gedeeld = _aandeel(partij, verkiezing["id"], uitslagen[verkiezing["id"]],
+                                     _som({code: toen[code] for code in gedeeld}))
+        # Geen vergelijkbare buurt, of er landelijk geen stem gehaald: geen omzetting, en de
+        # verkiezing telt voor geen enkele buurt mee.
+        if raad_gedeeld is not None and landelijk_gedeeld:
+            vergelijking[verkiezing["id"]] = {"landelijk": landelijk_gedeeld, "omzetting": raad_gedeeld / landelijk_gedeeld}
+    # De gemeentecijfers 'landelijk' en 'omzetting' zijn het gewone gemiddelde over de
+    # landelijke verkiezingen van het aandeel en de omzetting hierboven, elk over de
+    # vergelijkbare buurten van die verkiezing. Ze vatten samen; de buurten rekenen per
+    # verkiezing. De omzetting is dus niet de maatstaf gedeeld door 'landelijk': het
+    # gemiddelde van de quotiënten is iets anders dan het quotiënt van de gemiddelden.
+    landelijk_gemeente = omzetting_gemeente = None
+    if vergelijking:
+        landelijk_gemeente = sum(v["landelijk"] for v in vergelijking.values()) / len(vergelijking)
+        omzetting_gemeente = sum(v["omzetting"] for v in vergelijking.values()) / len(vergelijking)
 
     # Landelijke verkiezingen die afvielen omdat de partij er op een gezamenlijke
     # lijst stond: de vergelijking hoort op de kaart van die combinatie. Stond ze
@@ -344,19 +400,35 @@ def bereken(manifest, uitslagen, partij):
         else:
             geen_trend = (f"Bij {keuze['vorige']['naam']} deed niet elk onderdeel van de partij mee; "
                           "de uitslag van toen is niet te vergelijken: geen trend.")
+    # Ook trend, uitval en beweeglijkheid van de gemeente gaan over dezelfde buurten
+    # bij beide verkiezingen, om dezelfde reden als de omzetting hierboven: een buurt
+    # die er maar één keer bij is, verschuift anders het gemeentecijfer zonder dat er
+    # een kiezer van gedachten veranderde. Elk cijfer neemt de buurten waarvoor het
+    # ook per buurt wordt uitgerekend.
+    def over(buurten, cijfers):
+        return _som({code: cijfers[code] for code in buurten})
+
     trend_gemeente = None
-    if keuze["vorige"] and not geen_trend:
-        toen = gemeente_aandeel(keuze["vorige"])
-        trend_gemeente = None if toen is None else maatstaf - toen
-    uitval_gemeente = None
-    if keuze["kamer"]:
-        kamer_gemeente = _som(per_verkiezing[keuze["kamer"]["id"]])
-        if kamer_gemeente and kamer_gemeente["geldig"]:
-            uitval_gemeente = 1 - gemeente_nu["geldig"] / kamer_gemeente["geldig"]
     beweeglijk_gemeente = None
     if keuze["vorige"]:
-        beweeglijk_gemeente = beweeglijkheid(partijen, nu_id, nu, gemeente_nu, keuze["vorige"]["id"],
-                                             uitslagen[keuze["vorige"]["id"]], _som(per_verkiezing[keuze["vorige"]["id"]]))
+        vorige_id = keuze["vorige"]["id"]
+        toen = per_verkiezing[vorige_id]
+        # De trend per buurt bestaat zodra er toen een stembureau stond, ook bij een ander aantal.
+        beide = [code for code, cijfer in cijfers_nu.items() if cijfer["geldig"] and toen.get(code) and toen[code]["geldig"]]
+        if beide:
+            if not geen_trend:
+                nu_beide = _aandeel(partij, nu_id, nu, over(beide, cijfers_nu))
+                toen_beide = _aandeel(partij, vorige_id, uitslagen[vorige_id], over(beide, toen))
+                trend_gemeente = None if nu_beide is None or toen_beide is None else nu_beide - toen_beide
+            beweeglijk_gemeente = beweeglijkheid(partijen, nu_id, nu, over(beide, cijfers_nu), vorige_id,
+                                                 uitslagen[vorige_id], over(beide, toen))
+    uitval_gemeente = None
+    if keuze["kamer"]:
+        kamer_cijfers = per_verkiezing[keuze["kamer"]["id"]]
+        # De mobilisatie per buurt vraagt evenveel stembureaus als bij de Kamerverkiezing.
+        gelijk = [code for code, cijfer in cijfers_nu.items() if vergelijkbaar(cijfer, kamer_cijfers.get(code))]
+        if gelijk:
+            uitval_gemeente = 1 - over(gelijk, cijfers_nu)["geldig"] / over(gelijk, kamer_cijfers)["geldig"]
 
     # De Kamerlijst als maat voor de aanhang onder thuisblijvers. Was dat een
     # gezamenlijke lijst, dan verdelen we haar aandeel per buurt naar de stemmen
@@ -393,15 +465,31 @@ def bereken(manifest, uitslagen, partij):
         achterstand = {"punten": _punten(aandeel - maatstaf), "stemmen": max(0, round((maatstaf - aandeel) * geldig))}
 
         gat = None
-        if keuze["landelijk"]:
-            reeks = []
+        # Zonder geldige stemmen bij de raad valt er niets te vergelijken; dat staat al bij de zekerheid.
+        if keuze["landelijk"] and geldig:
+            # Per landelijke verkiezing waarin de buurt vergelijkbaar is: het aandeel daar,
+            # en wat dat bij de raad zou zijn met de omzetting van díe verkiezing.
+            reeks, verwachtingen = [], []
             for verkiezing in keuze["landelijk"]:
-                waarde = _aandeel(partij, verkiezing["id"], uitslagen[verkiezing["id"]], per_verkiezing[verkiezing["id"]].get(code))
-                if waarde is not None:
-                    reeks.append(waarde)
-            if reeks and omzetting_gemeente is not None:
+                toen = per_verkiezing[verkiezing["id"]].get(code)
+                if not vergelijkbaar(cijfer, toen):
+                    # Dit gaat over de cijfers van deze buurt, niet over de rekenwijze: een
+                    # kanttekening die de zekerheid drukt, net als bij opkomst en trend. Wie
+                    # hier stemt is tussen de twee verkiezingen veranderd, en de buurt mist
+                    # (een deel van) een onderdeel dat de andere buurten wel hebben. Omdat
+                    # 'winbaar' het grootste van achterstand en gat is, kan haar potentieel
+                    # daardoor alleen lager uitvallen: ze staat niet op gelijke voet in de
+                    # rangorde, en dat hoort de lezer aan de zekerheid te zien.
+                    kanttekeningen.append(niet_vergelijkbaar(verkiezing["naam"], cijfer, toen))
+                    continue
+                if verkiezing["id"] not in vergelijking:
+                    continue
+                waarde = _aandeel(partij, verkiezing["id"], uitslagen[verkiezing["id"]], toen)
+                reeks.append(waarde)
+                verwachtingen.append(waarde * vergelijking[verkiezing["id"]]["omzetting"])
+            if reeks:
                 landelijk = sum(reeks) / len(reeks)
-                verwacht = landelijk * omzetting_gemeente
+                verwacht = sum(verwachtingen) / len(verwachtingen)
                 gat = {
                     "landelijk": _rond(landelijk),
                     "verwacht": _rond(verwacht),
@@ -766,8 +854,102 @@ def zelftest_gezamenlijk():
     assert per["A"]["onderdelen"]["mobilisatie"]["aanhang_geschat"] is False
 
 
+def _proefgemeente_stembureaus():
+    """Vijf buurten waarin de stembureaus niet elke verkiezing op dezelfde plek staan. Alles verzonnen.
+
+    Centrum is de sterke buurt van Roos en had bij de Statenverkiezing geen
+    stembureau; toen stond er een in Eikenhof, dat bij de raad geen stembureau
+    heeft. Dijkzicht had bij de Staten twee stembureaus en heeft er nu één.
+    """
+    def bureau(nr, buurt, geldig, roos):
+        return {"id": f"sb{nr:02d}", "naam": f"Bureau {nr}", "soort": "vast", "buurt": buurt, "geldig": geldig,
+                "stemmen": [roos, geldig - roos]}
+
+    manifest = {
+        "code": "GM9997", "telt_mee_in_buurt": ["vast"],
+        "buurten": [{"code": "A", "naam": "Akkerwijk"}, {"code": "B", "naam": "Beekdal"}, {"code": "C", "naam": "Centrum"},
+                    {"code": "D", "naam": "Dijkzicht"}, {"code": "E", "naam": "Eikenhof"}],
+        "verkiezingen": [
+            {"id": "PS1", "soort": "PS", "naam": "Staten 1"}, {"id": "TK1", "soort": "TK", "naam": "Kamer 1"},
+            {"id": "GR2", "soort": "GR", "naam": "Raad 2"},
+        ],
+        "partijen": [
+            {"id": "roos", "naam": "Roos", "soort": "landelijk", "lijsten": {"PS1": {"nrs": [1]}, "TK1": {"nrs": [1]}, "GR2": {"nrs": [1]}}},
+            {"id": "dorp", "naam": "Dorpsbelang", "soort": "lokaal", "lijsten": {"GR2": {"nrs": [2]}}},
+            {"id": "eik", "naam": "Eik", "soort": "landelijk", "lijsten": {"PS1": {"nrs": [2]}, "TK1": {"nrs": [2]}}},
+        ],
+    }
+    uitslagen = {
+        "PS1": {"geldig": 4000, "lijsten": [{"nr": 1, "partij": "roos", "stemmen": 1500}, {"nr": 2, "partij": "eik", "stemmen": 2500}],
+                "stembureaus": [bureau(1, "A", 1000, 250), bureau(2, "B", 1000, 250), bureau(3, "D", 500, 50),
+                                bureau(4, "D", 500, 50), bureau(5, "E", 1000, 900)]},
+        "TK1": {"geldig": 8000, "lijsten": [{"nr": 1, "partij": "roos", "stemmen": 4000}, {"nr": 2, "partij": "eik", "stemmen": 4000}],
+                "stembureaus": [bureau(1, "A", 2000, 1000), bureau(2, "B", 2000, 800), bureau(3, "C", 2000, 1400),
+                                bureau(4, "D", 2000, 800)]},
+        "GR2": {"geldig": 4000, "lijsten": [{"nr": 1, "partij": "roos", "stemmen": 1000}, {"nr": 2, "partij": "dorp", "stemmen": 3000}],
+                "stembureaus": [bureau(1, "A", 1000, 200), bureau(2, "B", 1000, 100), bureau(3, "C", 1000, 500),
+                                bureau(4, "D", 1000, 200)]},
+    }
+    return manifest, uitslagen
+
+
+def zelftest_stembureaus():
+    """Het gat legt alleen naast elkaar wat naast elkaar te leggen is: dezelfde buurten, met evenveel stembureaus."""
+    manifest, uitslagen = _proefgemeente_stembureaus()
+    partijen = {p["id"]: p for p in manifest["partijen"]}
+    kaart = bereken(manifest, uitslagen, partijen["roos"])
+    per = {b["code"]: b for b in kaart["buurten"]}
+    assert kaart["verkiezingen"]["landelijk"] == ["TK1", "PS1"] and kaart["gemeentecijfers"]["maatstaf"] == 0.25
+
+    # Kamer: alle vier de buurten vergelijkbaar, 25% bij de raad tegen 50% landelijk: omzetting 0,5.
+    # Staten: alleen Akkerwijk en Beekdal. Daar 15% bij de raad tegen 25% landelijk: omzetting 0,6.
+    # Over alle buurten van elke verkiezing gerekend was het 25% tegen 37,5% (met Eikenhof, waar Roos
+    # 90% haalde en waar bij de raad niemand stemt) en kreeg Beekdal een andere verwachting.
+    assert kaart["gemeentecijfers"]["omzetting"] == 0.55, kaart["gemeentecijfers"]
+    assert kaart["gemeentecijfers"]["landelijk"] == 0.375, "het gemiddelde van 50% (Kamer) en 25% (Staten, twee buurten)"
+    gat = per["B"]["onderdelen"]["gat"]
+    # Beekdal: (40% x 0,5 + 25% x 0,6) / 2 = 17,5% verwacht tegen 10% gehaald, op 1000 stemmen.
+    assert gat == {"landelijk": 0.325, "verwacht": 0.175, "punten": -7.5, "stemmen": 75, "pool": 225, "verkiezingen": 2}, gat
+    assert per["A"]["onderdelen"]["gat"]["verwacht"] == 0.2 and per["A"]["onderdelen"]["gat"]["stemmen"] == 0
+    assert per["A"]["kanttekeningen"] == [] and per["A"]["zekerheid"] == "redelijk"
+
+    # Centrum, de sterke buurt, had bij de Staten geen stembureau: alleen de Kamer telt, en dat staat erbij.
+    gat = per["C"]["onderdelen"]["gat"]
+    assert gat["verkiezingen"] == 1 and gat["landelijk"] == 0.7 and gat["verwacht"] == 0.35 and gat["stemmen"] == 0, gat
+    assert per["C"]["kanttekeningen"] == ["Bij Staten 1 stond hier geen stembureau: niet meegenomen in de vergelijking met landelijk."]
+    # Dijkzicht: twee stembureaus bij de Staten, nu één. Mét de Staten was het (40% + 10%) / 2 = 25% landelijk.
+    gat = per["D"]["onderdelen"]["gat"]
+    assert gat["verkiezingen"] == 1 and gat["landelijk"] == 0.4 and gat["verwacht"] == 0.2, gat
+    assert per["D"]["kanttekeningen"] == ["Bij Staten 1 stonden hier 2 stembureaus, nu 1: niet meegenomen in de vergelijking met landelijk."]
+    # Zo'n kanttekening gaat over de cijfers van de buurt zelf en drukt de zekerheid; 1000 stemmen is anders 'redelijk'.
+    assert per["C"]["zekerheid"] == "beperkt" and per["D"]["zekerheid"] == "beperkt"
+    assert "E" not in per, "een buurt zonder stembureau bij de raad heeft geen regel"
+
+    # Dijkzicht ook bij de Kamer met een stembureau meer: er is niets meer te vergelijken, dus geen gat,
+    # en de Kamer rekent haar omzetting over de drie buurten die overblijven (800 tegen 3200 van 6000).
+    kamer = uitslagen["TK1"]["stembureaus"]
+    kamer[3] = dict(kamer[3], geldig=1000, stemmen=[400, 600])
+    kamer.append(dict(kamer[3], id="sb05", naam="Bureau 5"))
+    kaart = bereken(manifest, uitslagen, partijen["roos"])
+    per = {b["code"]: b for b in kaart["buurten"]}
+    assert per["D"]["onderdelen"]["gat"] is None and per["D"]["winbaar"] == per["D"]["onderdelen"]["achterstand"]["stemmen"]
+    assert [k for k in per["D"]["kanttekeningen"] if "vergelijking met landelijk" in k] == [
+        "Bij Kamer 1 stonden hier 2 stembureaus, nu 1: niet meegenomen in de vergelijking met landelijk.",
+        "Bij Staten 1 stonden hier 2 stembureaus, nu 1: niet meegenomen in de vergelijking met landelijk."], per["D"]["kanttekeningen"]
+    assert per["C"]["onderdelen"]["gat"]["verwacht"] == 0.35, "70% x (800/3000) / (3200/6000) = 70% x 0,5"
+    assert kaart["gemeentecijfers"]["omzetting"] == 0.55
+
+    # De tekst in het enkelvoud, en de andere kant op.
+    een, twee = {"geldig": 500, "bureaus": ["x"]}, {"geldig": 900, "bureaus": ["x", "y"]}
+    assert niet_vergelijkbaar("Kamer 1", twee, een) == (
+        "Bij Kamer 1 stond hier 1 stembureau, nu 2: niet meegenomen in de vergelijking met landelijk.")
+    assert vergelijkbaar(een, een) and not vergelijkbaar(een, twee) and not vergelijkbaar(een, None)
+    assert not vergelijkbaar(een, {"geldig": 0, "bureaus": ["x"]}), "een stembureau zonder stemmen is er niet"
+
+
 def zelftest():
     zelftest_gezamenlijk()
+    zelftest_stembureaus()
     manifest, uitslagen = _proefgemeente()
     partijen = {p["id"]: p for p in manifest["partijen"]}
 
@@ -791,6 +973,9 @@ def zelftest():
     assert mob["stemmen"] == round((800 / 1800 - 1200 / 4200) * 1800 * 0.6)
     assert per["A"]["onderdelen"]["mobilisatie"]["stemmen"] == 0, "wie minder thuisblijft dan gemiddeld heeft niets in te halen"
     assert per["B"]["onderdelen"]["trend"]["punten"] == -10.0
+    # De trend van de gemeente gaat over dezelfde drie buurten in beide verkiezingen: 1200 van 3000,
+    # toen en nu. Met het station erbij (dat er de vorige keer niet stond) leek het 0,6 punt winst.
+    assert kaart["gemeentecijfers"]["trend"] == 0.0 and per["B"]["onderdelen"]["trend"]["relatief"] == -10.0
     assert per["A"]["onderdelen"]["beweeglijkheid"] == 0.1
     assert per["B"]["typering"] == "mobiliseren" and per["A"]["typering"] == "vasthouden"
     assert kaart["buurten"][0]["code"] == "B", "de buurt met het meeste potentieel staat bovenaan"

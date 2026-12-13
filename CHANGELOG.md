@@ -18,6 +18,28 @@ de CSV en `stembureau.json`) blijft staan tot de nieuwe site is uitgerold.
   (`afgeschermd/gemeenten/<slug>/<partij>/kansen.json`) en de wijkduiding, die datzelfde
   bestand naast het openbare wijkprofiel legt.
 
+### Kansenkaart: samenvoegingen
+- Hersteld: een partij die landelijk op een gezamenlijke lijst stond (GroenLinks en PvdA bij
+  TK 2023, TK 2025 en EP 2024) telde die hele lijst als haar eigen landelijke aanhang. Zo'n
+  verkiezing telt voor de losse partij niet meer mee; de kaart verwijst naar de gezamenlijke
+  kaart (`gezamenlijk_landelijk`). Bij de mobilisatie wordt de aanhang dan geschat naar de
+  verhouding bij de raad in die buurt (`aanhang_geschat`).
+- Hersteld: de vergelijking met landelijk rekende over ongelijke verzamelingen buurten. Nu
+  per landelijke verkiezing, over de buurten die toen en nu evenveel stembureaus hadden;
+  waar dat niet zo is staat een kanttekening en zakt de zekerheid. Ook trend, uitval en
+  beweeglijkheid van de gemeente gaan over dezelfde buurten in beide verkiezingen.
+- Vooruitblik op een samenvoeging: een partij met `"vooruitblik": true`
+  (`pijplijn/config/partijen.json`, nu `groenlinks-pvda`, naam "PRO (GroenLinks-PvdA)") of een
+  lokale samenvoeging (`"samenvoegingen"` in `pijplijn/config/gemeenten/<slug>.json`) krijgt
+  een kansenkaart, ook waar de onderdelen apart meededen. Erbij het blok `samenvoeging`:
+  zetels apart en als één lijst, en scenario's bij 100, 95, 90 en 85% behoud van de stemmen;
+  per buurt de bijdrage van elk onderdeel.
+- Toegang: een koppeling aan een onderdeel geeft ook de kaart van de vooruitblik-combinatie,
+  niet die van het andere onderdeel. Dezelfde regel in `kansen.py`, `registerlib.mjs`,
+  `toegangslib.mjs` en `app/src/lib/toegang.ts`.
+- Openbaar: de zetelsimulator leest `?samen=<id>,<id>` uit het adres en heeft een knop per
+  aangekondigde samenvoeging.
+
 ### Pijplijn en data
 - `pijplijn/`: leest EML (telling 510b, kandidatenlijsten 230b, resultaat 520) van
   data.overheid.nl en schrijft `data/` per gemeente; alleen de standaardbibliotheek.

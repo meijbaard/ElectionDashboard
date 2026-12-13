@@ -151,6 +151,62 @@ test('wat de api als meekomende kaart meldt is geen koppeling', () => {
   assert.equal(magPartij(lid(['voorbeeldstad', 'samen-lokaal']), gestapeld, 'groot-verbond'), true)
 })
 
+// Een geneste samenvoeging. Roos en Eik is zelf een gezamenlijke lijst met een
+// eigen kaart, en gaat met Lokaal Belang verder als Drie Samen. De pijplijn
+// vlakt de onderdelen van Drie Samen uit tot losse partijen.
+const GENEST = {
+  slug: 'voorbeeldstad',
+  verkiezingen: [{ id: 'GR2026', soort: 'GR' }],
+  partijen: [
+    partij('roos', { GR2026: { nrs: [1], via: 'gezamenlijk' } }),
+    partij('eik', { GR2026: { nrs: [1], via: 'gezamenlijk' } }),
+    partij('roos-eik', { GR2026: { nrs: [1] } }, { onderdelen: ['roos', 'eik'] }),
+    partij('lokaal-belang', { GR2026: { nrs: [2] } }),
+    partij('dorpspartij', { GR2026: { nrs: [3] } }),
+    partij('drie-samen', { GR2026: { nrs: [1, 2], via: 'onderdelen' } }, { onderdelen: ['roos', 'eik', 'lokaal-belang'], vooruitblik: true }),
+  ],
+} as unknown as Manifest
+const anders = (m: Manifest, id: string, extra: Partial<Partij>) => ({ ...m, partijen: m.partijen.map((p) => (p.id === id ? { ...p, ...extra } : p)) }) as Manifest
+
+test('een gezamenlijke lijst die in een samenvoeging opgaat, ziet de kaart van die samenvoeging', () => {
+  const vanRoosEik = lid(['voorbeeldstad', 'roos-eik'])
+  // Dit ging mis: een lid van Lokaal Belang kreeg de kaart, een lid van Roos en Eik niet.
+  assert.equal(magPartij(vanRoosEik, GENEST, 'drie-samen'), true)
+  assert.equal(magPartij(lid(['voorbeeldstad', 'lokaal-belang']), GENEST, 'drie-samen'), true)
+  assert.deepEqual(ids(partijenVoor(vanRoosEik, GENEST)), ['roos-eik', 'drie-samen'])
+
+  // Het opent verder niets: niet de eigen onderdelen, niet het andere onderdeel, niet een partij erbuiten.
+  for (const p of ['roos', 'eik', 'lokaal-belang', 'dorpspartij', 'bestaat-niet']) assert.equal(magPartij(vanRoosEik, GENEST, p), false, p)
+  // Niet terug: de samenvoeging opent de gezamenlijke lijst niet, ook niet als die zelf een vooruitblik is.
+  const vanDrie = lid(['voorbeeldstad', 'drie-samen'])
+  assert.equal(magPartij(vanDrie, GENEST, 'roos-eik'), false)
+  assert.equal(magPartij(vanDrie, anders(GENEST, 'roos-eik', { vooruitblik: true }), 'roos-eik'), false)
+  assert.deepEqual(ids(partijenVoor(vanDrie, GENEST)), ['drie-samen'])
+  // Niet met een koppeling uit een andere gemeente.
+  assert.equal(magPartij(lid(['proefdorp', 'roos-eik']), GENEST, 'drie-samen'), false)
+  assert.equal(magPartij(vanRoosEik, { ...GENEST, slug: 'proefdorp' }, 'drie-samen'), false)
+  // Alleen bij een aangekondigde samenvoeging.
+  assert.equal(magPartij(vanRoosEik, anders(GENEST, 'drie-samen', { vooruitblik: undefined }), 'drie-samen'), false)
+
+  // Alle onderdelen, niet één; en een lijst zonder onderdelen valt nergens 'helemaal' binnen.
+  assert.equal(magPartij(vanRoosEik, anders(GENEST, 'roos-eik', { onderdelen: ['roos', 'dorpspartij'] }), 'drie-samen'), false)
+  assert.equal(magPartij(vanRoosEik, anders(GENEST, 'roos-eik', { onderdelen: [] }), 'drie-samen'), false)
+  assert.equal(magPartij(vanRoosEik, anders(GENEST, 'roos-eik', { onderdelen: undefined }), 'drie-samen'), false)
+  assert.equal(magPartij(lid(['voorbeeldstad', 'dorpspartij']), GENEST, 'drie-samen'), false)
+  // Net als bij de api: van een lijst zonder campagnedeel zijn de onderdelen daar niet bekend.
+  assert.equal(magPartij(vanRoosEik, anders(GENEST, 'roos-eik', { lijsten: { GR2026: { nrs: [1], via: 'onderdelen' } } }), 'drie-samen'), false)
+
+  // Wat de api meldt en wat de schil zelf afleidt, komen op hetzelfde uit.
+  const viaApi: Sessie = {
+    ingelogd: true,
+    toegang: [
+      { gemeente: 'voorbeeldstad', partij: 'roos-eik', rol: 'partij_lid' },
+      { gemeente: 'voorbeeldstad', partij: 'drie-samen', rol: 'partij_lid', viaOnderdelen: ['roos-eik'] },
+    ],
+  }
+  assert.deepEqual(ids(partijenVoor(viaApi, GENEST)), ids(partijenVoor(vanRoosEik, GENEST)))
+})
+
 test('een vooruitblik is de kaart van een samenvoeging die nog apart meedeed', () => {
   const zoek = (m: Manifest, id: string) => m.partijen.find((p) => p.id === id)!
   assert.equal(isVooruitblik(VOORBEELDSTAD, zoek(VOORBEELDSTAD, 'samen-lokaal')), true)

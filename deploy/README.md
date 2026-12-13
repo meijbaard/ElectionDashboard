@@ -37,8 +37,10 @@ browser ─▶ proxy (TLS) ─▶ nginx ─┬─ /              de schil       
 - **Een aangekondigde samenvoeging.** Gaan partijen samen verder, dan staat dat in de
   openbare data: in het manifest heeft de combinatie `onderdelen` en `vooruitblik: true`. De
   pijplijn maakt dan ook voor de combinatie een kansenkaart, uit de opgetelde uitslagen van
-  de onderdelen. Wie aan een onderdeel is gekoppeld, mag die gezamenlijke kaart zien. Verder
-  gaat het niet:
+  de onderdelen. Wie aan een onderdeel is gekoppeld, mag die gezamenlijke kaart zien. Is een
+  onderdeel zelf een gezamenlijke lijst, dan noemt het manifest bij de combinatie alleen de
+  losse partijen; een koppeling aan die gezamenlijke lijst telt dan ook, mits al haar
+  onderdelen in de combinatie opgaan. Verder gaat het niet:
   - de kaart van het andere onderdeel blijft dicht (403);
   - een koppeling aan de combinatie zelf geeft alleen de gezamenlijke kaart, niet die van de
     onderdelen;
@@ -50,9 +52,14 @@ browser ─▶ proxy (TLS) ─▶ nginx ─┬─ /              de schil       
     of wie de platformbeheerder als beheerder van de combinatie heeft aangewezen.
 
   De api leest de partijen per gemeente uit het manifest en ververst dat elke minuut. Is een
-  manifest niet te lezen, dan blijft de laatst gelezen stand gelden; is het nooit gelezen, dan
-  geldt alleen de koppeling zelf en gaat er geen gezamenlijke kaart open. Vervalt
-  `vooruitblik`, dan is de gezamenlijke kaart binnen een minuut dicht voor de leden van de
+  manifest niet te lezen, dan blijft de laatst gelezen stand nog hooguit tien minuten gelden
+  (`HOUDBAAR_MS` in `api/registerlib.mjs`): genoeg voor een pijplijn die net schrijft. Daarna,
+  en als het manifest nooit gelezen is, geldt alleen de koppeling zelf: er gaat geen
+  gezamenlijke kaart open en er is in die gemeente niemand uit te nodigen, tot het manifest
+  weer te lezen is. Voor de lijst van gemeenten (`index.json`) geldt dezelfde grens; daarna
+  meldt de api een fout in plaats van een oude lijst. Vervalt `vooruitblik`, dan is de
+  gezamenlijke kaart binnen een minuut dicht voor de leden van de onderdelen. Staat er bij een
+  partij een onderdeel dat geen geldig partij-id is, dan leest de api die partij zonder
   onderdelen. De regel voor wie een campagnedeel heeft staat op drie plekken en moet gelijk
   blijven: `heeft_campagnedeel` in `pijplijn/kansen.py`, `heeftCampagnedeel` in
   `api/registerlib.mjs` en `partijenMetDashboard` in `app/src/stores/sessie.ts`.

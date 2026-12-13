@@ -15,7 +15,7 @@
   kaart zie je per buurt wie de grootste is. Onder "Door de jaren" volg je een partij over
   alle verkiezingen.
 - De zetelverdeling wordt stap voor stap uitgelegd, en je kunt zelf proberen wat er
-  gebeurt als lijsten samengaan. Woudenberg heeft een kleinere raad en daar gelden andere
+  gebeurt als lijsten samengaan; voor PRO (GroenLinks en PvdA) is dat één klik. Woudenberg heeft een kleinere raad en daar gelden andere
   regels voor restzetels; het dashboard rekent nu met de juiste.
 - Voorkeurstemmen: wat elke kandidaat bij de raadsverkiezingen haalde, per buurt en per
   stembureau, van alle lijsten. Het zijn officiële cijfers van de Kiesraad, dus iedereen
@@ -30,6 +30,14 @@
 - Kansenkaart: per buurt waar voor jouw partij iets te halen valt, in stemmen, met de
   opbouw erbij. Het is een hulpmiddel om inzet te verdelen, geen voorspelling.
 - Wijkduiding: de kansenkaart naast het wijkprofiel.
+- Samenvoegingen: gaan twee partijen samen verder, zoals GroenLinks en PvdA als PRO, dan
+  is er nu al een gezamenlijke kansenkaart, ook als ze bij de laatste raadsverkiezing nog
+  apart meededen. Je ziet hoeveel zetels ze apart haalden, hoeveel als één lijst, en wat
+  er gebeurt als niet elke kiezer meegaat (95, 90 of 85% van de stemmen). Wie bij een van
+  de twee partijen hoort, ziet de gezamenlijke kaart.
+- Verbeterd: GroenLinks en PvdA telden elk de hele gezamenlijke landelijke lijst als hun
+  eigen aanhang. Dat is hersteld; de vergelijking met landelijk staat nu op de
+  gezamenlijke kaart, waar ze klopt.
 - Van het campagnedeel zie je alleen je eigen partij in je eigen gemeente.
 
 **Inloggen**
