@@ -6,6 +6,9 @@ import { PAGINAS, routepad } from './lib/paginas.ts'
 const routes: RouteRecordRaw[] = [
   { path: '/', name: 'start', component: () => import('./pages/Start.vue') },
   { path: '/over', name: 'over', component: () => import('./pages/Over.vue') },
+  // Vóór /:gemeente: 'login' en 'account' zijn geen gemeenten.
+  { path: '/login', name: 'login', component: () => import('./pages/Inloggen.vue') },
+  { path: '/account', name: 'account', component: () => import('./pages/Account.vue') },
   {
     path: '/:gemeente([a-z0-9-]+)',
     component: () => import('./pages/GemeenteSchil.vue'),

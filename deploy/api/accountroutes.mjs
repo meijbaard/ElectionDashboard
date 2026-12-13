@@ -47,12 +47,18 @@ export function accountRoutes(app, c) {
     const g = req.gebruiker;
     const koppelingen = await koppelingenVan(db, g.id);
     const beheerder = g.platformrol === 'admin';
+    // De naam van de partij erbij, zodat de schil geen kenmerk hoeft te tonen.
+    const toegang = [];
+    for (const k of koppelingen) {
+      const partijNaam = k.partij ? (await c.register.partijenVan(k.gemeente)).find((p) => p.id === k.partij)?.naam ?? null : null;
+      toegang.push({ gemeente: k.gemeente, gemeenteNaam: k.gemeenteNaam, partij: k.partij, partijNaam, rol: k.rol });
+    }
     res.json({
       ingelogd: true,
       naam: g.naam,
       email: g.email,
       beheerder,
-      toegang: koppelingen.map((k) => ({ gemeente: k.gemeente, gemeenteNaam: k.gemeenteNaam, partij: k.partij, rol: k.rol })),
+      toegang,
       // Mag dit account mensen uitnodigen? Stuurt alleen of de schil dat deel
       // van de pagina Account toont; de routes toetsen het zelf opnieuw.
       beheert: beheerder || beheerBereik(koppelingen).size > 0,

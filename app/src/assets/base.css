@@ -149,7 +149,7 @@ a:hover { text-decoration-color: var(--text); }
 .filterrij { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin-top: 16px; }
 .veld { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .veld > span, .veld > label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
-select, input[type="search"], input[type="number"], input[type="text"] {
+select, input[type="search"], input[type="number"], input[type="text"], input[type="email"], input[type="password"] {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--hoek-sm);
   padding: 7px 10px; min-height: 36px; max-width: 100%;
 }
@@ -163,6 +163,26 @@ select:hover, input:hover { border-color: var(--border-sterk); }
 .knop[aria-pressed="true"], .knop.gekozen { background: var(--kies); border-color: var(--border-sterk); }
 .knop[aria-pressed="true"]:hover, .knop.gekozen:hover { background: var(--kies-hover); }
 .knop:disabled { opacity: 0.5; cursor: not-allowed; }
+/* De ene knop waar het formulier om draait. */
+.knop.kaal { border-color: transparent; background: transparent; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.knop.kaal:hover { background: var(--hover); }
+.knop.kaal.router-link-active { background: var(--kies); }
+.knop.hoofd { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); font-weight: 600; }
+.knop.hoofd:hover { background: var(--text); color: var(--accent-contrast); }
+.knop.hoofd:disabled:hover { background: var(--accent); }
+
+/* --- formulieren (inloggen, account) --- */
+.formulier { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+.formulier .veld input { width: 100%; }
+/* Uitleg onder een veld is een zin, geen etiket. */
+.veld > .hulp { text-transform: none; letter-spacing: normal; font-size: 12px; }
+.formulier .hulp { font-size: 12px; color: var(--text-muted); }
+.knoppenrij { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.melding.goed { border-left-color: var(--green); }
+.melding.goed svg { color: var(--green); }
+.melding.fout { border-left-color: var(--red); }
+.melding.fout svg { color: var(--red); }
+.codes { display: grid; grid-template-columns: repeat(2, max-content); gap: 6px 28px; margin: 12px 0; padding: 0; list-style: none; font-family: var(--mono); font-size: 15px; }
 .pillen { display: flex; flex-wrap: wrap; gap: 6px; }
 .pil {
   display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; min-height: 30px;

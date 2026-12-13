@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Lock } from '@lucide/vue'
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import type { Partijfout } from '../lib/partijdata.ts'
 import { useGemeente } from '../stores/gemeente.ts'
 import { useSessie } from '../stores/sessie.ts'
@@ -44,7 +44,7 @@ function kies(id: string) {
   <div v-else-if="fout === 'login'" class="card" role="alert" style="margin-top: 16px">
     <h2>Log in om dit te zien</h2>
     <p class="toelichting">Dit deel van het dashboard is voor partijen met een account.</p>
-    <p style="margin-top: 12px"><a :href="`/login?terug=${encodeURIComponent(route.fullPath)}`">Inloggen</a></p>
+    <p style="margin-top: 12px"><RouterLink :to="{ path: '/login', query: { terug: route.fullPath } }">Inloggen</RouterLink></p>
   </div>
   <div v-else-if="fout === 'toegang'" class="card" role="alert" style="margin-top: 16px">
     <h2>Geen toegang</h2>

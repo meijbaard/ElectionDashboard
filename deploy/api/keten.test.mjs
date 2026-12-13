@@ -382,7 +382,7 @@ describe('de keten tegen een echte database', { skip: heeftDb ? false : 'geen TO
     const griffie = await neemAan('griffie@voorbeeld.nl');
 
     assert.deepEqual((await anna.get('/api/ik')).json.toegang,
-      [{ gemeente: 'voorbeeldstad', gemeenteNaam: 'Voorbeeldstad', partij: 'lokaal-belang', rol: 'partij_beheerder' }]);
+      [{ gemeente: 'voorbeeldstad', gemeenteNaam: 'Voorbeeldstad', partij: 'lokaal-belang', partijNaam: 'Lokaal Belang', rol: 'partij_beheerder' }]);
     assert.equal((await anna.get('/api/ik')).json.beheerder, false);
     assert.equal((await daan.get('/api/ik')).json.beheert, false);
 

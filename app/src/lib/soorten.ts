@@ -266,10 +266,26 @@ export interface Kandidaten {
 }
 
 /** Wat /api/ik over de bezoeker zegt. De schil verbergt hiermee; de server beslist. */
+export interface Toegang {
+  gemeente: string
+  gemeenteNaam?: string
+  /** Leeg = alle partijen in die gemeente. */
+  partij: string | null
+  partijNaam?: string | null
+  rol: string
+}
+
+/** Het antwoord van /api/ik (deploy/api/accountroutes.mjs). */
 export interface Sessie {
   ingelogd: boolean
   naam?: string
+  email?: string
+  /** Platformbeheerder: mag alles zien en beheren. */
   beheerder?: boolean
-  /** Per gemeente (slug) en partij; partij leeg = alle partijen in die gemeente. */
-  toegang?: { gemeente: string; partij: string | null; rol: string }[]
+  toegang?: Toegang[]
+  /** Mag dit account mensen uitnodigen? */
+  beheert?: boolean
+  /** Is het wachtwoord in deze sessie kort geleden opnieuw bevestigd? */
+  herbevestigd?: boolean
+  factoren?: { totp: boolean; passkeys: number; backupCodes: number }
 }

@@ -6,5 +6,6 @@ map in plaats van de echte data, zodat ze niets van een bestaande gemeente of
 partij vastleggen.
 
 - `data/` — het register: twee gemeenten, elk met partijen met en zonder partijdeel.
-- `afgeschermd/` — per gemeente en partij een bestand met een herkenbare inhoud,
-  om te zien wie welk bestand krijgt.
+
+De afgeschermde bestanden voor de ketentoets maakt het toetsscript zelf, in een
+tijdelijke map: een map die `afgeschermd` heet komt in deze repo nooit in git.

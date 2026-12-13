@@ -37,26 +37,57 @@ function openbareData(): Plugin {
 // server uit deploy/. Er is hier bewust geen closeBundle: wat afgeschermd is
 // komt nooit in dist/. Op de server bewaakt nginx /partij-data/ met een vraag
 // aan de api, en antwoordt de api zelf op /api/ik.
+//
+// Inloggen zelf werkt in deze stand niet: de rest van /api/ zegt dat eerlijk.
+// Wie de inlogpagina's wil ontwikkelen, start de api uit deploy/api en zet
+// VERKIEZINGEN_API op het adres ervan (bijvoorbeeld http://127.0.0.1:3000);
+// dan gaat heel /api/ daarheen en vervalt de proefsessie.
 const AFGESCHERMD = resolve(__dirname, '../afgeschermd/gemeenten')
+const ECHTE_API = process.env.VERKIEZINGEN_API
 
 function proefsessie(): Plugin {
   return {
     name: 'proefsessie',
     apply: 'serve',
     configureServer(server) {
-      server.middlewares.use('/api/ik', (_verzoek, antwoord) => {
-        antwoord.setHeader('Content-Type', 'application/json; charset=utf-8')
-        antwoord.end(JSON.stringify({ ingelogd: true, naam: 'Proefsessie', beheerder: true, toegang: [] }))
-      })
-      server.middlewares.use('/partij-data', (verzoek, antwoord, verder) => {
+      if (!ECHTE_API) {
+        server.middlewares.use('/api/ik', (_verzoek, antwoord) => {
+          antwoord.setHeader('Content-Type', 'application/json; charset=utf-8')
+          antwoord.end(JSON.stringify({
+            ingelogd: true, naam: 'Proefsessie', email: 'proef@voorbeeld.example', beheerder: true, toegang: [],
+            beheert: false, herbevestigd: false, factoren: { totp: false, passkeys: 0, backupCodes: 0 },
+          }))
+        })
+        server.middlewares.use('/api', (_verzoek, antwoord) => {
+          antwoord.statusCode = 503
+          antwoord.setHeader('Content-Type', 'application/json; charset=utf-8')
+          antwoord.end(JSON.stringify({ fout: 'Dit is de ontwikkelserver met een proefsessie. Inloggen en het account werken alleen met de api uit deploy/.' }))
+        })
+      }
+      server.middlewares.use('/partij-data', async (verzoek, antwoord, verder) => {
         const pad = normalize(decodeURIComponent((verzoek.url ?? '/').split('?')[0]))
         const bestand = join(AFGESCHERMD, pad)
         if (!bestand.startsWith(AFGESCHERMD) || extname(bestand) !== '.json') return verder()
-        if (!existsSync(bestand) || !statSync(bestand).isFile()) {
-          antwoord.statusCode = 404
+        const json = (status: number, tekst: string) => {
+          antwoord.statusCode = status
           antwoord.setHeader('Content-Type', 'application/json; charset=utf-8')
-          return antwoord.end('{"fout":"niet gevonden"}')
+          antwoord.end(JSON.stringify({ fout: tekst }))
         }
+        // Met een echte api doet de ontwikkelserver wat nginx op de server
+        // doet: eerst vragen of deze sessie dit bestand mag hebben. Geen
+        // antwoord van de api betekent dicht.
+        if (ECHTE_API) {
+          let oordeel = 503
+          try {
+            oordeel = (await fetch(`${ECHTE_API}/api/partijcheck`, {
+              headers: { cookie: verzoek.headers.cookie ?? '', 'x-original-path': `/partij-data${pad}` },
+            })).status
+          } catch { /* api onbereikbaar: dicht */ }
+          if (oordeel === 401) return json(401, 'niet ingelogd')
+          if (oordeel === 403) return json(403, 'geen toegang')
+          if (oordeel !== 204) return json(503, 'de inlogdienst is niet bereikbaar')
+        }
+        if (!existsSync(bestand) || !statSync(bestand).isFile()) return json(404, 'niet gevonden')
         antwoord.setHeader('Content-Type', SOORTEN['.json'])
         createReadStream(bestand).pipe(antwoord)
       })
@@ -68,4 +99,5 @@ export default defineConfig({
   plugins: [vue(), openbareData(), proefsessie()],
   build: { target: 'es2022', chunkSizeWarningLimit: 700 },
   preview: { port: 4173 },
+  server: ECHTE_API ? { proxy: { '/api': { target: ECHTE_API, changeOrigin: false } } } : undefined,
 })
