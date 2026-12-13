@@ -21,7 +21,16 @@ onMounted(async () => {
   try { gemeenten.value = (await laadIndex()).gemeenten } catch { /* de kiezer blijft dan leeg; de pagina werkt */ }
 })
 
-watch(() => props.gemeente, (slug) => winkel.kies(slug, route.query.v as string | undefined), { immediate: true })
+watch(() => props.gemeente, async (slug) => {
+  await winkel.kies(slug, route.query.v as string | undefined)
+  // De winkel onthoudt de verkiezing ook als het adres haar niet noemt (via de
+  // startpagina naar een andere gemeente). Dan verandert de keuze niet en zwijgt
+  // de watcher hieronder; het adres hoort toch te zeggen wat er in beeld staat.
+  if (props.gemeente === slug && winkel.slug === slug && winkel.manifest && winkel.verkiezingId
+      && route.query.v !== winkel.verkiezingId) {
+    router.replace({ query: { ...route.query, v: winkel.verkiezingId } })
+  }
+}, { immediate: true })
 
 // Het adres volgt de keuze, de keuze volgt het adres (terug-knop).
 watch(() => route.query.v, (v) => winkel.kiesVerkiezing(v as string | undefined))

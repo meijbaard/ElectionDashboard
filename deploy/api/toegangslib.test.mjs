@@ -5,7 +5,7 @@ import {
   normaliseerPad, ontleedPartijPad, magPartij, beoordeelPartijPad, beheerBereik, beheertIn,
   bezwaarTegenToekennen, magIntrekken, zichtbaarVoorBeheerder, isDeel,
 } from './toegangslib.mjs';
-import { partijenMetPartijdeel, maakRegister } from './registerlib.mjs';
+import { partijenMetCampagnedeel, maakRegister } from './registerlib.mjs';
 
 const admin = { id: 1, platformrol: 'admin' };
 const gewoon = { id: 2, platformrol: null };
@@ -151,9 +151,9 @@ const MANIFEST = {
 };
 
 test('een campagnedeel is er voor partijen met een eigen lijst bij de laatste raadsverkiezing', () => {
-  assert.deepEqual(partijenMetPartijdeel(MANIFEST), [{ id: 'lokaal-belang', naam: 'Lokaal Belang' }, { id: 'samen', naam: 'Samen' }]);
-  assert.deepEqual(partijenMetPartijdeel({ verkiezingen: [{ id: 'TK2025', soort: 'TK' }], partijen: [] }), []);
-  assert.deepEqual(partijenMetPartijdeel(null), []);
+  assert.deepEqual(partijenMetCampagnedeel(MANIFEST), [{ id: 'lokaal-belang', naam: 'Lokaal Belang' }, { id: 'samen', naam: 'Samen' }]);
+  assert.deepEqual(partijenMetCampagnedeel({ verkiezingen: [{ id: 'TK2025', soort: 'TK' }], partijen: [] }), []);
+  assert.deepEqual(partijenMetCampagnedeel(null), []);
 });
 
 test('het register leest de openbare data en houdt bij een leesfout de vorige stand', async () => {

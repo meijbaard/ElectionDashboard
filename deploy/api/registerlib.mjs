@@ -12,8 +12,8 @@ const VERS_MS = 60_000;
 
 /** De partijen waarvoor de pijplijn een campagnedeel maakt: een eigen lijst bij
  *  de laatste raadsverkiezing. Dezelfde regel als partijenMetDashboard in de
- *  schil (app/src/stores/sessie.ts) en partijen_met_dashboard in de pijplijn. */
-export function partijenMetPartijdeel(manifest) {
+ *  schil (app/src/stores/sessie.ts) en kies_verkiezingen in pijplijn/kansen.py. */
+export function partijenMetCampagnedeel(manifest) {
   const raad = (manifest?.verkiezingen ?? []).filter((v) => v.soort === 'GR');
   const laatste = raad[raad.length - 1]?.id;
   if (!laatste) return [];
@@ -54,7 +54,7 @@ export function maakRegister(dataMap, { nu = () => Date.now(), lees = readFile }
     const vorige = partijenStand.get(slug);
     if (vorige && nu() - vorige.tijd < VERS_MS) return vorige.partijen;
     let partijen = vorige?.partijen ?? [];
-    try { partijen = partijenMetPartijdeel(await leesJson('gemeenten', slug, 'manifest.json')); }
+    try { partijen = partijenMetCampagnedeel(await leesJson('gemeenten', slug, 'manifest.json')); }
     catch (e) { console.error(`register: manifest van ${slug} niet te lezen:`, e.message); }
     partijenStand.set(slug, { tijd: nu(), partijen });
     return partijen;
