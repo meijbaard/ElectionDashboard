@@ -193,7 +193,7 @@ const perBureau = computed(() => {
           <p class="toelichting">
             {{ getal(lijst.stemmen) }} stemmen<span v-if="lijst.zetels !== null && lijst.zetels !== undefined">, {{ lijst.zetels }} {{ lijst.zetels === 1 ? 'zetel' : 'zetels' }}</span>.
             <span v-if="gegevens.voorkeurdrempel.stemmen">
-              Wie {{ decimaal(gegevens.voorkeurdrempel.stemmen) }} stemmen of meer haalt<template v-if="gegevens.voorkeurdrempel.procent !== null"> ({{ gegevens.voorkeurdrempel.procent }}% van de kiesdeler)</template>
+              Wie meer dan {{ decimaal(gegevens.voorkeurdrempel.stemmen) }} stemmen haalt<template v-if="gegevens.voorkeurdrempel.procent !== null"> ({{ gegevens.voorkeurdrempel.procent }}% van de kiesdeler)</template>
               is met voorkeurstemmen gekozen, zolang de lijst zetels heeft.
             </span>
             Het percentage is het aandeel binnen de lijst. Klik op een kandidaat voor de buurten.

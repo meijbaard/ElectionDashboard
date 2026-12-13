@@ -29,8 +29,9 @@ import bron
 import stembureaus as sb
 from gemeen import lees_json, schrijf_json
 
-# Kieswet P 15: een kandidaat is met voorkeurstemmen gekozen vanaf 25% van de
-# kiesdeler; bij minder dan 19 zetels vanaf de helft.
+# Kieswet P 15: een kandidaat is met voorkeurstemmen gekozen met méér stemmen
+# dan 25% van de kiesdeler; bij minder dan 19 zetels méér dan de helft. Precies
+# op de drempel is niet genoeg; zo rekent ook de uitslagsoftware van de Kiesraad.
 DREMPEL_GROTE_RAAD, DREMPEL_KLEINE_RAAD = 25, 50
 
 MAP = "kandidaten"
@@ -182,7 +183,7 @@ def stel_samen(telling, raad, namen, openbaar, eigenaar):
                 "stemmen": kandidaat["stemmen"],
                 "gekozen": kandidaat["nr"] in gekozen,
                 "met_voorkeur": gekozen.get(kandidaat["nr"], False),
-                "drempel_gehaald": drempel is not None and kandidaat["stemmen"] >= drempel,
+                "drempel_gehaald": drempel is not None and kandidaat["stemmen"] > drempel,
                 "per_bureau": per_bureau.get(kandidaat["nr"], [0] * len(bureaus)),
             })
         lijsten.append({
@@ -303,6 +304,11 @@ def zelftest():
     assert stel_samen(telling, dict(raad, voorkeurdrempel=25), namen, onbekend, eigenaar)["voorkeurdrempel"]["procent"] == 25, \
         "zonder zetelaantal telt de definitie"
     assert (drempel_bij(18), drempel_bij(19), drempel_bij(None)) == (50, 25, None)
+    # Precies op de drempel is niet genoeg: bij kiesdeler 160 ligt die op 80, en twee kandidaten hebben er 80.
+    grens = stel_samen(telling, raad, namen, dict(openbaar, zetels={"aantal": 5, "kiesdeler": 160.0}), eigenaar)
+    assert grens["voorkeurdrempel"] == {"procent": 50, "stemmen": 80.0}
+    assert [[k["drempel_gehaald"] for k in l["kandidaten"]] for l in grens["lijsten"]] == \
+        [[True, False, False, False], [True, False]], "80 stemmen bij een drempel van 80 haalt het niet"
     # Alle lijsten van de verkiezing, in lijstvolgorde, elk met de partij die de lijst voerde.
     assert [(l["nr"], l["partij"], l["stemmen"], l["zetels"]) for l in uit["lijsten"]] == \
         [(1, "lijst-roos", 300, 3), (2, "dorpsbelang", 200, 2)]

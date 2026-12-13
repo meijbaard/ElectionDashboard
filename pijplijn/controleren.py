@@ -238,7 +238,14 @@ def lees_kandidaten(map_gemeente):
     map_ = Path(map_gemeente) / voorkeur.MAP
     if not map_.is_dir():
         return {}
-    return {pad.stem: lees_json(pad) for pad in sorted(map_.glob("*.json"))}
+    bestanden = {}
+    for pad in sorted(map_.glob("*.json")):
+        try:
+            bestanden[pad.stem] = lees_json(pad)
+        except ValueError:
+            # Geen geldig JSON: de vormtoets keurt het af, en de rest van het rapport komt er nog.
+            bestanden[pad.stem] = None
+    return bestanden
 
 
 def _is_aantal(waarde):
@@ -253,6 +260,8 @@ def vormfouten_kandidaten(inhoud):
     veel is iets wat ongezien openbaar wordt, een veld te weinig een kapotte
     pagina. Daarom precies deze velden, met precies deze soorten waarden.
     """
+    if inhoud is None:
+        return ["het bestand is geen geldig JSON"]
     if not isinstance(inhoud, dict) or list(inhoud) != voorkeur.VELDEN_BESTAND:
         return [f"de velden horen {voorkeur.VELDEN_BESTAND} te zijn"]
     fouten = []
@@ -365,8 +374,11 @@ def controleer_kandidaten(gemeente, manifest, uitslagen, bestanden, rapport, tel
                               f"het totaal is {kandidaat['stemmen']}")
                 rapport.toets(kandidaat["gekozen"] or not kandidaat["met_voorkeur"],
                               f"{wie} is met voorkeurstemmen gekozen maar niet gekozen")
-                rapport.toets(kandidaat["drempel_gehaald"] == (grens is not None and kandidaat["stemmen"] >= grens),
+                # Kieswet P 15 vraagt méér stemmen dan de drempel; precies erop is niet genoeg.
+                rapport.toets(kandidaat["drempel_gehaald"] == (grens is not None and kandidaat["stemmen"] > grens),
                               f"{wie}: 'drempel_gehaald' klopt niet met {kandidaat['stemmen']} stemmen en de voorkeurdrempel")
+                rapport.toets(kandidaat["drempel_gehaald"] or not kandidaat["met_voorkeur"],
+                              f"{wie} is met voorkeurstemmen gekozen zonder de voorkeurdrempel te halen")
                 if not inhoud["heeft_namen"]:
                     rapport.toets(kandidaat["naam"] == f"Kandidaat {kandidaat['nr']}" and kandidaat["woonplaats"] is None,
                                   f"{wie} heeft een naam of woonplaats terwijl het bestand zegt dat de namen ontbreken")
@@ -400,8 +412,15 @@ def controleer_kandidaten(gemeente, manifest, uitslagen, bestanden, rapport, tel
             # uitslag; die zijn alleen te toetsen door het bestand opnieuw uit de
             # bron samen te stellen en ernaast te leggen.
             raad, namen = bronnen(verkiezing_id, telling)
-            opnieuw = {"gemeente": manifest["code"], "verkiezing": verkiezing_id,
-                       **voorkeur.stel_samen(telling, raad, namen, uitslag, eigenaar)}
+            try:
+                opnieuw = {"gemeente": manifest["code"], "verkiezing": verkiezing_id,
+                           **voorkeur.stel_samen(telling, raad, namen, uitslag, eigenaar)}
+            except (KeyError, ValueError) as fout:
+                # Bijvoorbeeld een lijst in de bron die de openbare uitslag niet kent: de cache is
+                # dan nieuwer dan de gebouwde data. Een fout in het rapport, geen afgebroken controle.
+                rapport.toets(False, f"{waar}: de bron past niet meer op de openbare uitslag "
+                                     f"({type(fout).__name__}: {fout}); bouw de data opnieuw")
+                continue
             anders = sorted(veld for veld in opnieuw if veld != "lijsten" and opnieuw[veld] != inhoud[veld])
             for nieuw_, staat in zip(opnieuw["lijsten"], inhoud["lijsten"]):
                 for a, b in zip(nieuw_["kandidaten"], staat["kandidaten"]):
@@ -574,9 +593,9 @@ def zelftest_kandidaten():
         "stembureaus": [bureau("Dorpshuis", 22, 0), bureau("School", 20, 1)],
     }}
 
-    def fouten(bestanden=goed, manifest_=manifest, met_bron=True):
+    def fouten(bestanden=goed, manifest_=manifest, met_bron=True, uitslagen_=uitslagen, tellingen_=tellingen):
         rapport = Rapport()
-        controleer_kandidaten(gemeente, manifest_, uitslagen, bestanden, rapport, tellingen if met_bron else None,
+        controleer_kandidaten(gemeente, manifest_, uitslagen_, bestanden, rapport, tellingen_ if met_bron else None,
                               (lambda v, telling: (raad, namen)) if met_bron else None)
         return rapport.fouten
 
@@ -634,6 +653,24 @@ def zelftest_kandidaten():
     gehaald = fouten(stuk(lambda b: b["lijsten"][0]["kandidaten"][1].update(drempel_gehaald=True)), met_bron=False)
     assert len(gehaald) == 1 and "kandidaat 2: 'drempel_gehaald' klopt niet met 3 stemmen" in gehaald[0], gehaald
     assert any("zegt dat de namen ontbreken" in f for f in fouten(stuk(lambda b: b.update(heeft_namen=False)), met_bron=False))
+    # Precies op de drempel is niet genoeg. Bij kiesdeler 20 ligt die op 10, en kandidaat 3 heeft er 10.
+    op_grens = copy.deepcopy(uitslagen)
+    op_grens["GR2022"]["zetels"]["kiesdeler"] = 20.0
+    te_ruim = stuk(lambda b: b["voorkeurdrempel"].update(stemmen=10.0))
+    gemeld = fouten(te_ruim, met_bron=False, uitslagen_=op_grens)
+    assert len(gemeld) == 1 and "kandidaat 3: 'drempel_gehaald' klopt niet met 10 stemmen" in gemeld[0], gemeld
+    # Dan kan hij ook niet met voorkeurstemmen gekozen zijn.
+    te_ruim["GR2022"]["lijsten"][0]["kandidaten"][2].update(drempel_gehaald=False)
+    gemeld = fouten(te_ruim, met_bron=False, uitslagen_=op_grens)
+    assert len(gemeld) == 1 and "kandidaat 3 is met voorkeurstemmen gekozen zonder de voorkeurdrempel te halen" in gemeld[0], gemeld
+    te_ruim["GR2022"]["lijsten"][0]["kandidaten"][2].update(met_voorkeur=False)
+    assert fouten(te_ruim, met_bron=False, uitslagen_=op_grens) == []
+    # Een bestand dat geen JSON is, en een bron met een lijst die de uitslag niet kent: een fout, geen crash.
+    assert any("geen geldig JSON" in f for f in fouten({"GR2022": None}))
+    met_extra = copy.deepcopy(tellingen)
+    met_extra["GR2022"]["totaal"]["lijsten"].append({"nr": 3, "stemmen": 0, "kandidaten": [{"nr": 1, "stemmen": 0}]})
+    extra = fouten(tellingen_=met_extra)
+    assert len(extra) == 1 and "de bron past niet meer op de openbare uitslag" in extra[0], extra
     # Namen, woonplaatsen en wie gekozen is zijn alleen naast de bron te toetsen.
     for wijzig, veld in ((lambda b: kandidaat_een(b).update(naam="K. Anders"), "lijst 1 kandidaat 1: naam"),
                          (lambda b: kandidaat_een(b).update(woonplaats="Proefdorp"), "lijst 1 kandidaat 1: woonplaats"),
