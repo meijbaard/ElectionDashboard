@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # De ketentoets: de hele stack (nginx, api, database, schil) met verzonnen
-# gemeenten, en dan van buitenaf, door nginx heen, toetsen dat het partijdeel
-# dicht zit voor wie er niet bij hoort. Wat hier slaagt, geldt voor de
-# configuratie zoals die op de server draait: dezelfde compose, dezelfde
-# nginx-map, dezelfde images.
+# gemeenten, en dan van buitenaf, door nginx heen, toetsen dat het
+# campagnedeel dicht zit voor wie er niet bij hoort en dat de openbare data,
+# ook de voorkeurstemmen, zonder inlog te lezen is. Wat hier slaagt, geldt
+# voor de configuratie zoals die op de server draait: dezelfde compose,
+# dezelfde nginx-map, dezelfde images.
 #
 #   bash deploy/toets_keten.sh
 #
@@ -23,11 +24,28 @@ chmod 755 "$MAP"
 # ─── verzonnen data ──────────────────────────────────────────────────────────
 cp -r api/testdata/data "$MAP/data"
 mkdir -p "$MAP/logs" "$MAP/mail"
+# De voorkeurstemmen zijn openbaar: een kandidaatbestand in de vorm die de
+# pijplijn schrijft, met verzonnen lijsten en kandidaten. Het staat hier en
+# niet in api/testdata, omdat alleen deze toets het nodig heeft. De toets
+# vraagt het op zonder sessie en zoekt de eerste naam terug (toets_keten.mjs).
+mkdir -p "$MAP/data/gemeenten/voorbeeldstad/kandidaten"
+cat > "$MAP/data/gemeenten/voorbeeldstad/kandidaten/GR2026.json" <<'JSON'
+{"gemeente":"GM9001","verkiezing":"GR2026","voorkeurdrempel":{"procent":25,"stemmen":5.0},
+ "heeft_namen":true,"heeft_gekozenen":true,
+ "lijsten":[
+  {"nr":1,"naam":"Lokaal Belang","partij":"lokaal-belang","stemmen":40,"zetels":2,"kandidaten":[
+   {"nr":1,"naam":"A.B. (Anna) Voorbeeld","woonplaats":"Voorbeeldstad","stemmen":30,"gekozen":true,"met_voorkeur":false,"drempel_gehaald":true,"per_bureau":[18,12]},
+   {"nr":2,"naam":"C. (Cor) Proefpersoon","woonplaats":"Voorbeeldstad","stemmen":10,"gekozen":true,"met_voorkeur":false,"drempel_gehaald":true,"per_bureau":[4,6]}]},
+  {"nr":2,"naam":"Dorpspartij","partij":"dorpspartij","stemmen":20,"zetels":1,"kandidaten":[
+   {"nr":1,"naam":"D. (Dina) Verzonnen","woonplaats":"Proefdorp","stemmen":20,"gekozen":true,"met_voorkeur":false,"drempel_gehaald":true,"per_bureau":[9,11]}]}
+ ]}
+JSON
 # Elk afgeschermd bestand draagt zijn eigen merk: de toets weet zo van elk
-# antwoord van wie het is.
+# antwoord van wie het is. De namen zijn die van campagneplanning; een
+# bestand met kandidaten hoort hier niet meer, dat is openbare data.
 for deel in voorbeeldstad/lokaal-belang voorbeeldstad/dorpspartij proefdorp/lokaal-belang; do
   mkdir -p "$MAP/afgeschermd/gemeenten/$deel"
-  for bestand in kansen kandidaten; do
+  for bestand in kansen planning; do
     printf '{"merk":"afgeschermd:%s/%s"}\n' "$deel" "$bestand" > "$MAP/afgeschermd/gemeenten/$deel/$bestand.json"
   done
 done

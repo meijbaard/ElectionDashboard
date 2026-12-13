@@ -4,7 +4,7 @@
 #             echte MariaDB (een wegwerpdatabase, alleen voor deze run)
 #   keten     deploy/toets_keten.sh: de hele stack met docker compose en
 #             verzonnen gemeenten; van buitenaf, door nginx heen, toetsen dat
-#             het partijdeel dicht zit voor wie er niet bij hoort
+#             het campagnedeel dicht zit voor wie er niet bij hoort
 #
 # Er staan hier geen geheimen: het wachtwoord van de wegwerpdatabase wordt in
 # de run zelf verzonnen.

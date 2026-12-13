@@ -3,8 +3,8 @@
 // HET MODEL
 //   Een account heeft hooguit één platformrol ('admin': beheert alles) en nul
 //   of meer koppelingen. Een koppeling is (gemeente, partij, rol):
-//     rol     partij_beheerder  ziet het partijdeel en beheert de partijgenoten
-//             partij_lid        ziet het partijdeel
+//     rol     partij_beheerder  ziet het campagnedeel en beheert de partijgenoten
+//             partij_lid        ziet het campagnedeel
 //     partij  een partij-id, of null: alle partijen in die gemeente
 //   Wie geen koppeling heeft voor een gemeente en partij, krijgt daar niets van.
 //
@@ -68,7 +68,7 @@ export function ontleedPartijPad(ruw) {
   return { slug, partij, bestand };
 }
 
-/** Mag dit account het partijdeel van deze partij in deze gemeente zien? */
+/** Mag dit account het campagnedeel van deze partij in deze gemeente zien? */
 export function magPartij(gebruiker, koppelingen, slug, partij) {
   if (!gebruiker) return false;
   if (isAdmin(gebruiker)) return true;
@@ -123,11 +123,11 @@ function binnenBereik(gebruiker, koppelingen, { slug, partij, rol }) {
 }
 
 /** Waarom deze toekenning niet mag, of null als hij mag. `bekendePartijen`
- *  zijn de partij-id's met een partijdeel in die gemeente. */
+ *  zijn de partij-id's met een campagnedeel in die gemeente. */
 export function bezwaarTegenToekennen(gebruiker, koppelingen, doel, bekendePartijen) {
   if (!ROLLEN.includes(doel.rol)) return 'Onbekende rol.';
   if (doel.partij != null && !(bekendePartijen ?? []).includes(doel.partij)) {
-    return 'Deze partij heeft geen partijdeel in deze gemeente.';
+    return 'Deze partij heeft geen campagnedeel in deze gemeente.';
   }
   if (!binnenBereik(gebruiker, koppelingen, doel)) {
     return 'Dit valt buiten wat je mag beheren.';

@@ -1,4 +1,5 @@
-// Afgeschermde bestanden laden voor de gekozen gemeente en partij.
+// Afgeschermde bestanden (campagneplanning: de kansenkaart) laden voor de
+// gekozen gemeente en partij.
 // De server beslist of de bezoeker ze krijgt; hier vertalen we zijn antwoord
 // naar wat de pagina moet zeggen.
 

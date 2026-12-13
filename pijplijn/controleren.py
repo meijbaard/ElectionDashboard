@@ -13,7 +13,13 @@ te publiceren.
                 afwijking is verklaard (loting).
   4. Regressie  de cijfers van het oude dashboard (totaal_stemuitslagen.csv,
                 met de hand opgebouwd) komen overeen met de nieuwe.
-  5. Landelijk  (--landelijk) de zetelberekening voor álle gemeenten en alle
+  5. Kandidaten de openbare voorkeurstemmen (kandidaten/<verkiezing>.json)
+                passen op de uitslag: dezelfde lijsten, kandidaten tellen op
+                tot hun lijst, per stembureau tot de lijststemmen daar, en
+                het manifest noemt precies de bestanden die er zijn.
+  6. Openbaar   onder data/ staat alleen wat openbaar hoort te zijn: geen
+                kansenkaart en geen andere uitvoer voor ingelogde partijen.
+  7. Landelijk  (--landelijk) de zetelberekening voor álle gemeenten en alle
                 raadsverkiezingen naast de officiële uitslag. Duurt een minuut.
 
 Gebruik:
@@ -22,17 +28,31 @@ Gebruik:
     python3 pijplijn/controleren.py --zelftest
 """
 
+import copy
 import csv
 import re
 import sys
+import tempfile
+from pathlib import Path
 
 import bron
 import stembureaus as sb
+import voorkeur
 import zetels as zetelmodule
 from gemeen import CACHE, DATA, WORTEL, gemeenten, lees_json, verkiezingen
 from partijen import Register, kaal, zonder_haakjes
 
 OUD_CSV = WORTEL / "totaal_stemuitslagen.csv"
+
+# Alles wat onder data/ mag staan. Wat hier niet in past is een fout: zo valt
+# een bestand dat per ongeluk in de openbare map belandt meteen op.
+OPENBARE_BESTANDEN = [re.compile(patroon) for patroon in (
+    r"(begrippen|bronnen|index|partijen|verkiezingen)\.json",
+    r"gemeenten/[^/]+/(manifest\.json|uitslagen\.json|gebieden\.geojson|wijkprofiel\.json)",
+    r"gemeenten/[^/]+/kandidaten/GR\d{4}\.json",
+)]
+# Deze velden staan samen alleen in de kansenkaart (kansen.py).
+KENMERK_KANSENKAART = {"typeringen", "gemeentecijfers", "buurten"}
 
 
 class Rapport:
@@ -211,7 +231,213 @@ def controleer_oud_csv(gemeente, uitslagen, rapport, pad=OUD_CSV):
     rapport.meld(f"oud csv ({gemeente['naam']}): {vergeleken} stembureau-uitslagen vergeleken, {afwijkend} afwijkend")
 
 
-# --- 5. landelijk ----------------------------------------------------------
+# --- 5. kandidaten ---------------------------------------------------------
+
+def lees_kandidaten(map_gemeente):
+    """De kandidaatbestanden van een gemeente zoals ze op schijf staan: {verkiezing: inhoud}."""
+    map_ = Path(map_gemeente) / voorkeur.MAP
+    if not map_.is_dir():
+        return {}
+    return {pad.stem: lees_json(pad) for pad in sorted(map_.glob("*.json"))}
+
+
+def _is_aantal(waarde):
+    """Een niet-negatief geheel getal; True en False tellen in Python ook als int, hier niet."""
+    return type(waarde) is int and waarde >= 0
+
+
+def vormfouten_kandidaten(inhoud):
+    """Wat er aan de vorm van een kandidaatbestand niet deugt; een lege lijst als alles klopt.
+
+    De schil leest dit bestand rechtstreeks en zonder tussenlaag: een veld te
+    veel is iets wat ongezien openbaar wordt, een veld te weinig een kapotte
+    pagina. Daarom precies deze velden, met precies deze soorten waarden.
+    """
+    if not isinstance(inhoud, dict) or list(inhoud) != voorkeur.VELDEN_BESTAND:
+        return [f"de velden horen {voorkeur.VELDEN_BESTAND} te zijn"]
+    fouten = []
+    drempel = inhoud["voorkeurdrempel"]
+    if not (isinstance(drempel, dict) and list(drempel) == ["procent", "stemmen"]
+            and drempel["procent"] in (None, voorkeur.DREMPEL_GROTE_RAAD, voorkeur.DREMPEL_KLEINE_RAAD)
+            and (drempel["stemmen"] is None or type(drempel["stemmen"]) in (int, float))):
+        fouten.append("'voorkeurdrempel' hoort {procent, stemmen} te zijn, met 25, 50 of niets als procent")
+    if type(inhoud["heeft_namen"]) is not bool or type(inhoud["heeft_gekozenen"]) is not bool:
+        fouten.append("'heeft_namen' en 'heeft_gekozenen' horen waar of onwaar te zijn")
+    if not isinstance(inhoud["lijsten"], list):
+        return fouten + ["'lijsten' hoort een rij te zijn"]
+    for lijst in inhoud["lijsten"]:
+        if not isinstance(lijst, dict) or list(lijst) != voorkeur.VELDEN_LIJST:
+            fouten.append(f"een lijst heeft andere velden dan {voorkeur.VELDEN_LIJST}")
+            continue
+        hier = f"lijst {lijst['nr']}"
+        if not (_is_aantal(lijst["nr"]) and isinstance(lijst["naam"], str) and lijst["naam"]
+                and (lijst["partij"] is None or isinstance(lijst["partij"], str)) and _is_aantal(lijst["stemmen"])
+                and (lijst["zetels"] is None or _is_aantal(lijst["zetels"])) and isinstance(lijst["kandidaten"], list)):
+            fouten.append(f"{hier}: een veld van de lijst heeft de verkeerde soort waarde")
+            continue
+        for kandidaat in lijst["kandidaten"]:
+            if not isinstance(kandidaat, dict) or list(kandidaat) != voorkeur.VELDEN_KANDIDAAT:
+                fouten.append(f"{hier}: een kandidaat heeft andere velden dan {voorkeur.VELDEN_KANDIDAAT}")
+                continue
+            if not (_is_aantal(kandidaat["nr"]) and isinstance(kandidaat["naam"], str) and kandidaat["naam"].strip()
+                    and (kandidaat["woonplaats"] is None or isinstance(kandidaat["woonplaats"], str))
+                    and _is_aantal(kandidaat["stemmen"])
+                    and all(type(kandidaat[veld]) is bool for veld in ("gekozen", "met_voorkeur", "drempel_gehaald"))
+                    and isinstance(kandidaat["per_bureau"], list) and all(_is_aantal(n) for n in kandidaat["per_bureau"])):
+                fouten.append(f"{hier}: kandidaat {kandidaat['nr']} heeft een veld met de verkeerde soort waarde")
+    return fouten
+
+
+def controleer_kandidaten(gemeente, manifest, uitslagen, bestanden, rapport, tellingen=None, bronnen=None):
+    """De openbare voorkeurstemmen naast het manifest, de uitslag en (waar aanwezig) de bron.
+
+    bestanden: {verkiezing: inhoud van kandidaten/<verkiezing>.json};
+    tellingen: {verkiezing: telling uit de bron} voor de verkiezingen waarvan
+    de bronbestanden in de cache staan;
+    bronnen: functie (verkiezing, telling) -> (raad, namen) uit dezelfde cache,
+    om namen en gekozenen naast de bron te leggen.
+    """
+    for regel in manifest["verkiezingen"]:
+        waar = f"{gemeente['naam']} {regel['id']}"
+        if "kandidaten" in regel:
+            rapport.toets(regel["kandidaten"] is True and regel["soort"] == "GR",
+                          f"{waar}: het manifestveld 'kandidaten' hoort alleen als true bij een raadsverkiezing")
+        if regel.get("kandidaten"):
+            rapport.toets(regel["id"] in bestanden, f"{waar}: het manifest belooft een kandidaatbestand dat er niet is")
+        else:
+            rapport.toets(regel["id"] not in bestanden, f"{waar}: er is een kandidaatbestand dat het manifest niet noemt")
+            if regel["soort"] == "GR":
+                rapport.meld(f"{waar}: geen stemmen per kandidaat")
+
+    for verkiezing_id, inhoud in bestanden.items():
+        waar = f"{gemeente['naam']} {verkiezing_id} (kandidaten)"
+        uitslag = uitslagen.get(verkiezing_id)
+        if not rapport.toets(uitslag is not None and any(v["id"] == verkiezing_id for v in manifest["verkiezingen"]),
+                             f"{waar}: het bestand hoort bij geen verkiezing van deze gemeente"):
+            continue
+        vorm = vormfouten_kandidaten(inhoud)
+        for fout in vorm:
+            rapport.toets(False, f"{waar}: {fout}")
+        if vorm:
+            continue   # met een andere vorm valt er verder niets betrouwbaar na te rekenen
+        rapport.toets(True, f"{waar}: vorm")
+        rapport.toets(inhoud["gemeente"] == manifest["code"] and inhoud["verkiezing"] == verkiezing_id,
+                      f"{waar}: gemeente of verkiezing in het bestand klopt niet met de plek waar het staat")
+        # De voorkeurdrempel opnieuw afgeleid uit de openbare uitslag: het
+        # percentage uit het zetelaantal, de stemmen uit de kiesdeler.
+        blok = uitslag.get("zetels") or {}
+        procent = inhoud["voorkeurdrempel"]["procent"]
+        if blok.get("aantal"):
+            rapport.toets(procent == voorkeur.drempel_bij(blok["aantal"]),
+                          f"{waar}: voorkeurdrempel {procent}% bij een raad van {blok['aantal']} zetels")
+        grens = blok["kiesdeler"] * procent / 100 if blok.get("kiesdeler") and procent else None
+        rapport.toets(inhoud["voorkeurdrempel"]["stemmen"] == (round(grens, 1) if grens is not None else None),
+                      f"{waar}: de voorkeurdrempel in stemmen volgt niet uit de kiesdeler en het percentage")
+        eigenaar = voorkeur.partij_per_lijst(manifest["partijen"], verkiezing_id)
+        verwacht = [(l["nr"], l["naam"], eigenaar.get(l["nr"]), l["stemmen"], l.get("zetels")) for l in uitslag["lijsten"]]
+        gevonden = [(l["nr"], l["naam"], l["partij"], l["stemmen"], l["zetels"]) for l in inhoud["lijsten"]]
+        if not rapport.toets(gevonden == verwacht, f"{waar}: de lijsten (nummer, naam, partij, stemmen, zetels) "
+                                                   "komen niet overeen met uitslagen.json en het manifest"):
+            continue
+        bureaus = uitslag["stembureaus"]
+        telling = (tellingen or {}).get(verkiezing_id)
+        bron_bureaus = None
+        if telling is not None:
+            try:
+                bron_bureaus = voorkeur.lijn_bureaus_uit(telling, uitslag)
+            except ValueError as fout:
+                rapport.toets(False, f"{waar}: de stembureaus van de bron passen niet op de uitslag ({fout})")
+        for kolom, lijst in enumerate(inhoud["lijsten"]):
+            hier = f"{waar}: lijst {lijst['nr']} ({lijst['naam']})"
+            kandidaten = lijst["kandidaten"]
+            nrs = [k["nr"] for k in kandidaten]
+            rapport.toets(len(nrs) == len(set(nrs)) and len(nrs) == uitslag["lijsten"][kolom].get("kandidaten", len(nrs)),
+                          f"{hier}: dubbele kandidaatnummers of een ander aantal kandidaten dan in uitslagen.json")
+            som = sum(k["stemmen"] for k in kandidaten)
+            rapport.toets(som == lijst["stemmen"], f"{hier}: de kandidaten tellen op tot {som}, de lijst heeft {lijst['stemmen']}")
+            volledig = True
+            for kandidaat in kandidaten:
+                wie = f"{hier}: kandidaat {kandidaat['nr']}"
+                volledig &= rapport.toets(len(kandidaat["per_bureau"]) == len(bureaus),
+                                          f"{wie} heeft {len(kandidaat['per_bureau'])} stembureaus, de uitslag {len(bureaus)}")
+                rapport.toets(sum(kandidaat["per_bureau"]) == kandidaat["stemmen"],
+                              f"{wie}: de stembureaus tellen op tot {sum(kandidaat['per_bureau'])}, "
+                              f"het totaal is {kandidaat['stemmen']}")
+                rapport.toets(kandidaat["gekozen"] or not kandidaat["met_voorkeur"],
+                              f"{wie} is met voorkeurstemmen gekozen maar niet gekozen")
+                rapport.toets(kandidaat["drempel_gehaald"] == (grens is not None and kandidaat["stemmen"] >= grens),
+                              f"{wie}: 'drempel_gehaald' klopt niet met {kandidaat['stemmen']} stemmen en de voorkeurdrempel")
+                if not inhoud["heeft_namen"]:
+                    rapport.toets(kandidaat["naam"] == f"Kandidaat {kandidaat['nr']}" and kandidaat["woonplaats"] is None,
+                                  f"{wie} heeft een naam of woonplaats terwijl het bestand zegt dat de namen ontbreken")
+            if volledig:
+                # Zonder gelijke lengtes valt er per stembureau niets zinnigs op te tellen.
+                for plek, bureau in enumerate(bureaus):
+                    som = sum(k["per_bureau"][plek] for k in kandidaten)
+                    rapport.toets(som == bureau["stemmen"][kolom],
+                                  f"{hier}: in stembureau {bureau['naam']} tellen de kandidaten op tot {som}, "
+                                  f"de lijst heeft er {bureau['stemmen'][kolom]}")
+            gekozen = sum(1 for k in kandidaten if k["gekozen"])
+            if inhoud["heeft_gekozenen"]:
+                rapport.toets(lijst["zetels"] is None or gekozen == lijst["zetels"],
+                              f"{hier}: {gekozen} gekozenen bij {lijst['zetels']} zetels")
+            else:
+                rapport.toets(gekozen == 0, f"{hier}: gekozenen aangeduid terwijl het bestand zegt dat ze niet bekend zijn")
+            if telling is not None:
+                # Naast de bron: elke kandidaat zijn eigen stemmen, in elk stembureau.
+                in_bron = next((l for l in telling["totaal"]["lijsten"] if l["nr"] == lijst["nr"]), {"kandidaten": []})
+                rapport.toets([(k["nr"], k["stemmen"]) for k in kandidaten] ==
+                              [(k["nr"], k["stemmen"]) for k in in_bron["kandidaten"]],
+                              f"{hier}: de stemmen per kandidaat wijken af van de bron")
+                if bron_bureaus is not None and volledig:
+                    per_bureau = [{k["nr"]: k["stemmen"] for regel in bureau["lijsten"] if regel["nr"] == lijst["nr"]
+                                   for k in regel["kandidaten"]} for bureau in bron_bureaus]
+                    rapport.toets(all(k["per_bureau"][plek] == per_bureau[plek].get(k["nr"], 0)
+                                      for k in kandidaten for plek in range(len(bureaus))),
+                                  f"{hier}: de stemmen per kandidaat per stembureau wijken af van de bron")
+        if telling is not None and bronnen is not None and bron_bureaus is not None:
+            # Namen, woonplaatsen en wie gekozen is staan nergens in de openbare
+            # uitslag; die zijn alleen te toetsen door het bestand opnieuw uit de
+            # bron samen te stellen en ernaast te leggen.
+            raad, namen = bronnen(verkiezing_id, telling)
+            opnieuw = {"gemeente": manifest["code"], "verkiezing": verkiezing_id,
+                       **voorkeur.stel_samen(telling, raad, namen, uitslag, eigenaar)}
+            anders = sorted(veld for veld in opnieuw if veld != "lijsten" and opnieuw[veld] != inhoud[veld])
+            for nieuw_, staat in zip(opnieuw["lijsten"], inhoud["lijsten"]):
+                for a, b in zip(nieuw_["kandidaten"], staat["kandidaten"]):
+                    anders += [f"lijst {staat['nr']} kandidaat {b['nr']}: {veld}" for veld in a if a[veld] != b[veld]]
+            rapport.toets(not anders and opnieuw == inhoud,
+                          f"{waar}: het bestand wijkt af van wat de bron nu oplevert ({'; '.join(anders[:5]) or 'opbouw'})")
+
+
+# --- 6. openbaar: niets afgeschermds onder data/ ---------------------------
+
+def controleer_openbaar(map_data, rapport):
+    """Onder data/ staat alleen wat iedereen mag zien.
+
+    De map staat in git en wordt zonder inlog uitgeserveerd. De kansenkaart en
+    andere uitvoer voor ingelogde partijen horen in afgeschermd/; een bestand
+    dat hier niet thuishoort is daarom altijd een fout, ook als het onschuldig
+    lijkt.
+    """
+    map_data = Path(map_data)
+    for pad in sorted(p for p in map_data.rglob("*") if p.is_file()):
+        plek = pad.relative_to(map_data).as_posix()
+        rapport.toets(pad.name != "kansen.json" and "afgeschermd" not in pad.relative_to(map_data).parts,
+                      f"data/{plek}: afgeschermde uitvoer staat in de openbare map")
+        rapport.toets(any(patroon.fullmatch(plek) for patroon in OPENBARE_BESTANDEN),
+                      f"data/{plek}: onbekend bestand in de openbare map")
+        if pad.suffix == ".json":
+            try:
+                inhoud = lees_json(pad)
+            except ValueError:
+                rapport.toets(False, f"data/{plek}: geen geldig JSON")
+                continue
+            rapport.toets(not (isinstance(inhoud, dict) and KENMERK_KANSENKAART <= set(inhoud)),
+                          f"data/{plek}: de inhoud is een kansenkaart en hoort achter de inlog")
+
+
+# --- 7. landelijk ----------------------------------------------------------
 
 def controleer_landelijk(rapport):
     """De zetelberekening voor alle gemeenten naast de officiële uitslag."""
@@ -257,12 +483,14 @@ def controleer(landelijk=False):
         if zonder_bron:
             rapport.meld(f"{gemeente['naam']}: geen bronbestanden in de cache voor {len(zonder_bron)} verkiezingen; "
                          "de vergelijking met de bron is daarvoor overgeslagen (draai eerst ophalen.py)")
-        for verkiezing_id in uitslagen:
-            if heeft_bron(verkiezing_id):
-                controleer_bron(bron.telling(verkiezing_id, gemeente["code"]),
-                                f"{gemeente['naam']} {verkiezing_id} (bron)", rapport)
+        tellingen = {v: bron.telling(v, gemeente["code"]) for v in uitslagen if heeft_bron(v)}
+        for verkiezing_id, telling in tellingen.items():
+            controleer_bron(telling, f"{gemeente['naam']} {verkiezing_id} (bron)", rapport)
         controleer_uitvoer(gemeente, manifest, uitslagen, rapport)
+        controleer_kandidaten(gemeente, manifest, uitslagen, lees_kandidaten(map_), rapport, tellingen,
+                              lambda v, telling: (bron.raad(v, telling), bron.kandidatenlijst(v, telling)))
         controleer_oud_csv(gemeente, uitslagen, rapport)
+    controleer_openbaar(DATA, rapport)
     if landelijk:
         controleer_landelijk(rapport)
     return rapport
@@ -287,7 +515,190 @@ def zelftest():
     controleer_bron(telling, "toets", rapport)
     assert len(rapport.fouten) == 2, rapport.fouten
     assert any("lijst 2" in f for f in rapport.fouten) and any("'Y'" in f for f in rapport.fouten)
+    zelftest_kandidaten()
+    zelftest_openbaar()
     print("controleren: zelftest geslaagd")
+
+
+def zelftest_kandidaten():
+    """Voorbeeldstad: twee lijsten, twee stembureaus, drie zetels. Eerst goed, dan telkens één ding stuk."""
+    gemeente = {"code": "GM9001", "naam": "Voorbeeldstad"}
+    manifest = {
+        "code": "GM9001",
+        "verkiezingen": [{"id": "TK2021", "soort": "TK"}, {"id": "GR2022", "soort": "GR", "kandidaten": True}],
+        "partijen": [{"id": "lijst-roos", "lijsten": {"GR2022": {"nrs": [1]}, "TK2021": {"nrs": [1]}}},
+                     {"id": "dorpsbelang", "lijsten": {"GR2022": {"nrs": [2]}}},
+                     {"id": "roos-en-dorp", "lijsten": {"GR2022": {"nrs": [1, 2], "via": "onderdelen"}}}],
+    }
+    uitslagen = {
+        "TK2021": {"lijsten": [{"nr": 1, "naam": "Lijst Roos", "partij": "lijst-roos", "stemmen": 40}],
+                   "stembureaus": [{"naam": "Dorpshuis", "geldig": 40, "stemmen": [40]}]},
+        "GR2022": {"lijsten": [{"nr": 1, "naam": "Lijst Roos", "partij": "lijst-roos", "stemmen": 30, "zetels": 2, "kandidaten": 3},
+                               {"nr": 2, "naam": "Dorpsbelang", "partij": "dorpsbelang", "stemmen": 12, "zetels": 1, "kandidaten": 1}],
+                   "stembureaus": [{"naam": "Dorpshuis", "geldig": 22, "stemmen": [15, 7]},
+                                   {"naam": "School", "geldig": 20, "stemmen": [15, 5]}],
+                   # 42 stemmen over 3 zetels: kiesdeler 14, en bij een kleine raad ligt de voorkeurdrempel op de helft.
+                   "zetels": {"aantal": 3, "kiesdeler": 14.0}},
+    }
+
+    def kandidaat(nr, per_bureau, gekozen, met_voorkeur=False, achternaam="Akker"):
+        return {"nr": nr, "naam": f"K. {achternaam}{nr}", "woonplaats": "Voorbeeldstad", "stemmen": sum(per_bureau),
+                "gekozen": gekozen, "met_voorkeur": met_voorkeur, "drempel_gehaald": met_voorkeur, "per_bureau": per_bureau}
+
+    goed = {"GR2022": {
+        "gemeente": "GM9001", "verkiezing": "GR2022", "voorkeurdrempel": {"procent": 50, "stemmen": 7.0},
+        "heeft_namen": True, "heeft_gekozenen": True,
+        "lijsten": [
+            {"nr": 1, "naam": "Lijst Roos", "partij": "lijst-roos", "stemmen": 30, "zetels": 2,
+             "kandidaten": [kandidaat(1, [9, 8], True, True), kandidaat(2, [2, 1], False), kandidaat(3, [4, 6], True, True)]},
+            {"nr": 2, "naam": "Dorpsbelang", "partij": "dorpsbelang", "stemmen": 12, "zetels": 1,
+             "kandidaten": [kandidaat(1, [7, 5], True, True, "Beek")]}],
+    }}
+    # De bron zoals bron.raad en bron.kandidatenlijst hem geven: namen per lijst, en de gekozenen op naam.
+    namen = {l["nr"]: {"kandidaten": {k["nr"]: {"initialen": "K.", "achternaam": k["naam"][3:], "woonplaats": k["woonplaats"]}
+                                      for k in l["kandidaten"]}} for l in goed["GR2022"]["lijsten"]}
+    raad = {"heeft_resultaat": True, "gekozen": {
+        l["nr"]: [{"initialen": "K.", "achternaam": k["naam"][3:], "met_voorkeur": k["met_voorkeur"]}
+                  for k in l["kandidaten"] if k["gekozen"]] for l in goed["GR2022"]["lijsten"]}}
+
+    def bureau(naam, geldig, plek):
+        return {"naam_ruw": naam, "geldig": geldig, "blanco": 0, "ongeldig": 0, "lijsten": [
+            {"nr": l["nr"], "stemmen": sum(k["per_bureau"][plek] for k in l["kandidaten"]),
+             "kandidaten": [{"nr": k["nr"], "stemmen": k["per_bureau"][plek]} for k in l["kandidaten"]]}
+            for l in goed["GR2022"]["lijsten"]]}
+
+    tellingen = {"GR2022": {
+        "totaal": {"lijsten": [{"nr": l["nr"], "stemmen": l["stemmen"],
+                                "kandidaten": [{"nr": k["nr"], "stemmen": k["stemmen"]} for k in l["kandidaten"]]}
+                               for l in goed["GR2022"]["lijsten"]]},
+        "stembureaus": [bureau("Dorpshuis", 22, 0), bureau("School", 20, 1)],
+    }}
+
+    def fouten(bestanden=goed, manifest_=manifest, met_bron=True):
+        rapport = Rapport()
+        controleer_kandidaten(gemeente, manifest_, uitslagen, bestanden, rapport, tellingen if met_bron else None,
+                              (lambda v, telling: (raad, namen)) if met_bron else None)
+        return rapport.fouten
+
+    assert fouten() == [], fouten()
+    assert fouten(met_bron=False) == [], "zonder bronbestanden draaien de controles op de data zelf"
+
+    def stuk(wijzig):
+        bestanden = copy.deepcopy(goed)
+        wijzig(bestanden["GR2022"])
+        return bestanden
+
+    # Eén stem van een kandidaat naar het andere stembureau: zijn totaal blijft kloppen,
+    # maar in beide stembureaus telt de lijst niet meer op.
+    verschoven = fouten(stuk(lambda b: b["lijsten"][0]["kandidaten"][0].update(per_bureau=[8, 9])), met_bron=False)
+    assert len(verschoven) == 2 and all("in stembureau" in f for f in verschoven), verschoven
+    # Met de bron ernaast valt dezelfde verschuiving ook daar op.
+    assert any("wijken af van de bron" in f for f in fouten(stuk(lambda b: b["lijsten"][0]["kandidaten"][0].update(per_bureau=[8, 9]))))
+    # Een stem erbij bij één kandidaat: de lijst en zijn stembureaus tellen niet meer op.
+    erbij = fouten(stuk(lambda b: b["lijsten"][0]["kandidaten"][1].update(stemmen=4)))
+    assert any("tellen op tot 31" in f for f in erbij) and any("kandidaat 2: de stembureaus tellen op tot 3" in f for f in erbij), erbij
+    # Een stembureau te weinig.
+    kort = fouten(stuk(lambda b: b["lijsten"][1]["kandidaten"][0].update(per_bureau=[12])))
+    assert any("heeft 1 stembureaus, de uitslag 2" in f for f in kort), kort
+    # Andere zetels, andere stemmen of een andere partij dan de openbare uitslag.
+    for veld, waarde in (("zetels", 3), ("stemmen", 29), ("partij", "roos-en-dorp"), ("nr", 5)):
+        anders = fouten(stuk(lambda b: b["lijsten"][0].update({veld: waarde})))
+        assert len(anders) == 1 and "komen niet overeen met uitslagen.json" in anders[0], (veld, anders)
+    # Een lijst weggelaten: het bestand hoort alle lijsten van de verkiezing te bevatten.
+    assert any("komen niet overeen" in f for f in fouten(stuk(lambda b: b["lijsten"].pop())))
+    # Meer gekozenen dan zetels, en gekozenen terwijl het bestand zegt dat ze onbekend zijn.
+    assert any("3 gekozenen bij 2 zetels" in f for f in fouten(stuk(lambda b: b["lijsten"][0]["kandidaten"][1].update(gekozen=True))))
+    assert any("niet bekend zijn" in f for f in fouten(stuk(lambda b: b.update(heeft_gekozenen=False))))
+    # Het bestand op de verkeerde plek.
+    assert any("klopt niet met de plek" in f for f in fouten(stuk(lambda b: b.update(gemeente="GM9002"))))
+
+    # De vorm: een veld te veel, een veld te weinig of een verkeerde soort waarde keurt het hele bestand af.
+    def kandidaat_een(b):
+        return b["lijsten"][0]["kandidaten"][0]
+    for wijzig, tekst in (
+            (lambda b: b.update(kansen={}), "de velden horen"),
+            (lambda b: b.pop("heeft_namen"), "de velden horen"),
+            (lambda b: b["lijsten"][0].update(score=1), "een lijst heeft andere velden"),
+            (lambda b: kandidaat_een(b).update(adres="Dorpsstraat 1"), "een kandidaat heeft andere velden"),
+            (lambda b: kandidaat_een(b).pop("woonplaats"), "een kandidaat heeft andere velden"),
+            (lambda b: kandidaat_een(b).update(gekozen="ja"), "verkeerde soort waarde"),
+            (lambda b: kandidaat_een(b).update(naam=" "), "verkeerde soort waarde"),
+            (lambda b: kandidaat_een(b).update(per_bureau=[9, "8"]), "verkeerde soort waarde"),
+            (lambda b: b["voorkeurdrempel"].update(procent=30), "'voorkeurdrempel' hoort")):
+        vorm = fouten(stuk(wijzig), met_bron=False)
+        assert len(vorm) == 1 and tekst in vorm[0], (tekst, vorm)
+    # De afgeleide velden: het percentage volgt uit het zetelaantal, de drempel uit de kiesdeler.
+    assert any("voorkeurdrempel 25% bij een raad van 3 zetels" in f
+               for f in fouten(stuk(lambda b: b["voorkeurdrempel"].update(procent=25, stemmen=3.5)), met_bron=False))
+    assert any("volgt niet uit de kiesdeler" in f for f in fouten(stuk(lambda b: b["voorkeurdrempel"].update(stemmen=8.0)), met_bron=False))
+    gehaald = fouten(stuk(lambda b: b["lijsten"][0]["kandidaten"][1].update(drempel_gehaald=True)), met_bron=False)
+    assert len(gehaald) == 1 and "kandidaat 2: 'drempel_gehaald' klopt niet met 3 stemmen" in gehaald[0], gehaald
+    assert any("zegt dat de namen ontbreken" in f for f in fouten(stuk(lambda b: b.update(heeft_namen=False)), met_bron=False))
+    # Namen, woonplaatsen en wie gekozen is zijn alleen naast de bron te toetsen.
+    for wijzig, veld in ((lambda b: kandidaat_een(b).update(naam="K. Anders"), "lijst 1 kandidaat 1: naam"),
+                         (lambda b: kandidaat_een(b).update(woonplaats="Proefdorp"), "lijst 1 kandidaat 1: woonplaats"),
+                         (lambda b: kandidaat_een(b).update(met_voorkeur=False), "lijst 1 kandidaat 1: met_voorkeur")):
+        assert fouten(stuk(wijzig), met_bron=False) == [], "zonder bron is dit niet te zien"
+        naast_bron = fouten(stuk(wijzig))
+        assert len(naast_bron) == 1 and "wijkt af van wat de bron nu oplevert" in naast_bron[0] and veld in naast_bron[0], naast_bron
+
+    def wissel(b):
+        # Evenveel gekozenen, maar de verkeerde: nummer 2 in plaats van nummer 3.
+        b["lijsten"][0]["kandidaten"][1].update(gekozen=True)
+        b["lijsten"][0]["kandidaten"][2].update(gekozen=False, met_voorkeur=False)
+    assert fouten(stuk(wissel), met_bron=False) == []
+    assert any("lijst 1 kandidaat 2: gekozen" in f for f in fouten(stuk(wissel)))
+
+    # Manifest en bestanden spreken elkaar tegen.
+    zonder_veld = copy.deepcopy(manifest)
+    del zonder_veld["verkiezingen"][1]["kandidaten"]
+    assert any("dat het manifest niet noemt" in f for f in fouten(manifest_=zonder_veld))
+    assert any("dat er niet is" in f for f in fouten(bestanden={}))
+    assert fouten(bestanden={}, manifest_=zonder_veld) == [], "een raadsverkiezing zonder kandidaatstemmen is een melding, geen fout"
+    op_kamer = copy.deepcopy(manifest)
+    op_kamer["verkiezingen"][0]["kandidaten"] = True
+    assert any("alleen als true bij een raadsverkiezing" in f for f in fouten(manifest_=op_kamer))
+    vreemd = dict(goed, GR2018=goed["GR2022"])
+    assert any("GR2018" in f and "hoort bij geen verkiezing" in f for f in fouten(bestanden=vreemd))
+
+
+def zelftest_openbaar():
+    """Een verzonnen data-map: eerst alleen openbare bestanden, dan met een kansenkaart ertussen."""
+    with tempfile.TemporaryDirectory() as tijdelijk:
+        data = Path(tijdelijk) / "data"
+        gemeente = data / "gemeenten" / "voorbeeldstad"
+        (gemeente / "kandidaten").mkdir(parents=True)
+        for pad in (data / "index.json", gemeente / "manifest.json", gemeente / "uitslagen.json",
+                    gemeente / "wijkprofiel.json", gemeente / "kandidaten" / "GR2022.json"):
+            pad.write_text('{"gemeente": "GM9001", "buurten": []}', encoding="utf-8")
+        (gemeente / "gebieden.geojson").write_text("{}", encoding="utf-8")
+
+        def fouten():
+            rapport = Rapport()
+            controleer_openbaar(data, rapport)
+            return rapport.fouten
+
+        assert fouten() == [], fouten()
+        kansenkaart = '{"gemeente": "GM9001", "partij": {}, "typeringen": {}, "gemeentecijfers": {}, "buurten": []}'
+        # De kansenkaart onder haar eigen naam, zoals ze in afgeschermd/ staat.
+        kansen = gemeente / "lijst-roos" / "kansen.json"
+        kansen.parent.mkdir()
+        kansen.write_text(kansenkaart, encoding="utf-8")
+        gevonden = fouten()
+        assert any("afgeschermde uitvoer" in f for f in gevonden) and any("is een kansenkaart" in f for f in gevonden), gevonden
+        kansen.unlink()
+        kansen.parent.rmdir()
+        # Dezelfde inhoud onder een toegestane naam valt op aan de inhoud.
+        (gemeente / "kandidaten" / "GR2018.json").write_text(kansenkaart, encoding="utf-8")
+        assert fouten() == ["data/gemeenten/voorbeeldstad/kandidaten/GR2018.json: de inhoud is een kansenkaart en hoort achter de inlog"], fouten()
+        (gemeente / "kandidaten" / "GR2018.json").unlink()
+        # Een bestand dat de pijplijn niet kent hoort niet in de openbare map, wat er ook in staat.
+        (gemeente / "kandidaten" / "TK2021.json").write_text("{}", encoding="utf-8")
+        (data / "afgeschermd").mkdir()
+        (data / "afgeschermd" / "index.json").write_text("{}", encoding="utf-8")
+        gevonden = fouten()
+        assert any("TK2021.json: onbekend bestand" in f for f in gevonden), gevonden
+        assert any("afgeschermd/index.json: afgeschermde uitvoer" in f for f in gevonden), gevonden
 
 
 if __name__ == "__main__":

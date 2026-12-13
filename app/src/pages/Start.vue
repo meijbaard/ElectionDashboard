@@ -29,8 +29,9 @@ const jaren = (g: GemeenteIngang) => {
   <div class="pagina">
     <h1 class="section-title">Hoe stemde jouw gemeente?</h1>
     <p class="section-sub">
-      Uitslagen van alle verkiezingen sinds 2010, per stembureau en per buurt, rechtstreeks uit de officiële
-      bestanden van de Kiesraad. Kies een gemeente.
+      Uitslagen van alle verkiezingen sinds 2010, per stembureau en per buurt, en van raadsverkiezingen ook per
+      kandidaat, rechtstreeks uit de officiële bestanden van de Kiesraad. Alle uitslagen zijn zonder account te zien.
+      Kies een gemeente.
     </p>
 
     <div class="filterrij">

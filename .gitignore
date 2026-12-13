@@ -5,7 +5,7 @@ pijplijn/.cache/
 __pycache__/
 *.pyc
 
-# Afgeschermde uitvoer voor het partijdeel: NOOIT in git, deze repo is openbaar.
+# Afgeschermde uitvoer voor het campagnedeel: NOOIT in git, deze repo is openbaar.
 afgeschermd/
 
 # Schil

@@ -4,6 +4,8 @@
 
 **Voor iedereen**
 
+- Alle uitslagen zijn openbaar. Je hebt er geen account voor nodig. Alleen wat een partij
+  gebruikt om haar campagne te plannen staat achter een inlog (zie "Voor partijen").
 - De uitslagen komen nu rechtstreeks uit de officiële bestanden van de Kiesraad. Er wordt
   niets meer met de hand overgetypt.
 - Baarn en Woudenberg staan erin, met alle verkiezingen van 2010 tot en met 2026: Tweede
@@ -15,17 +17,20 @@
 - De zetelverdeling wordt stap voor stap uitgelegd, en je kunt zelf proberen wat er
   gebeurt als lijsten samengaan. Woudenberg heeft een kleinere raad en daar gelden andere
   regels voor restzetels; het dashboard rekent nu met de juiste.
+- Voorkeurstemmen: wat elke kandidaat bij de raadsverkiezingen haalde, per buurt en per
+  stembureau, van alle lijsten. Het zijn officiële cijfers van de Kiesraad, dus iedereen
+  kan ze zien.
 - Bij elke buurt staan de kerncijfers van het CBS.
 - Onder "Over de cijfers" staat wat je wel en niet uit een stembureau-uitslag kunt
   afleiden. Je mag immers in elk stembureau van je gemeente stemmen.
 
-**Voor partijen (na inloggen)**
+**Voor partijen: het campagnedeel (na inloggen)**
 
+- Achter de inlog staat alleen campagneplanning: de kansenkaart en de wijkduiding.
 - Kansenkaart: per buurt waar voor jouw partij iets te halen valt, in stemmen, met de
   opbouw erbij. Het is een hulpmiddel om inzet te verdelen, geen voorspelling.
-- Voorkeurstemmen: wat elke kandidaat haalde, per buurt.
 - Wijkduiding: de kansenkaart naast het wijkprofiel.
-- Je ziet alleen je eigen partij in je eigen gemeente.
+- Van het campagnedeel zie je alleen je eigen partij in je eigen gemeente.
 
 **Inloggen**
 

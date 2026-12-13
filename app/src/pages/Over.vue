@@ -62,10 +62,25 @@ onMounted(async () => {
           van 2014 tot en met 2026 in heel Nederland: 1.370 van de 1.373 uitslagen komen exact uit, de andere drie zijn door
           het lot beslist. Het onderdeel 'Wat als' is een rekenvoorbeeld, geen voorspelling.
         </dd>
+        <dt>Voorkeurstemmen</dt>
+        <dd>
+          Je stemt altijd op een kandidaat; de stemmen op alle kandidaten samen zijn de stemmen van de lijst. Een stem op een
+          ander dan de lijsttrekker wordt meestal een voorkeurstem genoemd. Het dashboard toont van raadsverkiezingen wat elke
+          kandidaat haalde, per stembureau. Een kandidaat die de voorkeurdrempel haalt, gaat voor op de lijstvolgorde zolang
+          de lijst zetels heeft. Die drempel is 25% van de kiesdeler, en 50% in een raad met minder dan 19 zetels. Er staat
+          alleen 'gekozen' bij een kandidaat als de officiële uitslag van de Kiesraad dat bevestigt; anders staat er alleen
+          of de drempel gehaald is.
+        </dd>
         <dt>Fouten in de bron worden gemeld, niet weggepoetst</dt>
         <dd>
           Waar een bronbestand aantoonbaar niet klopt en het juiste getal eruit af te leiden is, staat dat als aantekening bij de
           uitslag.
+        </dd>
+        <dt>Wat openbaar is en wat een account vraagt</dt>
+        <dd>
+          Alle uitslagen zijn voor iedereen te zien, ook de stemmen per kandidaat: het zijn officiële cijfers van de Kiesraad.
+          Alleen het campagnedeel vraagt een account. Dat zijn de kansenkaart en de wijkduiding, waarmee een partij haar eigen
+          campagne plant.
         </dd>
       </dl>
     </section>

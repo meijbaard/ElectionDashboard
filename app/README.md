@@ -21,26 +21,45 @@ npm run preview    # het bouwsel bekijken op poort 4173
 | `/<gemeente>/kaart` | Buurten ingekleurd: grootste lijst, aandeel of verschil met de gemeente |
 | `/<gemeente>/jaren` | Partijen en opkomst door de jaren, voor de gemeente of één buurt |
 | `/<gemeente>/zetels` | Zetelverdeling, de berekening stap voor stap, en 'wat als' |
+| `/<gemeente>/voorkeur` | Voorkeurstemmen bij raadsverkiezingen: elke kandidaat van elke lijst, per buurt en per stembureau |
 | `/<gemeente>/wijken` | CBS-wijkprofiel per buurt, naast de uitslag |
 | `/over` | Bronnen, begrippen en kanttekeningen |
 | `/login` | Inloggen, een uitnodiging aannemen, wachtwoord vergeten |
 | `/account` | Het eigen account: beveiliging, en voor wie beheert: mensen toelaten |
 | `/<gemeente>/partij/<partij>/kansen` | **Afgeschermd.** Kansenkaart: waar valt iets te halen |
-| `/<gemeente>/partij/<partij>/voorkeur` | **Afgeschermd.** Voorkeurstemmen per kandidaat en buurt |
 | `/<gemeente>/partij/<partij>/duiding` | **Afgeschermd.** Kansenkaart naast het CBS-wijkprofiel |
 
 De gekozen verkiezing staat in het adres (`?v=GR2026`), zodat elke weergave te delen is.
+Op de pagina Voorkeurstemmen staat ook de gekozen lijst erin, als de partij uit het manifest
+(`?partij=vvd`); zonder die waarde, of als de partij bij die verkiezing geen eigen lijst had,
+toont de pagina de eerste lijst. Het oude adres `/<gemeente>/partij/<partij>/voorkeur` verwijst
+door naar `/<gemeente>/voorkeur?partij=<partij>`.
 De server moet onbekende paden naar `index.html` sturen (history-modus).
 
-## Het partijdeel
+## Wat openbaar is
 
-De pagina's zelf zijn openbare code; afgeschermd zijn de bestanden onder `/partij-data/`.
-De schil vraagt bij `/api/ik` wie er is ingelogd en verbergt daarmee het menu, maar of een
-bezoeker een bestand krijgt beslist de server bij elke aanvraag (401 niet ingelogd,
-403 geen toegang tot deze partij of gemeente).
+Alles wat een uitslag is, is voor iedereen te zien, ook de stemmen per kandidaat: het zijn
+officiële cijfers van de Kiesraad. Die pagina's lezen alleen uit `/data/`. De stemmen per
+kandidaat staan per raadsverkiezing in `gemeenten/<slug>/kandidaten/<verkiezing>.json`; het
+manifest meldt bij een verkiezing `"kandidaten": true` als dat bestand er is, en alleen die
+verkiezingen zijn op de pagina te kiezen.
+
+Alleen campagneplanning zit achter de inlog: de kansenkaart en de wijkduiding van een partij.
+
+## Het campagnedeel
+
+Het campagnedeel bestaat uit twee pagina's per partij: de kansenkaart en de wijkduiding. In het
+menu staan ze onder 'Campagne', met een slotje, en alleen voor wie is ingelogd en die partij
+mag zien. De wijkduiding gebruikt dezelfde afgeschermde kansenkaart, naast het openbare
+wijkprofiel.
+
+De pagina's zelf zijn openbare code; afgeschermd zijn de bestanden onder `/partij-data/`
+(`<gemeente>/<partij>/kansen.json`). De schil vraagt bij `/api/ik` wie er is ingelogd en
+verbergt daarmee het menu, maar of een bezoeker een bestand krijgt beslist de server bij elke
+aanvraag (401 niet ingelogd, 403 geen toegang tot deze partij of gemeente).
 
 Bij `npm run dev` serveert Vite de map `../afgeschermd/` en een proefsessie als beheerder,
-zodat het partijdeel zonder server te ontwikkelen is. Dat gebeurt alleen in de
+zodat het campagnedeel zonder server te ontwikkelen is. Dat gebeurt alleen in de
 ontwikkelserver: `npm run build` neemt niets afgeschermds mee naar `dist/`. Inloggen zelf
 werkt in die stand niet. Wie de pagina's `/login` en `/account` wil ontwikkelen, start de api
 uit `deploy/api` en zet `VERKIEZINGEN_API` (zie [deploy/README.md](../deploy/README.md)): dan
@@ -57,7 +76,7 @@ staat er geen script in `index.html` zelf: het thema komt uit `public/thema.js`.
 
 | Map | Wat |
 |---|---|
-| `src/lib/` | Pure functies met toetsen: `zetels.ts` (Kieswet hoofdstuk P), `uitslag.ts`, `kleur.ts`, `opmaak.ts`; `data.ts` haalt de bestanden op; `paginas.ts` is het register van pagina's |
+| `src/lib/` | Pure functies met toetsen: `zetels.ts` (Kieswet hoofdstuk P), `uitslag.ts`, `voorkeur.ts`, `kleur.ts`, `opmaak.ts`; `data.ts` haalt de bestanden op; `partijdata.ts` de afgeschermde; `paginas.ts` is het register van pagina's |
 | `src/stores/` | De gekozen gemeente en verkiezing; het thema |
 | `src/components/` | Gedeelde onderdelen: staven, zetelbalk, kaart, lijngrafiek, spreiding; `account/` voor de pagina Account |
 | `src/pages/` | Eén bestand per pagina |
@@ -75,5 +94,5 @@ staat er geen script in `index.html` zelf: het thema komt uit `public/thema.js`.
   uit de tokens. Een lijn die tegen de achtergrond wegvalt wordt net genoeg bijgesteld
   (`leesbaarOp`).
 - **Een nieuwe pagina** is een regel in `src/lib/paginas.ts` en een bestand in `src/pages/`.
-  Het veld `toegang` (`openbaar` of `partij`) verbergt alleen; wat afgeschermd is, wordt
-  door de server afgeschermd.
+  Het veld `toegang` is `openbaar` voor alles wat een uitslag is en `partij` voor
+  campagneplanning. Het verbergt alleen; wat afgeschermd is, wordt door de server afgeschermd.

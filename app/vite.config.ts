@@ -32,9 +32,9 @@ function openbareData(): Plugin {
   }
 }
 
-// ALLEEN bij `npm run dev`: de afgeschermde uitvoer van de pijplijn en een
-// proefsessie als beheerder, zodat het partijdeel te ontwikkelen is zonder de
-// server uit deploy/. Er is hier bewust geen closeBundle: wat afgeschermd is
+// ALLEEN bij `npm run dev`: de afgeschermde uitvoer van de pijplijn (de
+// kansenkaart per partij) en een proefsessie als beheerder, zodat het
+// campagnedeel te ontwikkelen is zonder de server uit deploy/. Er is hier bewust geen closeBundle: wat afgeschermd is
 // komt nooit in dist/. Op de server bewaakt nginx /partij-data/ met een vraag
 // aan de api, en antwoordt de api zelf op /api/ik.
 //

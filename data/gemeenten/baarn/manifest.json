@@ -26,7 +26,8 @@
    "naam": "Gemeenteraad 2014",
    "stembureaus": 14,
    "zetels": 19,
-   "stelsel": "gemiddelden"
+   "stelsel": "gemiddelden",
+   "kandidaten": true
   },
   {
    "id": "EP2014",
@@ -56,7 +57,8 @@
    "naam": "Gemeenteraad 2018",
    "stembureaus": 14,
    "zetels": 19,
-   "stelsel": "gemiddelden"
+   "stelsel": "gemiddelden",
+   "kandidaten": true
   },
   {
    "id": "PS2019",
@@ -86,7 +88,8 @@
    "naam": "Gemeenteraad 2022",
    "stembureaus": 18,
    "zetels": 19,
-   "stelsel": "gemiddelden"
+   "stelsel": "gemiddelden",
+   "kandidaten": true
   },
   {
    "id": "PS2023",
@@ -123,7 +126,8 @@
    "naam": "Gemeenteraad 2026",
    "stembureaus": 13,
    "zetels": 21,
-   "stelsel": "gemiddelden"
+   "stelsel": "gemiddelden",
+   "kandidaten": true
   }
  ],
  "partijen": [

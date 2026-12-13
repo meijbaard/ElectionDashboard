@@ -20,6 +20,8 @@ export interface VerkiezingRegel {
   stembureaus: number
   zetels?: number
   stelsel?: Stelsel
+  /** Er is een bestand met stemmen per kandidaat (kandidaten/<id>.json); alleen bij raadsverkiezingen. */
+  kandidaten?: boolean
 }
 
 export type Stelsel = 'gemiddelden' | 'overschotten'
@@ -180,7 +182,42 @@ export interface Gebieden {
   features: GebiedFeature[]
 }
 
-// --- Afgeschermd: alleen voor ingelogde partijen (pijplijn/kansen.py, voorkeur.py) ---
+// --- Stemmen per kandidaat: openbaar, per raadsverkiezing (pijplijn/voorkeur.py) ---
+
+export interface Kandidaat {
+  nr: number
+  naam: string
+  woonplaats: string | null
+  stemmen: number
+  gekozen: boolean
+  /** Gekozen met voorkeurstemmen (en niet op lijstvolgorde). */
+  met_voorkeur: boolean
+  drempel_gehaald: boolean
+  /** Stemmen per stembureau, in de volgorde van de stembureaus van deze verkiezing in uitslagen.json. */
+  per_bureau: number[]
+}
+
+export interface Kandidatenlijst {
+  nr: number
+  naam: string
+  /** De partij uit het manifest waarvan dit de eigen lijst is; null als er geen is. */
+  partij: string | null
+  stemmen: number
+  zetels?: number | null
+  kandidaten: Kandidaat[]
+}
+
+/** data/gemeenten/<slug>/kandidaten/<verkiezing>.json: alle lijsten van één raadsverkiezing. */
+export interface Kandidaten {
+  gemeente: string
+  verkiezing: string
+  voorkeurdrempel: { procent: number | null; stemmen: number | null }
+  heeft_namen: boolean
+  heeft_gekozenen: boolean
+  lijsten: Kandidatenlijst[]
+}
+
+// --- Afgeschermd: campagneplanning, alleen voor ingelogde partijen (pijplijn/kansen.py) ---
 
 export type Typering = 'winnen' | 'mobiliseren' | 'vasthouden' | 'lage prioriteit'
 
@@ -230,39 +267,6 @@ export interface Kansen {
   typeringen: Record<Typering, string>
   totaal: { winbaar: number; mobiliseerbaar: number; potentieel: number }
   buurten: Kansbuurt[]
-}
-
-export interface Kandidaat {
-  nr: number
-  naam: string
-  woonplaats: string | null
-  stemmen: number
-  gekozen: boolean
-  /** Gekozen met voorkeurstemmen (en niet op lijstvolgorde). */
-  met_voorkeur: boolean
-  drempel_gehaald: boolean
-  /** Stemmen per stembureau, in de volgorde van de openbare uitslag. */
-  per_bureau: number[]
-}
-
-export interface Kandidatenlijst {
-  nr: number
-  naam: string
-  stemmen: number
-  zetels?: number | null
-  via?: VerwanteLijsten['via']
-  kandidaten: Kandidaat[]
-}
-
-export interface Kandidaten {
-  gemeente: string
-  partij: { id: string; naam: string }
-  verkiezingen: Record<string, {
-    voorkeurdrempel: { procent: number | null; stemmen: number | null }
-    heeft_namen: boolean
-    heeft_gekozenen: boolean
-    lijsten: Kandidatenlijst[]
-  }>
 }
 
 /** Wat /api/ik over de bezoeker zegt. De schil verbergt hiermee; de server beslist. */

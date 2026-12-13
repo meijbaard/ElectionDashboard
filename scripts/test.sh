@@ -54,4 +54,13 @@ git check-ignore -q afgeschermd/proef.json || { echo "FOUT: afgeschermd/ staat n
 # De bouwcontext van de schil is de hoofdmap: wat afgeschermd is mag ook niet in een image.
 grep -qx 'afgeschermd' .dockerignore || { echo "FOUT: afgeschermd staat niet in .dockerignore" >&2; exit 1; }
 
+echo "== De kansenkaart staat niet in de openbare data"
+# data/ staat in git en is zonder inlog te lezen. De voorkeurstemmen horen daar
+# (officiële cijfers); de kansenkaart is campagneplanning en blijft achter de inlog.
+if [ -n "$(find data -name 'kansen.json' -print -quit)" ]; then
+  echo "FOUT: er staat een kansen.json onder data/:" >&2
+  find data -name 'kansen.json' >&2
+  exit 1
+fi
+
 echo "Alle toetsen geslaagd. (De stack als geheel: bash deploy/toets_keten.sh)"

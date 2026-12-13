@@ -25,7 +25,7 @@ onMounted(() => sessie.laad())
         <User :size="16" aria-hidden="true" /><span class="knoptekst">{{ sessie.sessie.naam ?? 'Account' }}</span>
       </RouterLink>
       <RouterLink v-else-if="sessie.bereikbaar && route.name !== 'login'" class="knop kaal" :to="{ path: '/login', query: { terug: route.fullPath } }">
-        <LogIn :size="16" aria-hidden="true" /><span class="knoptekst">Voor partijen</span>
+        <LogIn :size="16" aria-hidden="true" /><span class="knoptekst">Inloggen</span>
       </RouterLink>
       <button
         class="knop kaal" type="button" @click="thema.wissel()"

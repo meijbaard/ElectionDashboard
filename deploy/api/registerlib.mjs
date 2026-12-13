@@ -10,7 +10,7 @@ import { isDeel } from './toegangslib.mjs';
 
 const VERS_MS = 60_000;
 
-/** De partijen waarvoor de pijplijn een partijdeel maakt: een eigen lijst bij
+/** De partijen waarvoor de pijplijn een campagnedeel maakt: een eigen lijst bij
  *  de laatste raadsverkiezing. Dezelfde regel als partijenMetDashboard in de
  *  schil (app/src/stores/sessie.ts) en partijen_met_dashboard in de pijplijn. */
 export function partijenMetPartijdeel(manifest) {

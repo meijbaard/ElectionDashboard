@@ -11,7 +11,10 @@
 # iets in nginx/, dan volstaat `docker compose restart web` (en is die ook
 # nodig: de map is een bind-mount, `up` herstart nginx daar niet voor).
 #
-# De afgeschermde uitvoer voor het partijdeel maak je met de pijplijn:
+# Alle uitslagen zijn openbaar, ook de voorkeurstemmen per kandidaat: die staan
+# in ../data. Alleen het campagnedeel (de kansenkaart en de wijkduiding per
+# partij) zit achter de inlog. De uitvoer daarvoor maak je met de pijplijn,
+# de eerste keer en opnieuw na elke `git pull` met nieuwe data:
 #
 #   docker compose --profile pijplijn run --rm --build pijplijn
 #
@@ -43,7 +46,7 @@ services:
       # De gebouwde schil, gevuld door de dienst frontend.
       - app-dist:/app-dist:ro
       - ${OPENBARE_DATA:-../data}:/openbaar/data:ro
-      # Het partijdeel: alleen-lezen, en alleen uit te leveren na de poort
+      # Het campagnedeel: alleen-lezen, en alleen uit te leveren na de poort
       # (zie nginx/default.conf).
       - afgeschermd:/afgeschermd:ro
       # Inlogpogingen als los bestand op de host, voor fail2ban.
@@ -120,8 +123,9 @@ services:
     networks:
       - intern
 
-  # Alleen op verzoek (profiel): haalt de bronbestanden van de Kiesraad op en
-  # schrijft de kansenkaart en de voorkeurstemmen in het afgeschermde volume.
+  # Alleen op verzoek (profiel): rekent uit de openbare data de kansenkaart per
+  # partij uit en schrijft die in het afgeschermde volume. De voorkeurstemmen
+  # horen hier niet meer bij: die zijn openbaar en staan in ../data.
   pijplijn:
     <<: *dienst
     profiles: ["pijplijn"]
@@ -133,15 +137,16 @@ services:
       - ../pijplijn:/werk/pijplijn:ro
       - ${OPENBARE_DATA:-../data}:/werk/data:ro
       - afgeschermd:/afgeschermd
-      # De bronbestanden (± 370 MB) blijven staan tussen twee runs.
-      - pijplijn-cache:/cache
     restart: "no"
+    # Het script leest alleen de openbare data hierboven en haalt niets op.
+    # Zonder netwerk kan deze dienst ook niets naar buiten sturen, terwijl hij
+    # als enige in het afgeschermde volume schrijft.
+    network_mode: "none"
 
 volumes:
   db-data:
   app-dist:
   afgeschermd:
-  pijplijn-cache:
 
 networks:
   # Het netwerk van de proxy ervoor (Nginx Proxy Manager); die bereikt de

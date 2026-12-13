@@ -30,8 +30,9 @@ watch(() => winkel.verkiezingId, (id) => {
 })
 
 const paginas = computed(() => PAGINAS.filter((p) => p.toegang === 'openbaar'))
-// Het partijdeel staat alleen in het menu voor wie het mag zien. Wie het adres
-// raadt krijgt de pagina wel, maar geen data: dat regelt de server.
+// Het campagnedeel (kansenkaart, wijkduiding) staat alleen in het menu voor wie
+// het mag zien. Wie het adres raadt krijgt de pagina wel, maar geen data: dat
+// regelt de server. Al het andere, ook de voorkeurstemmen, is openbaar.
 const mijnPartijen = computed(() => (winkel.manifest ? sessie.partijenIn(winkel.manifest) : []))
 const partijpaginas = computed(() => (mijnPartijen.value.length ? PAGINAS.filter((p) => p.toegang === 'partij') : []))
 const partij = computed(() => {
@@ -41,7 +42,8 @@ const partij = computed(() => {
 function naarGemeente(slug: string) {
   // Een partij uit de ene gemeente bestaat niet vanzelf in de andere: dan terug naar de uitslag.
   const naam = route.params.partij ? 'uitslag' : (route.name as string) ?? 'uitslag'
-  router.push({ name: naam, params: { gemeente: slug } })
+  // De gekozen verkiezing blijft in de winkel staan; dan hoort ze ook in het adres te blijven.
+  router.push({ name: naam, params: { gemeente: slug }, query: winkel.verkiezingId ? { v: winkel.verkiezingId } : {} })
 }
 </script>
 
@@ -65,7 +67,7 @@ function naarGemeente(slug: string) {
         {{ pagina.naam }}
       </RouterLink>
       <template v-if="partijpaginas.length && partij">
-        <span class="menu-groep"><Lock :size="13" aria-hidden="true" /> Voor partijen</span>
+        <span class="menu-groep" title="Campagneplanning: alleen voor ingelogde partijen"><Lock :size="13" aria-hidden="true" /> Campagne</span>
         <RouterLink
           v-for="pagina in partijpaginas" :key="pagina.id" class="menu-item"
           :to="{ name: pagina.id, params: { gemeente, partij } }"

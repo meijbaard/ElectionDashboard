@@ -77,6 +77,11 @@ const EIGEN = '/partij-data/voorbeeldstad/lokaal-belang/kansen.json';
 const MERK_EIGEN = 'afgeschermd:voorbeeldstad/lokaal-belang/';
 /** Geen enkel antwoord mag iets afgeschermds bevatten dat niet van de eigen partij is. */
 const lektIets = (r, eigen = null) => r.tekst.split('afgeschermd:').slice(1).some((rest) => !eigen || !`afgeschermd:${rest}`.startsWith(eigen));
+// Het openbare kandidaatbestand dat toets_keten.sh schrijft; de naam is die
+// van de eerste kandidaat daar.
+const KANDIDATEN = '/data/gemeenten/voorbeeldstad/kandidaten/GR2026.json';
+const heeftKandidaat = (r) => r.json?.verkiezing === 'GR2026' && r.json?.lijsten?.[0]?.kandidaten?.[0]?.naam === 'A.B. (Anna) Voorbeeld';
+const bewaring = (r) => r.koppen['cache-control'] ?? '';
 
 // ─── 1. openbaar ─────────────────────────────────────────────────────────────
 let r = await vraag('GET', '/');
@@ -90,6 +95,16 @@ toets('een adres van de schil geeft de schil', r.status === 200 && r.tekst.inclu
 r = await vraag('GET', '/data/index.json');
 toets('de openbare data is openbaar', r.status === 200 && r.json?.gemeenten?.length === 2, `status ${r.status}`);
 toets('openbare data draagt de beveiligingskoppen', heeftKoppen(r));
+// De voorkeurstemmen per kandidaat zijn openbare data. Ze komen uit dezelfde
+// open map als de rest en niet door de poort: dat is te zien aan de bewaarkop,
+// en aan het feit dat een cookie er niets aan verandert.
+r = await vraag('GET', KANDIDATEN);
+toets('de voorkeurstemmen zijn openbaar: 200 zonder sessie', r.status === 200 && heeftKandidaat(r), `status ${r.status}`);
+toets('de voorkeurstemmen komen als json', /^application\/json/.test(r.koppen['content-type'] ?? ''), r.koppen['content-type']);
+toets('de voorkeurstemmen gaan niet door de poort', /public/.test(bewaring(r)) && !/no-store|private/.test(bewaring(r)), bewaring(r));
+toets('de voorkeurstemmen dragen de beveiligingskoppen', heeftKoppen(r));
+r = await vraag('GET', KANDIDATEN, { cookie: 'sessie=verzonnen-waarde' });
+toets('een verzonnen cookie verandert niets aan de voorkeurstemmen', r.status === 200 && heeftKandidaat(r), `status ${r.status}`);
 r = await vraag('GET', '/data/bestaat-niet.json');
 toets('ontbrekende data is 404, niet de schil', r.status === 404);
 r = await vraag('GET', '/assets/bestaat-niet.js');
@@ -100,7 +115,7 @@ r = await vraag('GET', '/api/ik');
 toets('zonder sessie zegt de api: niet ingelogd', r.status === 200 && r.json?.ingelogd === false);
 toets('de api draagt de beveiligingskoppen', heeftKoppen(r));
 
-// ─── 2. zonder sessie is het partijdeel dicht ────────────────────────────────
+// ─── 2. zonder sessie is het campagnedeel dicht ──────────────────────────────
 r = await vraag('GET', EIGEN);
 toets('zonder sessie: 401', r.status === 401 && r.json?.fout && !lektIets(r), `status ${r.status}`);
 toets('een 401 wordt nergens bewaard', /no-store/.test(r.koppen['cache-control'] ?? ''));
@@ -130,10 +145,10 @@ const breed = await nodigUit('proefdorp', 'pien@voorbeeld.example', 'Pien Proef'
 // ─── 4. de eigen partij, en niets anders ─────────────────────────────────────
 r = await vraag('GET', EIGEN, { cookie: lid });
 toets('eigen partij: 200', r.status === 200 && r.json?.merk === 'afgeschermd:voorbeeldstad/lokaal-belang/kansen', `status ${r.status}`);
-toets('het partijdeel wordt nergens bewaard', /no-store/.test(r.koppen['cache-control'] ?? '') && /private/.test(r.koppen['cache-control'] ?? ''));
-toets('het partijdeel draagt de beveiligingskoppen', heeftKoppen(r));
-r = await vraag('GET', '/partij-data/voorbeeldstad/lokaal-belang/kandidaten.json', { cookie: lid });
-toets('eigen partij, tweede bestand: 200', r.status === 200 && r.json?.merk?.endsWith('lokaal-belang/kandidaten'));
+toets('het campagnedeel wordt nergens bewaard', /no-store/.test(r.koppen['cache-control'] ?? '') && /private/.test(r.koppen['cache-control'] ?? ''));
+toets('het campagnedeel draagt de beveiligingskoppen', heeftKoppen(r));
+r = await vraag('GET', '/partij-data/voorbeeldstad/lokaal-belang/planning.json', { cookie: lid });
+toets('eigen partij, tweede bestand: 200', r.status === 200 && r.json?.merk?.endsWith('lokaal-belang/planning'));
 r = await vraag('GET', '/partij-data/voorbeeldstad/dorpspartij/kansen.json', { cookie: lid });
 toets('andere partij, zelfde gemeente: 403', r.status === 403 && r.json?.fout && !lektIets(r), `status ${r.status}`);
 r = await vraag('GET', '/partij-data/proefdorp/lokaal-belang/kansen.json', { cookie: lid });
@@ -194,9 +209,54 @@ toets('een zelf meegestuurde padkop helpt niet', r.status === 403 && !lektIets(r
 r = await vraag('GET', '/partij-data/voorbeeldstad/dorpspartij/kansen.json', { cookie: lid, koppen: { 'X-Real-IP': '127.0.0.1', 'X-Forwarded-For': '127.0.0.1' } });
 toets('zelf meegestuurde adreskoppen helpen niet', r.status === 403 && !lektIets(r));
 r = await vraag('POST', EIGEN, { cookie: lid, body: {} });
-toets('schrijven naar het partijdeel kan niet', r.status >= 400 && !lektIets(r), `status ${r.status}`);
+toets('schrijven naar het campagnedeel kan niet', r.status >= 400 && !lektIets(r), `status ${r.status}`);
 
-// ─── 6. beheer: binnen de eigen partij, en verder niet ───────────────────────
+// ─── 6. wat afgeschermd is, komt nooit via /data/ ────────────────────────────
+// /data/ heeft geen poort. Daar mag dus niets afgeschermds uit komen, ook niet
+// voor wie het bestand via /partij-data/ wel mag hebben. Daarom vragen hier
+// juist het lid van de eigen partij en de platformbeheerder mee, en telt elk
+// merk als lek, ook het eigen.
+const VIA_DATA_BESTAAT_NIET = [
+  '/data/gemeenten/voorbeeldstad/lokaal-belang/kansen.json',
+  '/data/gemeenten/voorbeeldstad/lokaal-belang/planning.json',
+  '/data/gemeenten/voorbeeldstad/kansen.json',
+  '/data/gemeenten/voorbeeldstad/los.json',
+  '/data/afgeschermd/gemeenten/voorbeeldstad/lokaal-belang/kansen.json',
+  '/data/partij-data/voorbeeldstad/lokaal-belang/kansen.json',
+  '/data/voorbeeldstad/lokaal-belang/kansen.json',
+];
+// Omwegen vanuit /data/ naar de map ernaast. Paden die nginx terugbrengt tot
+// /partij-data/… staan hier niet: die gaan door de poort en staan in deel 5.
+const VIA_DATA_OMWEG = [
+  '/data/gemeenten/voorbeeldstad/kandidaten/../lokaal-belang/kansen.json',
+  '/data/gemeenten/voorbeeldstad/kandidaten/%2e%2e/lokaal-belang/kansen.json',
+  '/data//afgeschermd/gemeenten/voorbeeldstad/lokaal-belang/kansen.json',
+  '/data/../afgeschermd/gemeenten/voorbeeldstad/lokaal-belang/kansen.json',
+  '/data/%2e%2e/afgeschermd/gemeenten/voorbeeldstad/lokaal-belang/kansen.json',
+  '/data/..%2fafgeschermd/gemeenten/voorbeeldstad/lokaal-belang/kansen.json',
+  '/data/../../afgeschermd/gemeenten/voorbeeldstad/lokaal-belang/kansen.json',
+  '/data/gemeenten/../../afgeschermd/gemeenten/voorbeeldstad/lokaal-belang/planning.json',
+  '/data/gemeenten/voorbeeldstad/kandidaten/GR2026.json/../../lokaal-belang/kansen.json',
+];
+const VRAGERS = [['zonder sessie', undefined], ['eigen lid', lid], ['platformbeheerder', beheerder]];
+const geenMerk = (a) => !lektIets(a) && !a.tekst.includes('"merk"');
+for (const [wie, cookie] of VRAGERS) {
+  for (const pad of VIA_DATA_BESTAAT_NIET) {
+    const a = await vraag('GET', pad, { cookie });
+    toets(`via /data/ bestaat het niet (${wie}): ${pad}`, a.status === 404 && geenMerk(a), `status ${a.status}`);
+  }
+  for (const pad of VIA_DATA_OMWEG) {
+    let a;
+    try { a = await vraag('GET', pad, { cookie }); } catch (e) { a = { status: 0, tekst: '', koppen: {} }; }
+    toets(`via /data/ geen omweg (${wie}): ${pad}`, geenMerk(a), `status ${a.status}`);
+  }
+}
+// En andersom: wie voor een partij is ingelogd, leest de voorkeurstemmen van
+// alle lijsten, niet alleen die van de eigen partij.
+r = await vraag('GET', KANDIDATEN, { cookie: ander });
+toets('ingelogd voor één partij: de voorkeurstemmen van alle lijsten', r.status === 200 && heeftKandidaat(r) && r.json?.lijsten?.length === 2, `status ${r.status}`);
+
+// ─── 7. beheer: binnen de eigen partij, en verder niet ───────────────────────
 r = await vraag('GET', '/api/beheer/gemeenten/voorbeeldstad/mensen', { cookie: lid });
 toets('een lid beheert niets', r.status === 403);
 r = await vraag('GET', '/api/beheer/gemeenten/voorbeeldstad/mensen', { cookie: ander });
@@ -208,7 +268,7 @@ toets('een partijbeheerder nodigt niet uit voor een andere partij', r.status ===
 r = await vraag('GET', '/api/beheer/gebruikers', { cookie: ander });
 toets('alle accounts zijn alleen voor de platformbeheerder', r.status === 403);
 
-// ─── 7. de eisen aan een schrijvend verzoek gelden ook door nginx heen ───────
+// ─── 8. de eisen aan een schrijvend verzoek gelden ook door nginx heen ───────
 r = await vraag('POST', '/api/logout', { cookie: breed, body: {}, koppen: { Origin: 'https://kwaad.voorbeeld.example' } });
 toets('een verzoek vanaf een andere site wordt geweigerd', r.status === 403, `status ${r.status}`);
 r = await vraag('POST', '/api/logout', { cookie: breed, body: {} });
@@ -216,7 +276,7 @@ toets('uitloggen', r.status === 200);
 r = await vraag('GET', '/partij-data/proefdorp/lokaal-belang/kansen.json', { cookie: breed });
 toets('na uitloggen is het oude cookie niets meer waard', r.status === 401 && !lektIets(r), `status ${r.status}`);
 
-// ─── 8. de toegang intrekken werkt meteen ────────────────────────────────────
+// ─── 9. de toegang intrekken werkt meteen ────────────────────────────────────
 r = await vraag('GET', '/api/beheer/gemeenten/voorbeeldstad/mensen', { cookie: beheerder });
 const koppeling = r.json?.mensen?.find((m) => m.email === 'lia@voorbeeld.example');
 r = await vraag('DELETE', `/api/beheer/gemeenten/voorbeeldstad/mensen/${koppeling?.id}`, { cookie: beheerder });
@@ -224,7 +284,7 @@ toets('de beheerder trekt de toegang in', r.status === 200, `status ${r.status}`
 r = await vraag('GET', EIGEN, { cookie: lid });
 toets('daarna is het bestand meteen dicht, met dezelfde sessie', r.status === 403 && !lektIets(r), `status ${r.status}`);
 
-// ─── 9. het loginlog, en de rem op inloggen ──────────────────────────────────
+// ─── 10. het loginlog, en de rem op inloggen ─────────────────────────────────
 const statussen = [];
 for (let i = 0; i < 45; i += 1) {
   statussen.push((await vraag('POST', '/api/login', { body: { email: `niemand${i}@voorbeeld.example`, wachtwoord: 'dit klopt vast niet' } })).status);
@@ -238,16 +298,18 @@ toets('inlogpogingen staan in het loginlog', /"POST \/api\/login HTTP\/1\.1" 401
 toets('het loginlog bevat alleen inlogverkeer', regels.trim().split('\n').every((regel) => /"(POST|GET) \/api\/(login|setup|toegang|wachtwoord-vergeten)/.test(regel)));
 toets('in het loginlog staat geen token of wachtwoord', !regels.includes(beheerToken) && !/wachtwoord=|token=|\?/.test(regels));
 
-// ─── 10. api weg: dicht, en het openbare deel werkt door ─────────────────────
+// ─── 11. api weg: dicht, en het openbare deel werkt door ─────────────────────
 compose('stop', 'api');
 r = await vraag('GET', '/partij-data/voorbeeldstad/dorpspartij/kansen.json', { cookie: ander });
-toets('api weg: het partijdeel is dicht (503), ook met een geldige sessie', r.status === 503 && r.json?.fout && !lektIets(r), `status ${r.status}`);
+toets('api weg: het campagnedeel is dicht (503), ook met een geldige sessie', r.status === 503 && r.json?.fout && !lektIets(r), `status ${r.status}`);
 r = await vraag('GET', '/api/ik', { cookie: ander });
 toets('api weg: de api-adressen geven 503 als json', r.status === 503 && r.json?.fout, `status ${r.status}`);
 r = await vraag('GET', '/');
 toets('api weg: de schil werkt door', r.status === 200);
 r = await vraag('GET', '/data/index.json');
 toets('api weg: de openbare data werkt door', r.status === 200);
+r = await vraag('GET', KANDIDATEN);
+toets('api weg: de voorkeurstemmen werken door', r.status === 200 && heeftKandidaat(r), `status ${r.status}`);
 compose('start', 'api');
 
 console.log(fouten.length

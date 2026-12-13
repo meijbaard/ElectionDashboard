@@ -180,7 +180,10 @@ const geheimInBlokken = computed(() => totp.value?.geheim.replace(/(.{4})/g, '$1
 
       <!-- 1. e-mailadres en wachtwoord -->
       <template v-if="stap === 'wachtwoord'">
-        <p class="section-sub">Voor partijen met een account. De uitslagen zelf zijn voor iedereen te zien.</p>
+        <p class="section-sub">
+          Een account is alleen nodig voor het campagnedeel: de kansenkaart en de wijkduiding van je partij.
+          Alle uitslagen, ook per kandidaat, zijn zonder inloggen te zien.
+        </p>
         <form class="formulier" @submit.prevent="metWachtwoord">
           <div class="veld">
             <label for="email">E-mailadres</label>

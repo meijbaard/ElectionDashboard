@@ -72,11 +72,11 @@ async function logUit(overal: boolean) {
         <section class="card" aria-labelledby="kop-toegang">
           <h2 id="kop-toegang">Wat je mag zien</h2>
           <p v-if="sessie.beheerder" class="toelichting">
-            Je bent platformbeheerder: je ziet het partijdeel van elke partij in elke gemeente.
+            Je bent platformbeheerder: je ziet het campagnedeel (kansenkaart en wijkduiding) van elke partij in elke gemeente.
             <RouterLink to="/">Kies een gemeente</RouterLink>.
           </p>
           <template v-else-if="toegang.length">
-            <p class="toelichting">Het partijdeel waar je account toegang toe geeft.</p>
+            <p class="toelichting">Het campagnedeel (kansenkaart en wijkduiding) waar je account toegang toe geeft. Voor de uitslagen, ook per kandidaat, is geen account nodig.</p>
             <ul class="lijst">
               <li v-for="t in toegang" :key="`${t.gemeente}/${t.partij ?? ''}`">
                 <RouterLink :to="waarheen(t)">{{ t.gemeenteNaam ?? t.gemeente }}: {{ t.partij ? t.partijNaam ?? t.partij : 'alle partijen' }}</RouterLink>
@@ -84,7 +84,7 @@ async function logUit(overal: boolean) {
               </li>
             </ul>
           </template>
-          <p v-else class="toelichting">Je account geeft op dit moment geen toegang tot een partijdeel. Vraag de beheerder van je partij om je toe te laten.</p>
+          <p v-else class="toelichting">Je account geeft op dit moment geen toegang tot het campagnedeel van een partij. Vraag de beheerder van je partij om je toe te laten. De uitslagen zijn voor iedereen te zien.</p>
         </section>
 
         <section class="card" aria-labelledby="kop-gegevens">

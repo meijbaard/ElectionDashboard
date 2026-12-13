@@ -1,12 +1,17 @@
 # De server
 
 Eén site op één adres: nginx levert de schil en de openbare data uit, en bewaakt het
-partijdeel met een vraag aan de api.
+campagnedeel met een vraag aan de api.
+
+De regel: alles wat openbaar is mag iedereen zien; alleen campagneplanning staat achter een
+inlog. Alle uitslagen zijn dus openbaar, ook de voorkeurstemmen per kandidaat: dat zijn
+officiële cijfers van de Kiesraad en ze staan in `data/`. Het campagnedeel is wat een partij
+gebruikt om haar eigen campagne te plannen: de kansenkaart en de wijkduiding.
 
 ```
 browser ─▶ proxy (TLS) ─▶ nginx ─┬─ /              de schil                    open
                                  ├─ /data/         openbare data               open
-                                 ├─ /partij-data/  uitvoer per partij          alleen na de poort
+                                 ├─ /partij-data/  het campagnedeel per partij alleen na de poort
                                  └─ /api/          de api (Node) ─▶ MariaDB
 ```
 
@@ -16,14 +21,22 @@ browser ─▶ proxy (TLS) ─▶ nginx ─┬─ /              de schil       
 | `nginx/` | De configuratie van nginx: de poort, de rem op inloggen, de beveiligingskoppen |
 | `api/` | Inloggen, het eigen account, mensen toelaten, en de poort (`/api/partijcheck`) |
 | `frontend/`, `pijplijn/` | Dockerfiles |
-| `toets_keten.sh` | Bouwt de hele stack met verzonnen gemeenten en toetst van buitenaf dat het partijdeel dicht zit |
+| `toets_keten.sh` | Bouwt de hele stack met verzonnen gemeenten en toetst van buitenaf dat het campagnedeel dicht zit en de openbare data open is |
 
 ## Hoe de afscherming werkt
 
+- **Wat erachter zit, en wat niet.** Achter de poort staat per partij de kansenkaart
+  (`/partij-data/<gemeente>/<partij>/kansen.json`). De wijkduiding gebruikt datzelfde bestand
+  naast het openbare wijkprofiel. De voorkeurstemmen staan er niet achter: die staan per
+  raadsverkiezing in `/data/gemeenten/<gemeente>/kandidaten/<verkiezing>.json` en zijn zonder
+  inlog te lezen, voor alle lijsten.
 - **De poort.** Elk bestand onder `/partij-data/<gemeente>/<partij>/` gaat pas de deur uit
   nadat de api heeft gezegd dat deze sessie dat bestand mag hebben. Geen sessie: 401. Geen
-  toegang tot deze gemeente of partij: 403. Is de api onbereikbaar, dan is het partijdeel
+  toegang tot deze gemeente of partij: 403. Is de api onbereikbaar, dan is het campagnedeel
   dicht (503); het openbare deel werkt door.
+- **Eén schrijver, zonder netwerk.** Alleen de dienst `pijplijn` schrijft in het afgeschermde
+  volume; nginx leest het alleen. Die dienst leest de openbare data, haalt niets op en draait
+  zonder netwerk (`network_mode: "none"`): hij kan dus ook niets naar buiten sturen.
 - **Geen aanmeldformulier.** Een account ontstaat alleen door een uitnodiging. De
   platformbeheerder wijst per gemeente en partij een beheerder aan; die nodigt alleen leden
   van de eigen partij uit en ziet alleen die.
@@ -62,14 +75,24 @@ Nodig: Docker met compose, een proxy ervoor die TLS doet (Nginx Proxy Manager) e
    en "Force SSL". De proxy moet `X-Forwarded-For` meegeven (Nginx Proxy Manager doet dat
    vanzelf).
 
-5. **Het partijdeel vullen** (± 370 MB aan bronbestanden van de Kiesraad, de eerste keer
-   een paar minuten):
+5. **Het campagnedeel vullen**: de kansenkaart per partij, uitgerekend uit de openbare data
+   in `../data`. Er wordt niets opgehaald, dus het is seconden werk. Alleen de eerste keer
+   duurt het langer, omdat Docker dan het image bouwt.
 
    ```bash
    docker compose --profile pijplijn run --rm --build pijplijn
    ```
 
-   Herhaal dit na een nieuwe verkiezing of een wijziging in `pijplijn/`.
+   Herhaal dit na elke `git pull` die `data/` of `pijplijn/` wijzigt. De openbare data is na
+   de pull meteen bijgewerkt; de kansenkaart wordt eruit berekend en volgt pas na dit
+   commando.
+
+   De voorkeurstemmen horen hier niet meer bij: die staan als openbare data in git. Draaide de
+   pijplijn op deze server al met een eerdere versie, dan staan er nog twee resten die de
+   site niet meer gebruikt: het volume `verkiezingsdashboard_pijplijn-cache` met de
+   bronbestanden (± 370 MB, weg te halen met `docker volume rm verkiezingsdashboard_pijplijn-cache`)
+   en per partij een `kandidaten.json` in het afgeschermde volume. Dat laatste bestand blijft
+   achter de poort staan tot je het weghaalt.
 
 6. **De eerste beheerder**:
 
@@ -80,8 +103,10 @@ Nodig: Docker met compose, een proxy ervoor die TLS doet (Nginx Proxy Manager) e
    Het script toont een link die één keer werkt. Open hem, kies een wachtwoord en stel
    een tweede stap in. Daarna nodig je anderen uit op de pagina Account.
 
-7. **Controleren**: `https://<domein>/api/gezond` geeft `{"ok":true}`; zonder in te loggen
-   geeft `https://<domein>/partij-data/baarn/vvd/kansen.json` een 401.
+7. **Controleren**: `https://<domein>/api/gezond` geeft `{"ok":true}`. Zonder in te loggen
+   geeft `https://<domein>/data/gemeenten/baarn/kandidaten/GR2026.json` de voorkeurstemmen
+   (openbaar) en `https://<domein>/partij-data/baarn/vvd/kansen.json` een 401 (het
+   campagnedeel).
 
 ## Dagelijks beheer
 
@@ -93,7 +118,8 @@ docker compose exec api node scripts/gebruiker.mjs herstel <e-mailadres> # wacht
 
 **Bijwerken** na een `git pull`: `docker compose up -d --build --remove-orphans`. Veranderde
 er iets in `nginx/`, dan ook `docker compose restart web`: die map is een bind-mount en nginx
-leest hem alleen bij het starten.
+leest hem alleen bij het starten. Veranderde er iets in `data/` of `pijplijn/`, dan ook de
+pijplijn opnieuw (stap 5), anders loopt de kansenkaart achter op de uitslagen.
 
 **Back-up** van de accounts (het wachtwoord blijft in de container):
 
@@ -101,7 +127,7 @@ leest hem alleen bij het starten.
 docker compose exec db sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" "$MARIADB_DATABASE"' > verkiezingen-$(date +%F).sql
 ```
 
-De openbare data staat in git; het partijdeel is met de pijplijn opnieuw te maken. Wat je
+De openbare data staat in git; het campagnedeel is met de pijplijn opnieuw te maken. Wat je
 moet bewaren is deze dump en `.env`.
 
 **fail2ban.** Inlogpogingen staan in `logs/login.log`, één regel per poging, zonder
@@ -119,9 +145,12 @@ bash deploy/toets_keten.sh
 ```
 
 Bouwt dezelfde compose met verzonnen gemeenten (Voorbeeldstad, Proefdorp) op poort 8088
-en vraagt van buitenaf, door nginx heen: openbaar open, zonder sessie 401, andere partij of
-gemeente 403, eigen partij 200, omwegen in het pad dicht, api gestopt 503. Alles wordt na
-afloop opgeruimd. CI draait dit bij elke push.
+en vraagt van buitenaf, door nginx heen. Openbaar: de schil en de data zijn open, ook de
+voorkeurstemmen, zonder sessie en met de api gestopt. Het campagnedeel: zonder sessie 401,
+andere partij of gemeente 403, eigen partij 200, omwegen in het pad dicht, api gestopt 503.
+En de grens ertussen: een afgeschermd bestand is nooit via `/data/` te halen, ook niet door
+wie het via `/partij-data/` wel mag hebben. Alles wordt na afloop opgeruimd. CI draait dit
+bij elke push.
 
 De api-toetsen draaien zonder database voor de pure regels, en met een database de hele
 keten van uitnodiging tot poort:

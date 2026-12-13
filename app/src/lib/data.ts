@@ -3,7 +3,7 @@
 import type { Begrip, Bron, Gebieden, GemeenteIngang, Kandidaten, Kansen, Manifest, Uitslagen, Wijkprofiel } from './soorten.ts'
 
 const BASIS = '/data'
-// Afgeschermde bestanden: nginx vraagt de api per aanvraag of deze bezoeker ze mag zien.
+// Afgeschermde bestanden (campagneplanning): nginx vraagt de api per aanvraag of deze bezoeker ze mag zien.
 const AFGESCHERMD = '/partij-data'
 const geheugen = new Map<string, Promise<unknown>>()
 
@@ -38,6 +38,7 @@ export const laadManifest = (slug: string) => haal<Manifest>(`gemeenten/${slug}/
 export const laadUitslagen = (slug: string) => haal<Uitslagen>(`gemeenten/${slug}/uitslagen.json`)
 export const laadGebieden = (slug: string) => haal<Gebieden>(`gemeenten/${slug}/gebieden.geojson`)
 export const laadWijkprofiel = (slug: string) => haal<Wijkprofiel>(`gemeenten/${slug}/wijkprofiel.json`)
+/** Stemmen per kandidaat van één raadsverkiezing; bestaat alleen als het manifest bij die verkiezing `kandidaten` meldt. */
+export const laadKandidaten = (slug: string, verkiezing: string) => haal<Kandidaten>(`gemeenten/${slug}/kandidaten/${verkiezing}.json`)
 
 export const laadKansen = (slug: string, partij: string) => haal<Kansen>(`${slug}/${partij}/kansen.json`, AFGESCHERMD)
-export const laadKandidaten = (slug: string, partij: string) => haal<Kandidaten>(`${slug}/${partij}/kandidaten.json`, AFGESCHERMD)

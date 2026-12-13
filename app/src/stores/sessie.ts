@@ -2,9 +2,10 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { Manifest, Partij, Sessie } from '../lib/soorten.ts'
 
-// Wie er is ingelogd en wat die mag zien. Dit stuurt alleen wat de schil
-// toont (menu, kiezers): of je de afgeschermde bestanden krijgt, beslissen
-// nginx en de api bij elke aanvraag opnieuw.
+// Wie er is ingelogd en wat die mag zien. Inloggen is alleen nodig voor het
+// campagnedeel (kansenkaart, wijkduiding); uitslagen zijn openbaar. Dit stuurt
+// alleen wat de schil toont (menu, kiezers): of je de afgeschermde bestanden
+// krijgt, beslissen nginx en de api bij elke aanvraag opnieuw.
 export const useSessie = defineStore('sessie', () => {
   const sessie = ref<Sessie>({ ingelogd: false })
   /** De api heeft geantwoord; zonder api (alleen het openbare deel) tonen we ook geen inlogknop. */
@@ -25,14 +26,14 @@ export const useSessie = defineStore('sessie', () => {
 
   const ingelogd = computed(() => sessie.value.ingelogd)
 
-  /** Mag deze bezoeker het partijdeel van deze partij in deze gemeente zien? */
+  /** Mag deze bezoeker het campagnedeel van deze partij in deze gemeente zien? */
   function magPartij(slug: string, partij: string): boolean {
     if (!sessie.value.ingelogd) return false
     if (sessie.value.beheerder) return true
     return (sessie.value.toegang ?? []).some((t) => t.gemeente === slug && (!t.partij || t.partij === partij))
   }
 
-  /** De partijen met een partijdeel die deze bezoeker in deze gemeente mag zien. */
+  /** De partijen met een campagnedeel die deze bezoeker in deze gemeente mag zien. */
   function partijenIn(manifest: Manifest): Partij[] {
     return partijenMetDashboard(manifest).filter((p) => magPartij(manifest.slug, p.id))
   }
@@ -40,7 +41,7 @@ export const useSessie = defineStore('sessie', () => {
   return { sessie, bereikbaar, ingelogd, laad, magPartij, partijenIn }
 })
 
-/** Partijen met een eigen lijst bij de laatste raadsverkiezing: voor die maakt de pijplijn een partijdeel. */
+/** Partijen met een eigen lijst bij de laatste raadsverkiezing: voor die maakt de pijplijn een kansenkaart. */
 export function partijenMetDashboard(manifest: Manifest): Partij[] {
   const raad = manifest.verkiezingen.filter((v) => v.soort === 'GR')
   const laatste = raad[raad.length - 1]?.id

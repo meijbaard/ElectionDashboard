@@ -7,6 +7,9 @@ Per gemeente uit config/gemeenten.json:
     data/gemeenten/<slug>/uitslagen.json    per verkiezing: totalen, lijsten, stembureaus
     data/gemeenten/<slug>/gebieden.geojson  buurt- en wijkgrenzen (gebieden.py)
     data/gemeenten/<slug>/wijkprofiel.json  CBS-kerncijfers (wijkprofiel.py)
+    data/gemeenten/<slug>/kandidaten/<verkiezing>.json
+                                            per raadsverkiezing: stemmen per kandidaat
+                                            per stembureau (voorkeur.py)
 
 en voor het geheel data/index.json, verkiezingen.json, partijen.json,
 bronnen.json en begrippen.json.
@@ -32,6 +35,7 @@ import sys
 import bron
 import gebieden as gebiedenmodule
 import stembureaus as sb
+import voorkeur
 import wijkprofiel
 import zetels as zetelmodule
 from gemeen import CONFIG, DATA, gemeenten, lees_json, schrijf_json, verkiezingen
@@ -413,6 +417,10 @@ def bouw_gemeente(gemeente, register, postcodes, alle_verkiezingen, vers=False):
 
     verwante_lijsten(partijen, uitslagen)
     dekking = dekkingsrapport(gemeente, kaart, uitslagen, ontbreekt)
+    # Eerst samenstellen, dan pas schrijven: past een telling niet op de uitslag,
+    # dan stopt de bouw voordat manifest en uitslagen zijn bijgewerkt.
+    kandidaten = voorkeur.bestanden_van_gemeente(gemeente, tellingen, partijen, uitslagen)
+    voorkeur.markeer(overzicht, kandidaten)
 
     codes = [g["code"] for g in kaart["wijken"]] + [g["code"] for g in kaart["buurten"]]
     profiel = wijkprofiel.bouw(gemeente, codes, vers=vers)
@@ -433,6 +441,9 @@ def bouw_gemeente(gemeente, register, postcodes, alle_verkiezingen, vers=False):
     map_ = DATA / "gemeenten" / gemeente["slug"]
     schrijf_json(map_ / "manifest.json", manifest)
     schrijf_json(map_ / "uitslagen.json", {"gemeente": gemeente["code"], "verkiezingen": uitslagen}, compact=True)
+    # Ruimt ook op: een verkiezing zonder telling staat in het dekkingsrapport en
+    # mag geen kandidaatbestand van een eerdere bouw laten liggen.
+    voorkeur.schrijf(map_, kandidaten)
     return manifest
 
 
@@ -486,10 +497,13 @@ def bouw(online=True, vers=False):
             "verkiezingen": [v["id"] for v in manifest["verkiezingen"]],
         })
         dekking = manifest["dekking"]
+        zonder_kandidaten = [v["id"] for v in raadsverkiezingen if not v.get("kandidaten")]
         print(f"{manifest['naam']}: {len(manifest['verkiezingen'])} verkiezingen, {len(manifest['partijen'])} partijen, "
               f"{len(dekking['locaties'])} stembureaulocaties; zonder buurt: {len(dekking['stembureaus_zonder_buurt'])}, "
               f"postcode uit ander jaar: {len(dekking['postcode_uit_ander_jaar'])}, "
-              f"zonder telling: {dekking['verkiezingen_zonder_telling'] or 'geen'}")
+              f"zonder telling: {dekking['verkiezingen_zonder_telling'] or 'geen'}; "
+              f"kandidaten per stembureau: {len(raadsverkiezingen) - len(zonder_kandidaten)} raadsverkiezingen, "
+              f"zonder stemmen per kandidaat: {zonder_kandidaten or 'geen'}")
     schrijf_json(DATA / "index.json", {"gemeenten": sorted(overzicht, key=lambda g: g["naam"])})
     schrijf_json(DATA / "verkiezingen.json", {"verkiezingen": [
         {"id": v["id"], "soort": v["soort"], "datum": v["datum"], "naam": naam_verkiezing(v),

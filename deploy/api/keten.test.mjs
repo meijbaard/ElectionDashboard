@@ -352,7 +352,7 @@ describe('de keten tegen een echte database', { skip: heeftDb ? false : 'geen TO
     assert.equal(bereik.beheerder, true);
     assert.deepEqual(bereik.gemeenten.map((g) => g.slug), ['proefdorp', 'voorbeeldstad']);
     assert.deepEqual(bereik.gemeenten[1].partijen.map((p) => p.id), ['lokaal-belang', 'dorpspartij'],
-      'een partij die bij de laatste raadsverkiezing niet meedeed heeft geen partijdeel');
+      'een partij die bij de laatste raadsverkiezing niet meedeed heeft geen campagnedeel');
 
     const mensen = [
       ['voorbeeldstad', { email: 'anna@voorbeeld.nl', naam: 'Anna Lokaal', rol: 'partij_beheerder', partij: 'lokaal-belang' }],

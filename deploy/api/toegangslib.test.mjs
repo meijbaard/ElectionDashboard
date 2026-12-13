@@ -111,7 +111,7 @@ test('een partijbeheerder nodigt alleen leden van zijn eigen partij uit', () => 
   // De platformbeheerder mag alles wat bestaat.
   assert.equal(bezwaarTegenToekennen(admin, [], doel('dorpspartij', 'partij_beheerder'), PARTIJEN), null);
   assert.equal(bezwaarTegenToekennen(admin, [], doel(null, 'partij_beheerder', 'proefdorp'), PARTIJEN), null);
-  assert.match(bezwaarTegenToekennen(admin, [], doel('bestaat-niet', 'partij_lid'), PARTIJEN), /geen partijdeel/);
+  assert.match(bezwaarTegenToekennen(admin, [], doel('bestaat-niet', 'partij_lid'), PARTIJEN), /geen campagnedeel/);
   assert.match(bezwaarTegenToekennen(admin, [], doel('dorpspartij', 'admin'), PARTIJEN), /Onbekende rol/);
   assert.match(bezwaarTegenToekennen(admin, [], doel('dorpspartij', undefined), PARTIJEN), /Onbekende rol/);
 });
@@ -150,7 +150,7 @@ const MANIFEST = {
   ],
 };
 
-test('een partijdeel is er voor partijen met een eigen lijst bij de laatste raadsverkiezing', () => {
+test('een campagnedeel is er voor partijen met een eigen lijst bij de laatste raadsverkiezing', () => {
   assert.deepEqual(partijenMetPartijdeel(MANIFEST), [{ id: 'lokaal-belang', naam: 'Lokaal Belang' }, { id: 'samen', naam: 'Samen' }]);
   assert.deepEqual(partijenMetPartijdeel({ verkiezingen: [{ id: 'TK2025', soort: 'TK' }], partijen: [] }), []);
   assert.deepEqual(partijenMetPartijdeel(null), []);

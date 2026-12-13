@@ -5,12 +5,15 @@ Python 3, alleen de standaardbibliotheek: er valt niets te installeren.
 
 ```bash
 python3 pijplijn/ophalen.py        # EML-bestanden van data.overheid.nl naar pijplijn/.cache/ (± 370 MB, buiten git)
-python3 pijplijn/bouwen.py         # schrijft data/
-python3 pijplijn/controleren.py    # sommen, zetels, vergelijking met de bron
+python3 pijplijn/bouwen.py         # schrijft data/: alle openbare data, ook de voorkeurstemmen per kandidaat
+python3 pijplijn/controleren.py    # sommen, zetels, kandidaten, vergelijking met de bron
 python3 pijplijn/kansen.py         # schrijft afgeschermd/: de kansenkaart per partij (buiten git)
-python3 pijplijn/voorkeur.py       # schrijft afgeschermd/: voorkeurstemmen per kandidaat (buiten git)
 bash scripts/test.sh               # alle toetsen
 ```
+
+`bouwen.py` schrijft alle openbare data; `gebieden.py` en `wijkprofiel.py` kunnen hun eigen
+bestand ook los verversen. De stemmen per kandidaat komen alleen van `bouwen.py`.
+`kansen.py` leest `data/` en draait dus daarna.
 
 De Kiesraad heeft geen live-API. Na een verkiezing verschijnen de bestanden op
 data.overheid.nl; dan volstaat een regel in `config/verkiezingen.json` en opnieuw
@@ -47,20 +50,37 @@ draaien.
 | `stembureaus.py` | Naam, postcode en soort uit de stembureaunaam; postcode → punt (PDOK) |
 | `gebieden.py` | Buurt- en wijkgrenzen (CBS via PDOK), vereenvoudigd voor de kaart; punt-in-vlak |
 | `wijkprofiel.py` | CBS-kerncijfers per buurt, per indicator het nieuwste jaar dat gevuld is |
+| `voorkeur.py` | Stemmen per kandidaat per stembureau, per raadsverkiezing en voor alle lijsten. Module van `bouwen.py`; uitvoer in `data/` |
 | `bouwen.py` | Voegt alles samen en schrijft `data/` |
-| `controleren.py` | Bewaakt dat de cijfers kloppen |
+| `controleren.py` | Bewaakt dat de cijfers kloppen en dat er niets afgeschermds in `data/` staat |
 | `kansen.py` | Kansenkaart per partij en buurt, uit de openbare data. Uitvoer in `afgeschermd/` |
-| `voorkeur.py` | Stemmen per kandidaat per stembureau, uit de bronbestanden. Uitvoer in `afgeschermd/` |
 
 ## Openbaar en afgeschermd
 
-`data/` is openbaar en staat in git. `afgeschermd/gemeenten/<kenmerk>/<partij>/` is voor
-ingelogde partijen: `kansen.json` en `kandidaten.json`, voor elke partij met een eigen lijst
-bij de laatste raadsverkiezing. Die map staat in `.gitignore` en `scripts/test.sh` faalt
-als er toch iets van in git belandt. De cijfers erin zijn afgeleid van openbare bronnen
-met openbare code; afgeschermd is het kant-en-klare instrument, niet de data. Op de server
-schrijft de pijplijn de map in een volume dat alleen via de inlogpoort te lezen is
-(`PIJPLIJN_AFGESCHERMD` wijst de plek aan).
+De regel: alles wat openbaar is mag iedereen zien; alleen campagneplanning staat achter
+een inlog.
+
+`data/` is openbaar en staat in git. Daar horen ook de voorkeurstemmen: officiële cijfers
+van de Kiesraad. Per gemeente en per raadsverkiezing staat er een bestand
+`data/gemeenten/<kenmerk>/kandidaten/<verkiezing>.json` (bijvoorbeeld `GR2026.json`) met
+alle lijsten van die verkiezing en per kandidaat naam, woonplaats, stemmen, of hij of zij
+gekozen is en de stemmen per stembureau. De stembureaus staan in dezelfde volgorde als in
+`uitslagen.json`. In `manifest.json` heeft elke verkiezing met zo'n bestand het veld
+`"kandidaten": true`; andere verkiezingen hebben het veld niet. Een raadsverkiezing
+waarvan de telling geen stemmen per kandidaat bevat krijgt geen bestand; `bouwen.py` noemt
+haar in de uitvoer en `controleren.py` meldt het.
+
+`afgeschermd/gemeenten/<kenmerk>/<partij>/kansen.json` is voor ingelogde partijen: de
+kansenkaart, voor elke partij met een eigen lijst bij de laatste raadsverkiezing. De
+wijkduiding op de site gebruikt dat bestand samen met het openbare wijkprofiel. De map
+staat in `.gitignore` en `scripts/test.sh` faalt als er toch iets van in git belandt, of
+als er een `kansen.json` onder `data/` staat. De cijfers in de kansenkaart zijn afgeleid
+van openbare bronnen met openbare code; afgeschermd is het kant-en-klare instrument, niet
+de data. Op de server schrijft de pijplijn de map in een volume dat alleen via de
+inlogpoort te lezen is (`PIJPLIJN_AFGESCHERMD` wijst de plek aan).
+
+De voorkeurstemmen stonden eerder als `kandidaten.json` in de afgeschermde map. Dat
+bestand maakt de pijplijn niet meer; een exemplaar van een eerdere run mag weg.
 
 De kansenkaart drukt elk onderdeel uit in stemmen die een buurt achterloopt op het eigen
 gemiddelde van de partij in de gemeente; de opbouw staat bovenin `kansen.py` en op de
@@ -73,12 +93,30 @@ Daardoor geeft een herbouw byte voor byte dezelfde data en kan die zonder netwer
 ## Wat de controles bewaken
 
 - Stembureaus tellen op tot het gemeentetotaal, kandidaten tot hun lijst, lijsten tot de
-  geldige stemmen — in de bron en in de uitvoer.
+  geldige stemmen, in de bron en in de uitvoer.
 - De berekende zetelverdeling is de officiële uitslag. Met `--landelijk` voor alle
   gemeenten: 1.370 van de 1.373 raadsverkiezingen (2014–2026) komen exact uit; de drie
   andere zijn door loting beslist.
 - De cijfers van het oude, met de hand opgebouwde `totaal_stemuitslagen.csv` komen
   overeen met de nieuwe data.
+- De kandidaatbestanden passen op de uitslag: dezelfde lijsten als in `uitslagen.json`
+  (nummer, naam, stemmen, zetels) met de partij uit het manifest, kandidaten tellen op tot
+  hun lijst, elke kandidaat telt over de stembureaus op tot zijn totaal, en per stembureau
+  tellen de kandidaten van een lijst op tot de lijststemmen daar. Met de bronbestanden in
+  de cache gaat elke kandidaat ook per stembureau naast de telling van de Kiesraad.
+- Gekozenen: als het bestand zegt dat ze bekend zijn, heeft elke lijst er evenveel als
+  zetels; anders is er niemand als gekozen aangeduid.
+- Het manifest en de aanwezige bestanden spreken elkaar niet tegen: het veld `kandidaten`
+  staat precies bij de verkiezingen waarvoor een bestand bestaat.
+- Onder `data/` staat alleen wat de pijplijn daar hoort te schrijven. Een `kansen.json`,
+  een map `afgeschermd`, een bestand met de inhoud van een kansenkaart of een onbekend
+  bestand is een fout.
+
+Ontbreekt de telling van een verkiezing in de cache, dan staat die verkiezing in het
+dekkingsrapport (`verkiezingen_zonder_telling`) en ruimt `bouwen.py` een kandidaatbestand
+van een eerdere bouw op. Past een telling niet op de stembureaus van de uitslag, dan stopt
+de bouw met een fout voordat het manifest en de uitslagen van die gemeente zijn
+geschreven.
 
 ## Bekende eigenaardigheden van de bron
 
@@ -92,8 +130,9 @@ Daardoor geeft een herbouw byte voor byte dezelfde data en kan die zonder netwer
   daarom uit het aantal gekozenen.
 - **Het resultaatbestand nummert gekozenen op volgorde van verkiezing**, niet op hun
   plaats op de lijst. Wie met voorkeurstemmen een ander voorbijgaat krijgt er een lager
-  nummer. `voorkeur.py` zoekt gekozenen daarom op naam terug op de kandidatenlijst, en
-  toont niemand als gekozen wanneer dat niet sluitend lukt.
+  nummer. `voorkeur.py` zoekt gekozenen daarom op naam terug op de kandidatenlijst. Lukt
+  dat bij één lijst niet sluitend, dan is in die verkiezing bij geen enkele lijst iemand
+  als gekozen aangeduid (`heeft_gekozenen` is dan `false`).
 - **Geen postcode in de naam** vóór 2012/2014: de plek komt dan van het stembureau met
   dezelfde naam in het dichtstbijzijnde jaar.
 - **Een stembureau zegt waar gestemd is, niet waar de kiezer woont.** Stations,

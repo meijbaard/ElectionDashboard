@@ -2,7 +2,7 @@
 // migreren, de gemeenten uit de openbare data overnemen, en dan pas luisteren.
 //
 // Bij elke fout in die keten stopt het proces (exit 1). Compose herstart de
-// container dan in een zichtbare lus, en nginx houdt het partijdeel intussen
+// container dan in een zichtbare lus, en nginx houdt het campagnedeel intussen
 // dicht (503): liever even dicht dan halfopen.
 
 import { maakPool, ontbrekendeDbWaarden, dbMelding } from './lib.mjs';

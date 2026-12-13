@@ -3,8 +3,9 @@
 > **In opbouw (tak `claude/kind-sagan-20sksa`).** Het dashboard wordt opnieuw opgezet:
 > rechtstreeks op de officiële bestanden van de Kiesraad, voor elke gemeente dezelfde vorm,
 > eerst Baarn en Woudenberg. De pijplijn, de data, de nieuwe site en de server staan er
-> (`pijplijn/`, `data/`, `app/`, `deploy/`): een openbaar deel voor iedereen en een partijdeel
-> (kansenkaart, voorkeurstemmen, wijkduiding) achter een inlog met een verplichte tweede stap.
+> (`pijplijn/`, `data/`, `app/`, `deploy/`). Alles wat openbaar is mag iedereen zien: alle
+> uitslagen, ook de voorkeurstemmen per kandidaat. Alleen het campagnedeel (kansenkaart en
+> wijkduiding per partij) zit achter een inlog met een verplichte tweede stap.
 > Tot de nieuwe site is uitgerold draait de oude pagina hieronder ongewijzigd door.
 
 ## Nieuwe opzet
@@ -12,16 +13,17 @@
 | Map | Wat |
 |---|---|
 | `pijplijn/` | Haalt de Kiesraad-bestanden op, controleert ze en schrijft `data/`. Zie [pijplijn/README.md](pijplijn/README.md) |
-| `afgeschermd/` | Uitvoer voor ingelogde partijen. **Nooit in git**: deze repo is openbaar |
-| `data/` | De openbare data: per gemeente uitslagen per stembureau (2010–2026), partijen, buurtgrenzen en CBS-wijkprofiel |
+| `data/` | De openbare data: per gemeente uitslagen per stembureau (2010–2026), voorkeurstemmen per kandidaat bij de raadsverkiezingen, partijen, buurtgrenzen en CBS-wijkprofiel |
+| `afgeschermd/` | Het campagnedeel: de kansenkaart per partij, voor wie is ingelogd. **Nooit in git**: deze repo is openbaar |
 | `app/` | De site: Vue 3 + Vite + TypeScript. Zie [app/README.md](app/README.md) |
-| `deploy/` | De server: nginx, de api (inloggen, toegang per gemeente en partij), MariaDB, docker compose. Zie [deploy/README.md](deploy/README.md) |
+| `deploy/` | De server: nginx, de api (inloggen, toegang tot het campagnedeel per gemeente en partij), MariaDB, docker compose. Zie [deploy/README.md](deploy/README.md) |
 | `scripts/test.sh` | Alle toetsen; `deploy/toets_keten.sh` toetst de server als geheel |
 
 Bronnen: Kiesraad (verkiezingsuitslagen, CC0), CBS (wijk- en buurtkaart, kerncijfers), PDOK.
 
 ```bash
 python3 pijplijn/ophalen.py && python3 pijplijn/bouwen.py   # data opnieuw opbouwen
+python3 pijplijn/kansen.py                                   # het campagnedeel (afgeschermd/, buiten git)
 cd app && npm ci && npm run dev                              # de site lokaal bekijken
 bash scripts/test.sh                                         # alle toetsen
 bash deploy/toets_keten.sh                                   # de server als geheel (vraagt docker)
