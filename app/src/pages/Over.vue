@@ -62,6 +62,16 @@ onMounted(async () => {
           van 2014 tot en met 2026 in heel Nederland: 1.370 van de 1.373 uitslagen komen exact uit, de andere drie zijn door
           het lot beslist. Het onderdeel 'Wat als' is een rekenvoorbeeld, geen voorspelling.
         </dd>
+        <dt>Vooruitblik op een samenvoeging</dt>
+        <dd>
+          Partijen die hebben aangekondigd samen te gaan, zoals GroenLinks en PvdA als PRO, deden bij de laatste raadsverkiezing
+          soms nog apart mee. Op de pagina Zetels voeg je hun lijsten met één klik samen en zie je wat dezelfde stemmen als één
+          lijst hadden opgeleverd; in het campagnedeel heeft zo'n samenvoeging een eigen kansenkaart. Dat is rekenen met de
+          uitslag van toen, geen voorspelling. De optelsom is een bovengrens: een samenvoeging houdt zelden elke kiezer vast.
+          Daarom staat er in het campagnedeel ook wat er gebeurt bij 95, 90 en 85 procent behoud. Kiezers die afhaken gaan in
+          die som naar niemand en de andere lijsten houden hun stemmen; waar ze in het echt heen gaan, is niet uit een uitslag
+          af te leiden.
+        </dd>
         <dt>Voorkeurstemmen</dt>
         <dd>
           Je stemt altijd op een kandidaat; de stemmen op alle kandidaten samen zijn de stemmen van de lijst. Een stem op een

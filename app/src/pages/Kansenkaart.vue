@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import BronVermelding from '../components/BronVermelding.vue'
 import Kaart, { type Kaartpunt, type Vulling } from '../components/Kaart.vue'
 import Kerncijfer from '../components/Kerncijfer.vue'
@@ -9,12 +10,15 @@ import { grootteschaal } from '../lib/kleur.ts'
 import { getal, procent, verschil } from '../lib/opmaak.ts'
 import { usePartijdata } from '../lib/partijdata.ts'
 import type { GebiedFeature, Kansbuurt, Typering } from '../lib/soorten.ts'
+import { partijenMetDashboard } from '../lib/toegang.ts'
 import { useGemeente } from '../stores/gemeente.ts'
+import { useSessie } from '../stores/sessie.ts'
 import { token, useThema } from '../stores/thema.ts'
 
 const props = defineProps<{ gemeente: string; partij: string }>()
 const winkel = useGemeente()
 const thema = useThema()
+const sessie = useSessie()
 const { gegevens: kansen, fout, bezig } = usePartijdata(() => props.partij, laadKansen)
 
 const gebieden = shallowRef<GebiedFeature[]>([])
@@ -75,6 +79,53 @@ const detail = computed(() => (gekozen.value ? anker.value.get(gekozen.value) ??
 const bedientNamen = (b: Kansbuurt) => b.bedient.map((c) => winkel.buurtnaam.get(c) ?? c)
 const aantalPer = computed(() => VOLGORDE.map((t) => ({ typering: t, aantal: (kansen.value?.buurten ?? []).filter((b) => b.typering === t).length })).filter((r) => r.aantal))
 const zekerheidTekst = { redelijk: 'redelijk', beperkt: 'beperkt', laag: 'laag' } as const
+
+const lijstje = new Intl.ListFormat('nl', { type: 'conjunction' })
+const opsomming = (delen: string[]) => lijstje.format(delen)
+const metTeken = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0')
+const zetelTekst = (n: number) => (n === 1 ? '1 zetel' : `${n} zetels`)
+
+// --- Losse partij die landelijk op een gezamenlijke lijst stond ---
+// Stemmen op zo'n lijst zijn niet van één partij. De pijplijn laat die
+// verkiezingen daarom weg uit de vergelijking met landelijk en zegt hier welke
+// het waren. De gezamenlijke kaart, waar die vergelijking wel zuiver is, is een
+// link voor wie haar mag zien; de server beslist bij het openen alsnog.
+const gezamenlijk = computed(() => {
+  const g = kansen.value?.gezamenlijk_landelijk
+  if (!g || !winkel.manifest) return null
+  const kaart = partijenMetDashboard(winkel.manifest).some((p) => p.id === g.partij)
+  return { ...g, tekst: opsomming(g.verkiezingen.map(naam)), kaart, mag: kaart && sessie.magPartij(winkel.manifest, g.partij) }
+})
+const eigenLandelijk = computed(() => opsomming((kansen.value?.verkiezingen.landelijk ?? []).map(naam)))
+const ietsGeschat = computed(() => (kansen.value?.buurten ?? []).some((b) => b.onderdelen.mobilisatie?.aanhang_geschat))
+
+// --- Vooruitblik: de kaart van een aangekondigde samenvoeging ---
+const samenvoeging = computed(() => kansen.value?.samenvoeging ?? null)
+const delen = computed(() => {
+  const som = (samenvoeging.value?.onderdelen ?? []).reduce((a, o) => a + o.stemmen, 0)
+  return (samenvoeging.value?.onderdelen ?? []).map((o) => ({
+    ...o, kleur: winkel.partijen.get(o.id)?.kleur ?? '#888888', kort: winkel.partijen.get(o.id)?.kort ?? o.naam, deel: som ? o.stemmen / som : null,
+  }))
+})
+const delenSom = computed(() => delen.value.reduce((a, o) => a + o.stemmen, 0))
+const delenTekst = computed(() => opsomming(delen.value.map((o) => o.naam)))
+/** Elke kiezer van de onderdelen stemt op de gezamenlijke lijst: de bovengrens. */
+const volledig = computed(() => samenvoeging.value?.scenarios.find((s) => s.behoud === 1) ?? null)
+const scenarios = computed(() => (samenvoeging.value?.scenarios ?? []).map((s) => ({
+  ...s, procent: `${Math.round(s.behoud * 100)}%`,
+  verschil: samenvoeging.value!.zetels_apart === null ? null : s.zetels - samenvoeging.value!.zetels_apart,
+})))
+const simulator = computed(() => (kansen.value && delen.value.length >= 2
+  ? { name: 'zetels', params: { gemeente: props.gemeente }, query: { v: kansen.value.verkiezingen.nu, samen: delen.value.map((o) => o.id).join(',') } }
+  : null))
+/** Wat elk onderdeel in een buurt aan de optelsom bijdraagt, naast zijn deel in de hele gemeente. */
+const bijdragenVan = (b: Kansbuurt) => (b.bijdragen ?? []).map((bijdrage) => {
+  const onderdeel = delen.value.find((o) => o.id === bijdrage.id)
+  return {
+    id: bijdrage.id, stemmen: bijdrage.stemmen, naam: onderdeel?.naam ?? winkel.partijen.get(bijdrage.id)?.naam ?? bijdrage.id,
+    kleur: onderdeel?.kleur ?? '#888888', hier: b.stemmen ? bijdrage.stemmen / b.stemmen : null, gemeente: onderdeel?.deel ?? null,
+  }
+})
 </script>
 
 <template>
@@ -84,17 +135,96 @@ const zekerheidTekst = { redelijk: 'redelijk', beperkt: 'beperkt', laag: 'laag' 
 
   <template v-if="kansen && winkel.manifest">
     <div class="rooster kern">
-      <Kerncijfer :label="naam(kansen.verkiezingen.nu)" :waarde="getal(kansen.gemeentecijfers.stemmen)" :toelichting="`stemmen · ${procent(kansen.gemeentecijfers.aandeel)} van de geldige stemmen`" />
       <Kerncijfer
-        v-if="kansen.gemeentecijfers.zetels" label="Zetels" :waarde="`${kansen.gemeentecijfers.zetels.aantal ?? '–'} van ${kansen.gemeentecijfers.zetels.raad}`"
+        :label="naam(kansen.verkiezingen.nu)" :waarde="getal(kansen.gemeentecijfers.stemmen)"
+        :toelichting="`stemmen · ${procent(kansen.gemeentecijfers.aandeel)} van de geldige stemmen${samenvoeging ? ` · ${delenTekst} opgeteld` : ''}`"
+      />
+      <!-- Bij een vooruitblik horen de marges bij de zetels als één lijst, niet bij de zetels van nu: elk getal krijgt daarom zijn eigen tegel. -->
+      <template v-if="samenvoeging">
+        <Kerncijfer
+          v-if="kansen.gemeentecijfers.zetels" label="Zetels nu, apart" :waarde="`${samenvoeging.zetels_apart ?? '–'} van ${kansen.gemeentecijfers.zetels.raad}`"
+          :toelichting="delen.map((o) => `${o.naam} ${o.zetels ?? '–'}`).join(' + ')"
+        />
+        <Kerncijfer
+          v-if="volledig && kansen.gemeentecijfers.zetels" label="Als één lijst" :waarde="`${volledig.zetels} van ${kansen.gemeentecijfers.zetels.raad}`"
+          :toelichting="`als elke kiezer meegaat; de laatste zetel heeft dan ${getal(volledig.marge_laatste_zetel)} stemmen speling`"
+        />
+      </template>
+      <Kerncijfer
+        v-else-if="kansen.gemeentecijfers.zetels" label="Zetels" :waarde="`${kansen.gemeentecijfers.zetels.aantal ?? '–'} van ${kansen.gemeentecijfers.zetels.raad}`"
         :toelichting="`laatste zetel had ${getal(kansen.gemeentecijfers.zetels.marge_laatste_zetel)} stemmen speling`"
       />
       <Kerncijfer
-        v-if="kansen.gemeentecijfers.zetels" label="Tot een zetel erbij" :waarde="getal(kansen.gemeentecijfers.zetels.tot_volgende_zetel)"
+        v-if="kansen.gemeentecijfers.zetels && !samenvoeging" label="Tot een zetel erbij" :waarde="getal(kansen.gemeentecijfers.zetels.tot_volgende_zetel)"
         toelichting="extra stemmen, als de rest gelijk blijft"
       />
       <Kerncijfer label="In te halen" :waarde="getal(kansen.totaal.potentieel)" :toelichting="`stemmen: ${getal(kansen.totaal.winbaar)} winnen, ${getal(kansen.totaal.mobiliseerbaar)} mobiliseren`" />
     </div>
+
+    <section v-if="samenvoeging" class="card" style="margin-top: 16px" aria-labelledby="vooruitblik-kop">
+      <h2 id="vooruitblik-kop">Vooruitblik: samen op één lijst</h2>
+      <p class="toelichting">
+        {{ delenTekst }} deden bij {{ naam(kansen.verkiezingen.nu) }} nog apart mee. Deze kaart telt hun stemmen op, alsof ze toen al één lijst waren.
+        <template v-if="volledig && samenvoeging.zetels_apart !== null">
+          Apart haalden ze samen {{ zetelTekst(samenvoeging.zetels_apart) }}.
+          Met dezelfde stemmen op één lijst waren het er {{ volledig.zetels === samenvoeging.zetels_apart ? 'evenveel' : volledig.zetels }} geweest.
+        </template>
+      </p>
+      <div class="melding info" role="note">{{ samenvoeging.toelichting }}</div>
+
+      <div class="rooster vooruit">
+        <div>
+          <h3>Nu apart</h3>
+          <div class="tabel-wrap">
+            <table class="tabel">
+              <thead><tr><th>Partij</th><th class="getal">Stemmen</th><th class="getal">Deel van de optelsom</th><th class="getal">Zetels</th></tr></thead>
+              <tbody>
+                <tr v-for="o in delen" :key="o.id">
+                  <td><span class="naamcel"><span class="stip" :style="{ background: o.kleur }"></span>{{ o.naam }}</span></td>
+                  <td class="getal">{{ getal(o.stemmen) }}</td>
+                  <td class="getal">{{ procent(o.deel) }}</td>
+                  <td class="getal">{{ o.zetels ?? '–' }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr><td>Opgeteld</td><td class="getal">{{ getal(delenSom) }}</td><td class="getal">{{ procent(delenSom ? 1 : null) }}</td><td class="getal">{{ samenvoeging.zetels_apart ?? '–' }}</td></tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3>Als één lijst, bij meer of minder behoud</h3>
+          <div v-if="scenarios.length" class="tabel-wrap">
+            <table class="tabel smal">
+              <thead>
+                <tr>
+                  <th class="getal">Behoud</th><th class="getal">Stemmen</th><th class="getal">Zetels</th><th class="getal">T.o.v. apart</th>
+                  <th class="getal">Stemmen tot de volgende zetel</th><th class="getal">Marge op de laatste zetel</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="s in scenarios" :key="s.behoud">
+                  <td class="getal">{{ s.procent }}</td>
+                  <td class="getal">{{ getal(s.stemmen) }}</td>
+                  <td class="getal"><strong>{{ s.zetels }}</strong></td>
+                  <td class="getal" :class="s.verschil === null || s.verschil === 0 ? 'gedempt' : s.verschil > 0 ? 'plus' : 'min'">{{ s.verschil === null ? '–' : metTeken(s.verschil) }}</td>
+                  <td class="getal">{{ getal(s.tot_volgende_zetel) }}</td>
+                  <td class="getal">{{ getal(s.marge_laatste_zetel) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p v-else class="toelichting">Van deze raadsverkiezing is geen zetelverdeling bekend; daarom zijn er geen scenario's door te rekenen.</p>
+        </div>
+      </div>
+      <p class="toelichting" style="margin-top: 10px">
+        Behoud is het deel van de opgetelde stemmen dat de gezamenlijke lijst vasthoudt. 'Stemmen tot de volgende zetel' en 'Marge op de laatste zetel'
+        gelden voor de gezamenlijke lijst in dat scenario, als de andere lijsten gelijk blijven.
+        <template v-if="simulator">
+          Zelf verder rekenen kan in de openbare <RouterLink :to="simulator">zetelsimulator</RouterLink>.
+        </template>
+      </p>
+    </section>
 
     <div class="melding info" role="note">
       'In te halen' is wat de partij erbij had als elke achterblijvende buurt het zo goed deed als de partij gemiddeld in {{ winkel.manifest.naam }} doet.
@@ -137,6 +267,19 @@ const zekerheidTekst = { redelijk: 'redelijk', beperkt: 'beperkt', laag: 'laag' 
           {{ getal(detail.stemmen) }} van {{ getal(detail.geldig) }} geldige stemmen ({{ procent(detail.aandeel) }}) in {{ detail.stembureaus.join(', ') }}.
           <span v-if="detail.bedient.length">Hier stemmen vermoedelijk ook de bewoners van {{ bedientNamen(detail).join(', ') }}.</span>
         </p>
+        <div v-if="detail.bijdragen?.length" class="tabel-wrap">
+          <table class="tabel smal">
+            <thead><tr><th>Waar de stemmen vandaan komen</th><th class="getal">Stemmen hier</th><th class="getal">Deel hier</th><th class="getal">Deel in de gemeente</th></tr></thead>
+            <tbody>
+              <tr v-for="o in bijdragenVan(detail)" :key="o.id">
+                <td><span class="naamcel"><span class="stip" :style="{ background: o.kleur }"></span>{{ o.naam }}</span></td>
+                <td class="getal">{{ getal(o.stemmen) }}</td>
+                <td class="getal">{{ procent(o.hier) }}</td>
+                <td class="getal gedempt">{{ procent(o.gemeente) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <dl class="onderdelen">
           <dt>Achterstand <strong>{{ getal(detail.onderdelen.achterstand.stemmen) }}</strong></dt>
@@ -147,17 +290,38 @@ const zekerheidTekst = { redelijk: 'redelijk', beperkt: 'beperkt', laag: 'laag' 
           <template v-if="detail.onderdelen.gat">
             <dt>Landelijk wel, lokaal niet <strong>{{ getal(detail.onderdelen.gat.stemmen) }}</strong></dt>
             <dd>
-              Bij landelijke verkiezingen haalt de partij hier {{ procent(detail.onderdelen.gat.landelijk) }}. Zet ze dat om zoals elders in de gemeente,
+              {{ gezamenlijk ? `Bij ${eigenLandelijk}` : 'Bij landelijke verkiezingen' }} haalt de partij hier {{ procent(detail.onderdelen.gat.landelijk) }}. Zet ze dat om zoals elders in de gemeente,
               dan is dat {{ procent(detail.onderdelen.gat.verwacht) }} bij de raad; het is {{ procent(detail.aandeel) }}.
               <span v-if="detail.onderdelen.gat.pool">Ongeveer {{ getal(detail.onderdelen.gat.pool) }} kiezers stemmen hier landelijk wel en lokaal niet op de partij.</span>
             </dd>
           </template>
+          <template v-if="gezamenlijk">
+            <dt v-if="!detail.onderdelen.gat">Landelijk wel, lokaal niet <span class="badge">niet te vergelijken</span></dt>
+            <dd class="gezamenlijk">
+              Bij {{ gezamenlijk.tekst }} stond de partij op de gezamenlijke lijst {{ gezamenlijk.naam }}. Die stemmen zijn niet van één partij
+              en tellen hier daarom niet mee<template v-if="detail.onderdelen.gat">: de vergelijking rust alleen op {{ eigenLandelijk }}</template>.
+              <template v-if="gezamenlijk.kaart">
+                Op
+                <RouterLink v-if="gezamenlijk.mag" :to="{ name: 'kansen', params: { gemeente, partij: gezamenlijk.partij } }">de gezamenlijke kaart van {{ gezamenlijk.naam }}</RouterLink>
+                <template v-else>de gezamenlijke kaart van {{ gezamenlijk.naam }}</template>
+                klopt de vergelijking met landelijk wel.
+              </template>
+            </dd>
+          </template>
           <template v-if="detail.onderdelen.mobilisatie">
-            <dt>Thuisblijvers <strong>{{ getal(detail.onderdelen.mobilisatie.stemmen) }}</strong></dt>
+            <dt>
+              <span>Thuisblijvers <span v-if="detail.onderdelen.mobilisatie.aanhang_geschat" class="badge">aanhang geschat</span></span>
+              <strong>{{ getal(detail.onderdelen.mobilisatie.stemmen) }}</strong>
+            </dt>
             <dd>
               {{ getal(detail.onderdelen.mobilisatie.thuisblijvers) }} stemmen minder dan bij {{ naam(kansen.verkiezingen.kamer) }}
               ({{ procent(detail.onderdelen.mobilisatie.uitval) }}; in de gemeente {{ procent(kansen.gemeentecijfers.uitval) }}).
-              Stemmen zij zoals de buurt, dan zijn dat ongeveer {{ getal(detail.onderdelen.mobilisatie.pool) }} kiezers van de partij.
+              <template v-if="detail.onderdelen.mobilisatie.aanhang_geschat">
+                De aanhang van de partij onder hen ({{ procent(detail.onderdelen.mobilisatie.aanhang) }}) is geschat uit
+                {{ gezamenlijk ? `de gezamenlijke lijst ${gezamenlijk.naam}` : 'een gezamenlijke lijst' }}; hoe, staat bij de kanttekeningen hieronder.
+                Dat zijn ongeveer {{ getal(detail.onderdelen.mobilisatie.pool) }} kiezers van de partij.
+              </template>
+              <template v-else>Stemmen zij zoals de buurt, dan zijn dat ongeveer {{ getal(detail.onderdelen.mobilisatie.pool) }} kiezers van de partij.</template>
             </dd>
           </template>
           <template v-if="detail.onderdelen.trend">
@@ -203,7 +367,7 @@ const zekerheidTekst = { redelijk: 'redelijk', beperkt: 'beperkt', laag: 'laag' 
               <td class="getal">{{ procent(b.aandeel) }}</td>
               <td class="getal">{{ verschil(b.onderdelen.achterstand.punten) }}</td>
               <td class="getal">{{ getal(b.winbaar) }}</td>
-              <td class="getal">{{ getal(b.mobiliseerbaar) }}</td>
+              <td class="getal">{{ getal(b.mobiliseerbaar) }}<span v-if="b.onderdelen.mobilisatie?.aanhang_geschat" title="aanhang onder thuisblijvers geschat">*</span></td>
               <td class="getal"><strong>{{ getal(b.potentieel) }}</strong></td>
               <td class="getal">{{ b.onderdelen.trend ? verschil(b.onderdelen.trend.punten) : '–' }}</td>
               <td>{{ zekerheidTekst[b.zekerheid] }}</td>
@@ -211,6 +375,9 @@ const zekerheidTekst = { redelijk: 'redelijk', beperkt: 'beperkt', laag: 'laag' 
           </tbody>
         </table>
       </div>
+      <p v-if="ietsGeschat" class="toelichting">
+        * De aanhang onder thuisblijvers is hier geschat, omdat de partij bij {{ naam(kansen.verkiezingen.kamer) }} op een gezamenlijke lijst stond. De opbouw van de buurt zegt hoe.
+      </p>
 
       <details class="uitklap">
         <summary>Zo is dit berekend</summary>
@@ -222,8 +389,20 @@ const zekerheidTekst = { redelijk: 'redelijk', beperkt: 'beperkt', laag: 'laag' 
           <p><strong>Winnen</strong> is het grootste van twee getallen: de achterstand op die maatstaf<span v-if="kansen.verkiezingen.landelijk.length">, en wat de partij
             zou halen als ze haar landelijke aanhang in de buurt ({{ kansen.verkiezingen.landelijk.map(naam).join(', ') }}) net zo goed omzette in raadsstemmen als gemiddeld in de gemeente</span>.
             De twee overlappen en worden daarom niet opgeteld.</p>
+          <p v-if="gezamenlijk">
+            Bij {{ gezamenlijk.tekst }} stond de partij op de gezamenlijke lijst {{ gezamenlijk.naam }}. Die verkiezingen tellen niet mee als landelijke aanhang:
+            de stemmen op zo'n lijst zijn niet aan één partij toe te wijzen, en wie ze toch meetelt, telt dezelfde kiezers bij elke partij van de lijst opnieuw.
+          </p>
           <p v-if="kansen.verkiezingen.kamer"><strong>Mobiliseren</strong> telt de kiezers die bij {{ naam(kansen.verkiezingen.kamer) }} wel en bij de raad niet kwamen, voor zover de buurt
-            daarin slechter scoort dan de gemeente, maal de aanhang van de partij in die buurt. De aanname is dat thuisblijvers stemmen zoals hun buurt.</p>
+            daarin slechter scoort dan de gemeente, maal de aanhang van de partij in die buurt. De aanname is dat thuisblijvers stemmen zoals hun buurt.
+            <template v-if="ietsGeschat">Stond de partij bij die Kamerverkiezing op een gezamenlijke lijst, dan is haar aanhang het aandeel van die lijst in de buurt,
+              verdeeld naar de stemmen van de partijen bij de raadsverkiezing daar. Dat is een schatting; er staat 'aanhang geschat' bij.</template></p>
+          <p v-if="samenvoeging">
+            Dit is een <strong>vooruitblik</strong>: alle cijfers op deze kaart zijn de optelsom van {{ delenTekst }} bij {{ naam(kansen.verkiezingen.nu) }}.
+            In een behoudscenario vervangt één lijst de lijsten van de onderdelen, met dat deel van hun opgetelde stemmen. De andere lijsten houden hun stemmen,
+            en wat verloren gaat, gaat naar niemand. De zetels volgen uit de rekenregels van de Kieswet, zoals op de pagina Zetels; met het aantal kandidaten
+            op een lijst en met loting is niet gerekend.
+          </p>
           <p>
             Een buurt heet <strong>sterk</strong> vanaf {{ Math.round((kansen.regels.sterk_vanaf - 1) * 100) }}% boven de maatstaf. Er valt 'iets te halen' vanaf {{ kansen.regels.drempel_stemmen }} stemmen
             (één procent van de eigen stemmen); in een sterke buurt vanaf het dubbele. Onder {{ kansen.regels.weinig_stemmen }} geldige stemmen is de zekerheid laag.
@@ -247,6 +426,15 @@ const zekerheidTekst = { redelijk: 'redelijk', beperkt: 'beperkt', laag: 'laag' 
 .onderdelen { margin: 14px 0 0; display: grid; gap: 2px; }
 .onderdelen dt { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
 .onderdelen dd { margin: 0; color: var(--text-muted); font-size: 13px; }
+.onderdelen dt .badge { margin-left: 4px; font-weight: 600; }
+/* De verwijzing naar de gezamenlijke kaart hoort bij het onderdeel erboven, maar is geen cijfer van deze buurt. */
+.onderdelen dd.gezamenlijk { margin-top: 4px; padding-left: 10px; border-left: 2px solid var(--border-sterk); }
+h3 { font-size: 13px; font-weight: 650; }
+.vooruit { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); margin-top: 14px; }
+@media (max-width: 900px) { .vooruit { grid-template-columns: minmax(0, 1fr); } }
+tfoot td { border-top: 2px solid var(--border-sterk); font-weight: 600; }
+/* Lange kolomkoppen in een smalle kaart: liever twee regels dan een tabel die opzij schuift. */
+.tabel.smal th { white-space: normal; vertical-align: bottom; }
 .kanttekeningen { margin: 8px 0 0; padding-left: 18px; color: var(--text-muted); font-size: 13px; }
 .klikbaar { cursor: pointer; }
 .klikbaar.gekozen td { background: var(--surface2); }

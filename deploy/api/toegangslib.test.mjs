@@ -1,11 +1,12 @@
 // De toegangsregels per gemeente en partij, zonder database. Alle namen zijn verzonnen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
-  normaliseerPad, ontleedPartijPad, magPartij, beoordeelPartijPad, beheerBereik, beheertIn,
+  normaliseerPad, ontleedPartijPad, magPartij, meekomendeKaarten, beoordeelPartijPad, beheerBereik, beheertIn,
   bezwaarTegenToekennen, magIntrekken, zichtbaarVoorBeheerder, isDeel,
 } from './toegangslib.mjs';
-import { partijenMetCampagnedeel, maakRegister } from './registerlib.mjs';
+import { partijenMetCampagnedeel, heeftCampagnedeel, maakRegister } from './registerlib.mjs';
 
 const admin = { id: 1, platformrol: 'admin' };
 const gewoon = { id: 2, platformrol: null };
@@ -13,6 +14,17 @@ const lidA = [{ gemeente: 'voorbeeldstad', partij: 'lokaal-belang', rol: 'partij
 const beheerderA = [{ gemeente: 'voorbeeldstad', partij: 'lokaal-belang', rol: 'partij_beheerder' }];
 const beheerderAlles = [{ gemeente: 'voorbeeldstad', partij: null, rol: 'partij_beheerder' }];
 const PARTIJEN = ['lokaal-belang', 'dorpspartij'];
+
+// Een aangekondigde samenvoeging: Lokaal Belang en de Dorpspartij gaan samen
+// verder. Zo geeft het register de partijen van de gemeente door.
+const lidB = [{ gemeente: 'voorbeeldstad', partij: 'dorpspartij', rol: 'partij_lid' }];
+const lidSamen = [{ gemeente: 'voorbeeldstad', partij: 'samen-verder', rol: 'partij_lid' }];
+const beheerderSamen = [{ gemeente: 'voorbeeldstad', partij: 'samen-verder', rol: 'partij_beheerder' }];
+const REGISTER = [
+  { id: 'lokaal-belang', naam: 'Lokaal Belang' },
+  { id: 'dorpspartij', naam: 'Dorpspartij' },
+  { id: 'samen-verder', naam: 'Samen Verder', onderdelen: ['lokaal-belang', 'dorpspartij'], vooruitblik: true },
+];
 
 test('een pad wordt genormaliseerd zoals de webserver het uitlevert', () => {
   assert.equal(normaliseerPad('/partij-data/a/b/kansen.json'), '/partij-data/a/b/kansen.json');
@@ -80,6 +92,101 @@ test('magPartij is dezelfde regel als in de schil', () => {
   assert.equal(magPartij({ id: 3, platformrol: 'iets-anders' }, [], 'voorbeeldstad', 'lokaal-belang'), false);
 });
 
+test('een onderdeel ziet de gezamenlijke kaart, en verder niets', () => {
+  const mag = (koppelingen, partij, partijen = REGISTER, slug = 'voorbeeldstad') => magPartij(gewoon, koppelingen, slug, partij, partijen);
+  // Lid van onderdeel A: de eigen kaart en de gezamenlijke, niet die van B.
+  assert.equal(mag(lidA, 'lokaal-belang'), true);
+  assert.equal(mag(lidA, 'samen-verder'), true);
+  assert.equal(mag(lidA, 'dorpspartij'), false);
+  assert.equal(mag(lidB, 'samen-verder'), true);
+  assert.equal(mag(lidB, 'lokaal-belang'), false);
+  // Lid van alleen de combinatie: de gezamenlijke kaart, niet die van de onderdelen.
+  assert.equal(mag(lidSamen, 'samen-verder'), true);
+  assert.equal(mag(lidSamen, 'lokaal-belang'), false);
+  assert.equal(mag(lidSamen, 'dorpspartij'), false);
+  // Alle partijen en de platformbeheerder zagen alles al.
+  assert.equal(mag(beheerderAlles, 'samen-verder'), true);
+  assert.equal(magPartij(admin, [], 'voorbeeldstad', 'samen-verder', REGISTER), true);
+  assert.equal(magPartij(null, lidA, 'voorbeeldstad', 'samen-verder', REGISTER), false, 'geen account');
+
+  // De gemeente van de koppeling telt: dezelfde partij elders geeft hier niets.
+  const elders = [{ gemeente: 'proefdorp', partij: 'lokaal-belang', rol: 'partij_lid' }];
+  assert.equal(mag(elders, 'samen-verder'), false);
+  assert.equal(mag(lidA, 'samen-verder', REGISTER, 'proefdorp'), false);
+
+  // Dicht tenzij: zonder de partijen van de gemeente (het register kon ze
+  // niet lezen) volgt er niets uit een koppeling aan een onderdeel.
+  for (const leeg of [undefined, null, []]) {
+    assert.equal(magPartij(gewoon, lidA, 'voorbeeldstad', 'samen-verder', leeg), false, String(leeg));
+    assert.equal(magPartij(gewoon, lidA, 'voorbeeldstad', 'lokaal-belang', leeg), true, 'de eigen kaart hangt niet van het register af');
+    assert.equal(magPartij(gewoon, lidSamen, 'voorbeeldstad', 'samen-verder', leeg), true);
+  }
+  assert.equal(magPartij(gewoon, lidA, 'voorbeeldstad', 'samen-verder'), false, 'een aanroep zonder register');
+  // Een kaart die niet in het register staat, heeft geen campagnedeel: dicht.
+  assert.equal(mag(lidA, 'bestaat-niet'), false);
+
+  // Alleen een aangekondigde samenvoeging: een combinatie zonder vooruitblik,
+  // of met iets wat er alleen op lijkt, geeft de onderdelen niets.
+  for (const [wat, vooruitblik] of [['ontbreekt', undefined], ['false', false], ['tekst', 'true'], ['getal', 1], ['lijst', [true]]]) {
+    const register = [...REGISTER.slice(0, 2), { id: 'samen-verder', naam: 'Samen Verder', onderdelen: ['lokaal-belang', 'dorpspartij'], vooruitblik }];
+    assert.equal(mag(lidA, 'samen-verder', register), false, wat);
+    assert.equal(mag(lidSamen, 'samen-verder', register), true, 'een eigen koppeling blijft gelden');
+  }
+  for (const onderdelen of [undefined, null, 'lokaal-belang', [], ['dorpspartij'], [['lokaal-belang']]]) {
+    const register = [{ id: 'samen-verder', naam: 'Samen Verder', onderdelen, vooruitblik: true }];
+    assert.equal(mag(lidA, 'samen-verder', register), false, JSON.stringify(onderdelen));
+  }
+  // Eén stap, niet verder: wie een onderdeel van een onderdeel is, ziet de
+  // buitenste combinatie niet.
+  const gestapeld = [...REGISTER, { id: 'groot-verbond', naam: 'Groot Verbond', onderdelen: ['samen-verder', 'oude-partij'], vooruitblik: true }];
+  assert.equal(mag(lidA, 'groot-verbond', gestapeld), false);
+  assert.equal(mag(lidSamen, 'groot-verbond', gestapeld), true);
+  assert.equal(mag(lidSamen, 'lokaal-belang', gestapeld), false);
+
+  // De poort komt op hetzelfde uit, ook langs een omweg in het pad.
+  const pad = (partij) => `/partij-data/voorbeeldstad/${partij}/kansen.json`;
+  assert.equal(beoordeelPartijPad(pad('samen-verder'), gewoon, lidA, REGISTER), 'open');
+  assert.equal(beoordeelPartijPad(pad('dorpspartij'), gewoon, lidA, REGISTER), 'verboden');
+  assert.equal(beoordeelPartijPad(pad('samen-verder'), gewoon, lidA), 'verboden', 'zonder register');
+  assert.equal(beoordeelPartijPad(pad('lokaal-belang'), gewoon, lidSamen, REGISTER), 'verboden');
+  assert.equal(beoordeelPartijPad('/partij-data/voorbeeldstad/samen-verder/../dorpspartij/kansen.json', gewoon, lidA, REGISTER), 'verboden');
+  assert.equal(beoordeelPartijPad('/partij-data/voorbeeldstad/dorpspartij/../samen-verder/kansen.json', gewoon, lidA, REGISTER), 'open',
+    'het oordeel gaat over het pad dat de webserver uitlevert');
+  assert.equal(beoordeelPartijPad('/partij-data/proefdorp/samen-verder/kansen.json', gewoon, lidA, REGISTER), 'verboden');
+});
+
+test('wat /api/ik als gezamenlijke kaart meldt, is precies wat de poort opent', () => {
+  assert.deepEqual(meekomendeKaarten(lidA, 'voorbeeldstad', REGISTER), [{ partij: 'samen-verder', naam: 'Samen Verder', via: ['lokaal-belang'] }]);
+  assert.deepEqual(meekomendeKaarten([...lidA, ...lidB], 'voorbeeldstad', REGISTER),
+    [{ partij: 'samen-verder', naam: 'Samen Verder', via: ['lokaal-belang', 'dorpspartij'] }], 'één regel, ook via twee onderdelen');
+  assert.deepEqual(meekomendeKaarten([...lidB, ...lidA, ...lidB], 'voorbeeldstad', REGISTER)[0].via, ['lokaal-belang', 'dorpspartij'],
+    'in de volgorde van de combinatie, elk onderdeel één keer');
+  assert.deepEqual(meekomendeKaarten(lidSamen, 'voorbeeldstad', REGISTER), []);
+  assert.deepEqual(meekomendeKaarten([...lidA, ...lidSamen], 'voorbeeldstad', REGISTER), [], 'wie er zelf aan gekoppeld is, krijgt hem niet dubbel');
+  assert.deepEqual(meekomendeKaarten(beheerderAlles, 'voorbeeldstad', REGISTER), [], 'alle partijen: er komt niets bij');
+  assert.deepEqual(meekomendeKaarten(lidA, 'proefdorp', REGISTER), []);
+  assert.deepEqual(meekomendeKaarten(lidA, 'voorbeeldstad', undefined), []);
+  assert.deepEqual(meekomendeKaarten(undefined, 'voorbeeldstad', REGISTER), []);
+
+  // Voor elke koppeling en elke partij: open bij de poort ⇔ een eigen
+  // koppeling of een gemelde gezamenlijke kaart. Zo kan het menu van de schil
+  // niet iets tonen wat de poort weigert, of iets weglaten wat hij opent.
+  const registers = [REGISTER, [], [...REGISTER, { id: 'oud-verbond', naam: 'Oud Verbond', onderdelen: ['lokaal-belang', 'oude-partij'] }],
+    [...REGISTER, { id: 'groot-verbond', naam: 'Groot Verbond', onderdelen: ['samen-verder', 'lokaal-belang'], vooruitblik: true }]];
+  const stellen = [[], lidA, lidB, lidSamen, beheerderA, beheerderAlles, [...lidA, ...lidB], [...lidA, ...lidSamen],
+    [{ gemeente: 'proefdorp', partij: 'lokaal-belang', rol: 'partij_lid' }], [...lidA, ...beheerderAlles]];
+  for (const register of registers) {
+    for (const koppelingen of stellen) {
+      const gemeld = meekomendeKaarten(koppelingen, 'voorbeeldstad', register).map((k) => k.partij);
+      for (const partij of ['lokaal-belang', 'dorpspartij', 'samen-verder', 'oud-verbond', 'groot-verbond', 'oude-partij']) {
+        const eigen = koppelingen.some((k) => k.gemeente === 'voorbeeldstad' && (k.partij == null || k.partij === partij));
+        assert.equal(magPartij(gewoon, koppelingen, 'voorbeeldstad', partij, register), eigen || gemeld.includes(partij),
+          `${JSON.stringify(koppelingen)} → ${partij}`);
+      }
+    }
+  }
+});
+
 test('het beheerbereik: alleen koppelingen als beheerder tellen', () => {
   assert.equal(beheerBereik(lidA).size, 0);
   assert.deepEqual([...beheerBereik(beheerderA)], [['voorbeeldstad', ['lokaal-belang']]]);
@@ -116,6 +223,44 @@ test('een partijbeheerder nodigt alleen leden van zijn eigen partij uit', () => 
   assert.match(bezwaarTegenToekennen(admin, [], doel('dorpspartij', undefined), PARTIJEN), /Onbekende rol/);
 });
 
+test('wie een onderdeel beheert, beheert de combinatie en het andere onderdeel niet', () => {
+  const doel = (partij, rol = 'partij_lid', slug = 'voorbeeldstad') => ({ slug, partij, rol });
+  const bekend = REGISTER.map((p) => p.id);
+  // De beheerder van onderdeel A ziet de gezamenlijke kaart …
+  assert.equal(magPartij(gewoon, beheerderA, 'voorbeeldstad', 'samen-verder', REGISTER), true);
+  // … maar zijn bereik is zijn eigen partij gebleven.
+  assert.deepEqual([...beheerBereik(beheerderA)], [['voorbeeldstad', ['lokaal-belang']]]);
+  assert.equal(bezwaarTegenToekennen(gewoon, beheerderA, doel('lokaal-belang'), bekend), null);
+  assert.match(bezwaarTegenToekennen(gewoon, beheerderA, doel('samen-verder'), bekend), /buiten/, 'geen leden bij de combinatie');
+  assert.match(bezwaarTegenToekennen(gewoon, beheerderA, doel('dorpspartij'), bekend), /buiten/, 'geen leden bij het andere onderdeel');
+  assert.match(bezwaarTegenToekennen(gewoon, beheerderA, doel('samen-verder', 'partij_beheerder'), bekend), /buiten/);
+  assert.equal(magIntrekken(gewoon, beheerderA, doel('samen-verder')), false);
+  assert.equal(magIntrekken(gewoon, beheerderA, doel('dorpspartij')), false);
+  assert.equal(zichtbaarVoorBeheerder(gewoon, beheerderA, 'voorbeeldstad', { partij: 'samen-verder' }), false,
+    'wie er aan de combinatie is gekoppeld, gaat hem niet aan');
+  assert.equal(zichtbaarVoorBeheerder(gewoon, beheerderA, 'voorbeeldstad', { partij: 'dorpspartij' }), false);
+
+  // Rechtstreeks aan de combinatie koppelen doet wie dat altijd al mocht.
+  assert.equal(bezwaarTegenToekennen(admin, [], doel('samen-verder'), bekend), null);
+  assert.equal(bezwaarTegenToekennen(admin, [], doel('samen-verder', 'partij_beheerder'), bekend), null);
+  assert.equal(bezwaarTegenToekennen(gewoon, beheerderAlles, doel('samen-verder'), bekend), null);
+  assert.match(bezwaarTegenToekennen(gewoon, beheerderAlles, doel('samen-verder', 'partij_beheerder'), bekend), /buiten/);
+  // En wie de platformbeheerder als beheerder van de combinatie heeft
+  // aangewezen, beheert haar leden en niet die van de onderdelen.
+  assert.equal(bezwaarTegenToekennen(gewoon, beheerderSamen, doel('samen-verder'), bekend), null);
+  assert.match(bezwaarTegenToekennen(gewoon, beheerderSamen, doel('lokaal-belang'), bekend), /buiten/);
+  assert.match(bezwaarTegenToekennen(gewoon, beheerderSamen, doel('dorpspartij'), bekend), /buiten/);
+  assert.equal(magIntrekken(gewoon, beheerderSamen, doel('lokaal-belang')), false);
+  assert.equal(zichtbaarVoorBeheerder(gewoon, beheerderSamen, 'voorbeeldstad', { partij: 'lokaal-belang' }), false);
+  // Een lid, van een onderdeel of van de combinatie, nodigt niemand uit.
+  assert.match(bezwaarTegenToekennen(gewoon, lidA, doel('samen-verder'), bekend), /buiten/);
+  assert.match(bezwaarTegenToekennen(gewoon, lidSamen, doel('samen-verder'), bekend), /buiten/);
+  assert.equal(beheertIn(gewoon, lidSamen, 'voorbeeldstad'), false);
+  // Een combinatie zonder vooruitblik heeft geen campagnedeel: ook de
+  // platformbeheerder koppelt er niemand aan.
+  assert.match(bezwaarTegenToekennen(admin, [], doel('oud-verbond'), bekend), /geen campagnedeel/);
+});
+
 test('intrekken en inzien volgen hetzelfde bereik', () => {
   const k = (partij, rol) => ({ slug: 'voorbeeldstad', partij, rol });
   assert.equal(magIntrekken(gewoon, beheerderA, k('lokaal-belang', 'partij_lid')), true);
@@ -147,13 +292,84 @@ const MANIFEST = {
     { id: 'samen', naam: 'Samen', lijsten: { GR2026: { nrs: [3] } } },
     { id: 'onderdeel', naam: 'Onderdeel', lijsten: { GR2026: { nrs: [3], via: 'gezamenlijk' } } },     // geen eigen lijst
     { id: 'Fout Id', naam: 'Fout', lijsten: { GR2026: { nrs: [4] } } },
+    // Een aangekondigde samenvoeging: de onderdelen deden in 2026 nog apart mee.
+    { id: 'samen-verder', naam: 'Samen Verder', onderdelen: ['lokaal-belang', 'samen'], vooruitblik: true,
+      lijsten: { GR2026: { nrs: [1, 3], via: 'onderdelen' } } },
+    // Dezelfde vorm zonder vooruitblik: een optelsom die niet samengaat.
+    { id: 'oud-verbond', naam: 'Oud Verbond', onderdelen: ['lokaal-belang', 'samen'], lijsten: { GR2026: { nrs: [1, 3], via: 'onderdelen' } } },
   ],
 };
 
-test('een campagnedeel is er voor partijen met een eigen lijst bij de laatste raadsverkiezing', () => {
-  assert.deepEqual(partijenMetCampagnedeel(MANIFEST), [{ id: 'lokaal-belang', naam: 'Lokaal Belang' }, { id: 'samen', naam: 'Samen' }]);
+test('een campagnedeel is er voor een eigen lijst bij de laatste raadsverkiezing, of voor een aangekondigde samenvoeging', () => {
+  assert.deepEqual(partijenMetCampagnedeel(MANIFEST), [
+    { id: 'lokaal-belang', naam: 'Lokaal Belang' },
+    { id: 'samen', naam: 'Samen' },
+    { id: 'samen-verder', naam: 'Samen Verder', onderdelen: ['lokaal-belang', 'samen'], vooruitblik: true },
+  ]);
   assert.deepEqual(partijenMetCampagnedeel({ verkiezingen: [{ id: 'TK2025', soort: 'TK' }], partijen: [] }), []);
   assert.deepEqual(partijenMetCampagnedeel(null), []);
+});
+
+test('de regel voor het campagnedeel, geval voor geval (dezelfde als in de pijplijn en de schil)', () => {
+  const partij = (lijst, rest = {}) => ({ id: 'proef', lijsten: lijst === undefined ? {} : { GR2026: lijst }, ...rest });
+  const gevallen = [
+    ['eigen lijst', partij({ nrs: [1] }), true],
+    ['eigen lijst, ook als de partij onderdelen heeft', partij({ nrs: [1] }, { onderdelen: ['a', 'b'] }), true],
+    ['eigen lijst van een aangekondigde samenvoeging', partij({ nrs: [1] }, { onderdelen: ['a', 'b'], vooruitblik: true }), true],
+    ['deed niet mee', partij(undefined), false],
+    ['deed niet mee, wel vooruitblik', partij(undefined, { vooruitblik: true }), false],
+    ['op een gezamenlijke lijst', partij({ nrs: [1], via: 'gezamenlijk' }), false],
+    ['op een gezamenlijke lijst, met vooruitblik', partij({ nrs: [1], via: 'gezamenlijk' }, { vooruitblik: true }), false],
+    ['optelsom zonder vooruitblik', partij({ nrs: [1, 2], via: 'onderdelen' }, { onderdelen: ['a', 'b'] }), false],
+    ['optelsom met vooruitblik', partij({ nrs: [1, 2], via: 'onderdelen' }, { onderdelen: ['a', 'b'], vooruitblik: true }), true],
+    ['optelsom met vooruitblik, één onderdeel deed mee', partij({ nrs: [1], via: 'onderdelen', ontbreekt: ['b'] }, { onderdelen: ['a', 'b'], vooruitblik: true }), true],
+    ['vooruitblik moet letterlijk true zijn', partij({ nrs: [1, 2], via: 'onderdelen' }, { onderdelen: ['a', 'b'], vooruitblik: 'true' }), false],
+    ['vooruitblik: false', partij({ nrs: [1, 2], via: 'onderdelen' }, { onderdelen: ['a', 'b'], vooruitblik: false }), false],
+    ['een onbekende soort lijst', partij({ nrs: [1], via: 'iets-anders' }, { vooruitblik: true }), false],
+  ];
+  for (const [wat, p, verwacht] of gevallen) assert.equal(heeftCampagnedeel(p, 'GR2026'), verwacht, wat);
+  assert.equal(heeftCampagnedeel(null, 'GR2026'), false);
+  assert.equal(heeftCampagnedeel({ id: 'proef' }, 'GR2026'), false);
+});
+
+test('het register geeft onderdelen en vooruitblik alleen door waar ze kloppen', () => {
+  const manifest = (partij) => ({ verkiezingen: [{ id: 'GR2026', soort: 'GR' }], partijen: [partij] });
+  const eigen = { id: 'samen', naam: 'Samen', lijsten: { GR2026: { nrs: [1] } } };
+  // Een gezamenlijke partij met een eigen lijst: de onderdelen erbij, en vooruitblik als dat er staat.
+  assert.deepEqual(partijenMetCampagnedeel(manifest({ ...eigen, onderdelen: ['a', 'b'] })), [{ id: 'samen', naam: 'Samen', onderdelen: ['a', 'b'] }]);
+  assert.deepEqual(partijenMetCampagnedeel(manifest({ ...eigen, onderdelen: ['a', 'b'], vooruitblik: true })),
+    [{ id: 'samen', naam: 'Samen', onderdelen: ['a', 'b'], vooruitblik: true }]);
+  // Wat geen partij-id is, komt er niet door; zonder onderdelen is er ook geen vooruitblik om door te geven.
+  assert.deepEqual(partijenMetCampagnedeel(manifest({ ...eigen, onderdelen: ['a', '../b', 7, null, 'Hoofdletter'], vooruitblik: true })),
+    [{ id: 'samen', naam: 'Samen', onderdelen: ['a'], vooruitblik: true }]);
+  for (const onderdelen of [undefined, null, 'a', [], { 0: 'a' }, [7]]) {
+    assert.deepEqual(partijenMetCampagnedeel(manifest({ ...eigen, onderdelen, vooruitblik: true })), [{ id: 'samen', naam: 'Samen' }], JSON.stringify(onderdelen));
+  }
+  for (const vooruitblik of [false, 'true', 1, null]) {
+    assert.deepEqual(partijenMetCampagnedeel(manifest({ ...eigen, onderdelen: ['a', 'b'], vooruitblik })), [{ id: 'samen', naam: 'Samen', onderdelen: ['a', 'b'] }], String(vooruitblik));
+  }
+});
+
+test('de toetsgegevens: één aangekondigde samenvoeging, en twee combinaties zonder campagnedeel', async () => {
+  // Dezelfde map gebruiken keten.test.mjs en deploy/toets_keten.sh; hier
+  // staat vast wat ze ervan mogen verwachten, ook zonder database of docker.
+  const lees = async (slug) => JSON.parse(await readFile(new URL(`./testdata/data/gemeenten/${slug}/manifest.json`, import.meta.url), 'utf8'));
+  const stad = partijenMetCampagnedeel(await lees('voorbeeldstad'));
+  assert.deepEqual(stad, [
+    { id: 'lokaal-belang', naam: 'Lokaal Belang' },
+    { id: 'dorpspartij', naam: 'Dorpspartij' },
+    { id: 'samen-verder', naam: 'Samen Verder', onderdelen: ['lokaal-belang', 'dorpspartij'], vooruitblik: true },
+  ], 'oud-verbond (geen vooruitblik) en oude-partij (deed niet mee) hebben geen campagnedeel');
+  const dorp = partijenMetCampagnedeel(await lees('proefdorp'));
+  assert.deepEqual(dorp, [{ id: 'lokaal-belang', naam: 'Lokaal Belang' }, { id: 'dorpspartij', naam: 'Dorpspartij' }],
+    'dorp-en-belang heeft dezelfde vorm als samen-verder, maar is niet aangekondigd');
+
+  const lid = (gemeente, partij) => [{ gemeente, partij, rol: 'partij_lid' }];
+  assert.equal(magPartij(gewoon, lid('voorbeeldstad', 'lokaal-belang'), 'voorbeeldstad', 'samen-verder', stad), true);
+  assert.equal(magPartij(gewoon, lid('voorbeeldstad', 'lokaal-belang'), 'voorbeeldstad', 'oud-verbond', stad), false);
+  assert.equal(magPartij(gewoon, lid('voorbeeldstad', 'lokaal-belang'), 'voorbeeldstad', 'dorpspartij', stad), false);
+  assert.equal(magPartij(gewoon, lid('proefdorp', 'lokaal-belang'), 'proefdorp', 'dorp-en-belang', dorp), false);
+  assert.equal(magPartij(gewoon, lid('proefdorp', 'dorpspartij'), 'proefdorp', 'dorp-en-belang', dorp), false);
 });
 
 test('het register leest de openbare data en houdt bij een leesfout de vorige stand', async () => {
@@ -172,13 +388,13 @@ test('het register leest de openbare data en houdt bij een leesfout de vorige st
   };
   const register = maakRegister('/data', { nu: () => tijd, lees });
   assert.deepEqual(await register.gemeenten(), [{ code: 'GM9001', slug: 'voorbeeldstad', naam: 'Voorbeeldstad' }]);
-  assert.equal((await register.partijenVan('voorbeeldstad')).length, 2);
+  assert.deepEqual((await register.partijenVan('voorbeeldstad')).map((p) => p.id), ['lokaal-belang', 'samen', 'samen-verder']);
   assert.deepEqual(await register.partijenVan('../weg'), [], 'geen pad buiten de datamap');
   assert.deepEqual(await register.partijenVan('bestaat-niet'), []);
   kapot = true;
   tijd += 120_000;
   assert.equal((await register.gemeenten()).length, 1, 'de vorige stand blijft gelden');
-  assert.equal((await register.partijenVan('voorbeeldstad')).length, 2);
+  assert.equal((await register.partijenVan('voorbeeldstad')).length, 3);
 
   const opdrachten = [];
   kapot = false;
@@ -187,4 +403,36 @@ test('het register leest de openbare data en houdt bij een leesfout de vorige st
   assert.equal(await register.synchroniseer({ query: async (sql, waarden) => { opdrachten.push(waarden); } }), 2);
   assert.deepEqual(opdrachten, [['GM9001', 'voorbeeldstad', 'Voorbeeldstad'], ['GM9002', 'proefdorp', 'Proefdorp']]);
   await assert.rejects(() => maakRegister('/leeg', { lees: async () => { throw new Error('geen map'); } }).gemeenten(), /niet te lezen/);
+});
+
+test('zonder leesbaar manifest geen gezamenlijke kaart; een ingetrokken samenvoeging sluit hem weer', async () => {
+  let tijd = 0;
+  let inhoud = null;                    // null: het manifest is niet te lezen
+  const lees = async () => { if (inhoud === null) throw new Error('niet te lezen'); return JSON.stringify(inhoud); };
+  const stil = console.error;
+  console.error = () => {};             // het register meldt de leesfout; hier is dat de bedoeling
+  try {
+    const register = maakRegister('/data', { nu: () => tijd, lees });
+    const mag = async (partij) => magPartij(gewoon, lidA, 'voorbeeldstad', partij, await register.partijenVan('voorbeeldstad'));
+    // Nooit gelezen: alleen de eigen koppeling geldt.
+    assert.equal(await mag('samen-verder'), false);
+    assert.equal(await mag('lokaal-belang'), true);
+    // Leesbaar: de gezamenlijke kaart gaat open, het andere onderdeel niet.
+    inhoud = MANIFEST;
+    tijd += 120_000;
+    assert.equal(await mag('samen-verder'), true);
+    assert.equal(await mag('samen'), false);
+    assert.equal(await mag('oud-verbond'), false);
+    // Even niet te lezen (de pijplijn schrijft): de laatste stand blijft gelden.
+    inhoud = null;
+    tijd += 120_000;
+    assert.equal(await mag('samen-verder'), true);
+    // De samenvoeging is van de baan: bij de volgende keer lezen is de kaart dicht.
+    inhoud = { ...MANIFEST, partijen: MANIFEST.partijen.map(({ vooruitblik, ...rest }) => rest) };
+    tijd += 120_000;
+    assert.equal(await mag('samen-verder'), false);
+    assert.equal(await mag('lokaal-belang'), true);
+  } finally {
+    console.error = stil;
+  }
 });

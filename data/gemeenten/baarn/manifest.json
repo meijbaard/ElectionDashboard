@@ -653,14 +653,15 @@
   },
   {
    "id": "groenlinks-pvda",
-   "naam": "GroenLinks-PvdA",
-   "kort": "GL-PvdA",
+   "naam": "PRO (GroenLinks-PvdA)",
+   "kort": "PRO",
    "kleur": "#DA127D",
    "soort": "landelijk",
    "onderdelen": [
     "groenlinks",
     "pvda"
    ],
+   "vooruitblik": true,
    "lijsten": {
     "TK2010": {
      "nrs": [

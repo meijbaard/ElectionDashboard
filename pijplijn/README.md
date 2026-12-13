@@ -25,8 +25,8 @@ draaien.
 2. Draai `bouwen.py` en lees het dekkingsrapport in de uitvoer en in
    `data/gemeenten/<kenmerk>/manifest.json` (`dekking`).
 3. Alleen wat de pijplijn niet zelf kan weten komt in `config/gemeenten/<kenmerk>.json`:
-   de kleur van een lokale partij, of een stembureau dat een ander soort of een andere
-   buurt moet krijgen:
+   de kleur van een lokale partij, een stembureau dat een ander soort of een andere
+   buurt moet krijgen, of lokale partijen die hebben aangekondigd samen te gaan:
 
    ```json
    {
@@ -34,9 +34,37 @@ draaien.
      "stembureaus": [
        {"postcode": "1234AB", "wordt": {"soort": "station"}},
        {"naam": "Sporthal", "verkiezing": "GR2022", "wordt": {"buurt": "BU12340001"}}
+     ],
+     "samenvoegingen": [
+       {"id": "samen-lokaal", "naam": "Samen Lokaal", "onderdelen": ["lokaal-belang", "dorpspartij"]}
      ]
    }
    ```
+
+## Gezamenlijke lijsten en samenvoegingen
+
+Partijen gaan samen en weer uit elkaar. In `manifest.json` staat daarom per partij en per
+verkiezing bij welke lijsten ze hoort (`lijsten`): een eigen lijst (geen `via`), de
+optelsom van haar partijen die apart meededen (`via: onderdelen`), of een plek op een
+gezamenlijke lijst met anderen (`via: gezamenlijk`). Een gezamenlijke partij heeft
+`onderdelen`: de partijen waaruit ze bestaat.
+
+Dat een combinatie bestaat, betekent niet dat de partijen samengaan (ChristenUnie-SGP is
+ook een optelsom). Een aangekondigde samenvoeging is een uitdrukkelijke keuze en heet in
+het manifest `"vooruitblik": true`:
+
+- **landelijk**: `"vooruitblik": true` bij de combinatie in `config/partijen.json`, naast
+  haar `onderdelen`. Nu alleen bij `groenlinks-pvda`, dat daar ook de naam
+  PRO (GroenLinks-PvdA) heeft;
+- **lokaal**: `samenvoegingen` in `config/gemeenten/<kenmerk>.json`, zoals hierboven. `id`,
+  `naam` en ten minste twee `onderdelen` (partij-id's uit het manifest) zijn verplicht;
+  `kort` en `kleur` mogen erbij. De combinatie wordt een partij in het manifest. Doet ze
+  later onder haar eigen naam mee en is dat haar `id`, dan krijgt die partij de onderdelen
+  erbij en loopt de reeks door. Een fout in dit blok stopt de bouw.
+
+Het veld beslist twee dingen: de combinatie krijgt een kansenkaart, ook waar haar partijen
+bij de laatste raadsverkiezing nog apart meededen, en wie aan een onderdeel gekoppeld is
+mag die kaart zien.
 
 ## Wat waar gebeurt
 
@@ -45,7 +73,7 @@ draaien.
 | `ophalen.py` | Zoekt per verkiezing de EML-zips op via de CKAN-API en bewaart ze met checksum |
 | `eml.py` | Leest EML: telling (510b), kandidatenlijsten (230b), resultaat (520), definitie (110a) |
 | `bron.py` | Vindt bij een gemeente en verkiezing de juiste bestanden; vangt eigenaardigheden van de bron op |
-| `partijen.py` | Lijstnaam → partij; landelijke partijen uit `config/partijen.json`, lokale op naam |
+| `partijen.py` | Lijstnaam → partij; landelijke partijen uit `config/partijen.json` (ook gezamenlijke lijsten en welke daarvan samengaan), lokale op naam |
 | `zetels.py` | Zetelverdeling volgens de Kieswet, beide stelsels, lijstuitputting en (t/m 2017) lijstencombinaties |
 | `stembureaus.py` | Naam, postcode en soort uit de stembureaunaam; postcode → punt (PDOK) |
 | `gebieden.py` | Buurt- en wijkgrenzen (CBS via PDOK), vereenvoudigd voor de kaart; punt-in-vlak |
@@ -53,7 +81,7 @@ draaien.
 | `voorkeur.py` | Stemmen per kandidaat per stembureau, per raadsverkiezing en voor alle lijsten. Module van `bouwen.py`; uitvoer in `data/` |
 | `bouwen.py` | Voegt alles samen en schrijft `data/` |
 | `controleren.py` | Bewaakt dat de cijfers kloppen en dat er niets afgeschermds in `data/` staat |
-| `kansen.py` | Kansenkaart per partij en buurt, uit de openbare data. Uitvoer in `afgeschermd/` |
+| `kansen.py` | Kansenkaart per partij en buurt, uit de openbare data; voor een aangekondigde samenvoeging ook de zetels als één lijst. Uitvoer in `afgeschermd/` |
 
 ## Openbaar en afgeschermd
 
@@ -71,7 +99,12 @@ waarvan de telling geen stemmen per kandidaat bevat krijgt geen bestand; `bouwen
 haar in de uitvoer en `controleren.py` meldt het.
 
 `afgeschermd/gemeenten/<kenmerk>/<partij>/kansen.json` is voor ingelogde partijen: de
-kansenkaart, voor elke partij met een eigen lijst bij de laatste raadsverkiezing. De
+kansenkaart. Een partij krijgt er een als ze bij de laatste raadsverkiezing een eigen
+lijst had, of als ze een `vooruitblik` heeft en haar onderdelen bij die verkiezing apart
+meededen. Wie alleen op een gezamenlijke lijst stond krijgt er geen: die hoort bij de
+lijst. Dezelfde regel staat op drie plekken en moet daar gelijk blijven:
+`heeft_campagnedeel` in `kansen.py`, `partijenMetCampagnedeel` in
+`deploy/api/registerlib.mjs` en `partijenMetDashboard` in `app/src/stores/sessie.ts`. De
 wijkduiding op de site gebruikt dat bestand samen met het openbare wijkprofiel. De map
 staat in `.gitignore` en `scripts/test.sh` faalt als er toch iets van in git belandt, of
 als er een `kansen.json` onder `data/` staat. De cijfers in de kansenkaart zijn afgeleid
@@ -85,6 +118,35 @@ bestand maakt de pijplijn niet meer; een exemplaar van een eerdere run mag weg.
 De kansenkaart drukt elk onderdeel uit in stemmen die een buurt achterloopt op het eigen
 gemiddelde van de partij in de gemeente; de opbouw staat bovenin `kansen.py` en op de
 pagina zelf onder 'Zo is dit berekend'.
+
+Stemmen op een gezamenlijke lijst zijn niet van één partij. De kaart van een losse partij
+rekent ze daarom nergens als haar eigen aandeel:
+
+- **`gat`** (landelijke aanhang naast de raad) gebruikt per soort de laatste landelijke
+  verkiezing, en alleen als de partij daar een eigen lijst had. Stond ze op een
+  gezamenlijke lijst, dan valt die verkiezing af; er komt geen oudere voor in de plaats.
+  Wat afviel staat in `gezamenlijk_landelijk` (`partij`, `naam`, `verkiezingen`), met de
+  verwijzing naar de kaart van de combinatie, waar de vergelijking wel klopt.
+- **`mobilisatie`**: was de laatste Kamerlijst gezamenlijk, dan is de aanhang het aandeel
+  van die lijst in de buurt, verdeeld naar de stemmen van de partijen bij de
+  raadsverkiezing daar. `aanhang_geschat` is dan `true` en de aanname staat bij de
+  kanttekeningen van de buurt. Zo'n aanname hoort bij de rekenwijze en verlaagt de
+  `zekerheid` niet; die gaat over de cijfers van de buurt zelf.
+- **`trend`**: geen trend als de partij bij de vorige raadsverkiezing op een gezamenlijke
+  lijst stond; de reden staat bij de kanttekeningen. De beweeglijkheid blijft, en legt
+  partijen die toen één lijst deelden samen naast die lijst.
+
+De kaart van een combinatie met `vooruitblik` (in Baarn `groenlinks-pvda`) rekent met de
+optelsom van de onderdelen, per buurt met hun `bijdragen`, en heeft een blok
+`samenvoeging`: de stemmen en officiële zetels van elk onderdeel, `zetels_apart`, en
+`scenarios` met de zetels en marges als één lijst bij 100, 95, 90 en 85 procent behoud van
+de opgetelde stemmen (`BEHOUD_PROCENT` in `kansen.py`). In een scenario vervangt één lijst
+de lijsten van de onderdelen; de andere lijsten houden hun stemmen en wat verloren gaat,
+gaat naar niemand. De optelsom is een bovengrens, geen verwachting, en zo staat het in
+`toelichting`. `gemeentecijfers.zetels.aantal` is op die kaart de som van de zetels van de
+onderdelen; de marges daarnaast komen uit het scenario met volledig behoud. Had de
+combinatie bij de laatste raadsverkiezing al een eigen lijst (Woudenberg), dan is
+`samenvoeging` leeg.
 
 `opgezocht/postcodes.json` hoort in git: de opgezochte plek van elke stembureau-postcode.
 Daardoor geeft een herbouw byte voor byte dezelfde data en kan die zonder netwerk
@@ -108,6 +170,9 @@ Daardoor geeft een herbouw byte voor byte dezelfde data en kan die zonder netwer
   zetels; anders is er niemand als gekozen aangeduid.
 - Het manifest en de aanwezige bestanden spreken elkaar niet tegen: het veld `kandidaten`
   staat precies bij de verkiezingen waarvoor een bestand bestaat.
+- Een `vooruitblik` staat alleen bij een partij die de optelsom is van ten minste twee
+  partijen uit dezelfde gemeente, die zelf geen combinatie zijn, en haar optelsom bevat
+  alleen lijsten van die partijen.
 - Onder `data/` staat alleen wat de pijplijn daar hoort te schrijven. Een `kansen.json`,
   een map `afgeschermd`, een bestand met de inhoud van een kansenkaart of een onbekend
   bestand is een fout.

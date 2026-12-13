@@ -8,6 +8,21 @@
 //     partij  een partij-id, of null: alle partijen in die gemeente
 //   Wie geen koppeling heeft voor een gemeente en partij, krijgt daar niets van.
 //
+// DE GEZAMENLIJKE KAART
+//   Gaan partijen samen verder (in het manifest: een partij met `onderdelen`
+//   en `vooruitblik`), dan maakt de pijplijn ook een kaart voor de combinatie.
+//   Een koppeling aan een onderdeel laat die kaart zien: wie bij een van de
+//   partijen hoort, plant de gezamenlijke campagne mee. Verder gaat het niet:
+//     - de kaart van het andere onderdeel blijft dicht;
+//     - een koppeling aan de combinatie zelf geeft alleen de gezamenlijke
+//       kaart, niet die van de onderdelen;
+//     - het is alleen kijken. Wie leden van een onderdeel beheert, beheert
+//       daarmee niet de combinatie of het andere onderdeel: uitnodigen,
+//       intrekken en inzien volgen de koppeling zelf (zie binnenBereik).
+//   Welke combinaties er zijn, staat in de openbare data. De routes halen de
+//   partijen van de gemeente uit het register (registerlib.mjs) en geven ze
+//   mee; zonder die lijst geldt alleen de koppeling zelf.
+//
 // Alles hier is puur: de routes halen de koppelingen op en vragen deze
 // functies om het oordeel. Zo is elke regel te toetsen zonder database
 // (toegangslib.test.mjs) en staat er maar één versie van.
@@ -68,19 +83,56 @@ export function ontleedPartijPad(ruw) {
   return { slug, partij, bestand };
 }
 
-/** Mag dit account het campagnedeel van deze partij in deze gemeente zien? */
-export function magPartij(gebruiker, koppelingen, slug, partij) {
+/** Geeft een koppeling aan `eigenPartij` ook toegang tot de kaart van `doel`?
+ *  `doel` is een partij uit het register ({ id, onderdelen?, vooruitblik? }).
+ *  Alleen bij een aangekondigde samenvoeging, en alleen één stap: een onderdeel
+ *  ziet de combinatie, niet wat die combinatie zelf weer als onderdeel heeft. */
+function komtMee(eigenPartij, doel) {
+  return eigenPartij != null && doel?.vooruitblik === true
+    && Array.isArray(doel.onderdelen) && doel.onderdelen.includes(eigenPartij);
+}
+
+/** Mag dit account het campagnedeel van deze partij in deze gemeente zien?
+ *  `partijen` zijn de partijen met een campagnedeel in díé gemeente, zoals
+ *  het register ze geeft (register.partijenVan(slug)). Ontbreekt de lijst of
+ *  is hij leeg, dan telt alleen een koppeling aan de partij zelf. */
+export function magPartij(gebruiker, koppelingen, slug, partij, partijen) {
   if (!gebruiker) return false;
   if (isAdmin(gebruiker)) return true;
-  return (koppelingen ?? []).some((k) => k.gemeente === slug && (k.partij == null || k.partij === partij));
+  const hier = (koppelingen ?? []).filter((k) => k.gemeente === slug);
+  if (hier.some((k) => k.partij == null || k.partij === partij)) return true;
+  const doel = (partijen ?? []).find((p) => p.id === partij);
+  return hier.some((k) => komtMee(k.partij, doel));
+}
+
+/** De gezamenlijke kaarten in deze gemeente die dit account ziet zonder er
+ *  zelf aan gekoppeld te zijn: [{ partij, naam, via }], met in `via` de eigen
+ *  partijen waar de toegang uit volgt. Voor /api/ik, zodat de schil het menu
+ *  kan tonen; de poort vraagt magPartij en komt op hetzelfde uit (de toets
+ *  houdt die twee naast elkaar). Leeg voor wie alle partijen al ziet. */
+export function meekomendeKaarten(koppelingen, slug, partijen) {
+  const hier = (koppelingen ?? []).filter((k) => k.gemeente === slug);
+  if (hier.some((k) => k.partij == null)) return [];
+  const eigen = [...new Set(hier.map((k) => k.partij))];
+  const uit = [];
+  for (const doel of partijen ?? []) {
+    if (eigen.includes(doel.id)) continue;
+    // In de volgorde van de combinatie, niet die van de koppelingen: zo
+    // staat er voor iedereen hetzelfde.
+    const via = eigen.filter((partij) => komtMee(partij, doel))
+      .sort((a, b) => doel.onderdelen.indexOf(a) - doel.onderdelen.indexOf(b));
+    if (via.length) uit.push({ partij: doel.id, naam: doel.naam ?? null, via });
+  }
+  return uit;
 }
 
 /** Het oordeel van de poort: 'open' of 'verboden'. Dicht tenzij: een pad dat
- *  de poort niet begrijpt, gaat niet open. */
-export function beoordeelPartijPad(ruw, gebruiker, koppelingen) {
+ *  de poort niet begrijpt, gaat niet open. `partijen` zijn de partijen met een
+ *  campagnedeel in de gemeente uit het pad (zie magPartij). */
+export function beoordeelPartijPad(ruw, gebruiker, koppelingen, partijen) {
   const doel = ontleedPartijPad(ruw);
   if (!doel) return 'verboden';
-  return magPartij(gebruiker, koppelingen, doel.slug, doel.partij) ? 'open' : 'verboden';
+  return magPartij(gebruiker, koppelingen, doel.slug, doel.partij, partijen) ? 'open' : 'verboden';
 }
 
 // ─── WIE MAG WIE TOELATEN ────────────────────────────────────────────────────
@@ -88,6 +140,13 @@ export function beoordeelPartijPad(ruw, gebruiker, koppelingen) {
 // eigen gemeente, en geeft nooit meer weg dan hij zelf heeft. Een beheerder
 // aanwijzen doet alleen de platformbeheerder: anders kan één account zichzelf
 // vermenigvuldigen.
+//
+// Het bereik volgt de koppeling zelf en niet magPartij. Dat een beheerder van
+// een onderdeel de gezamenlijke kaart ziet, maakt hem dus geen beheerder van
+// de combinatie: leden toelaten bij de combinatie doet wie aan de combinatie
+// zelf als beheerder is gekoppeld, wie alle partijen in de gemeente beheert,
+// of de platformbeheerder. Anders zou het bestuur van de ene partij leden
+// toelaten namens de andere.
 
 /** De bereiken waarin dit account mensen mag beheren: per gemeente welke
  *  partijen (null = alle). Voor de platformbeheerder is dat alles; de routes

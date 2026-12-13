@@ -141,6 +141,11 @@ async function nodigUit(slug, email, naam, partij, rol) {
 const lid = await nodigUit('voorbeeldstad', 'lia@voorbeeld.example', 'Lia Lid', 'lokaal-belang', 'partij_lid');
 const ander = await nodigUit('voorbeeldstad', 'daan@voorbeeld.example', 'Daan Dorp', 'dorpspartij', 'partij_beheerder');
 const breed = await nodigUit('proefdorp', 'pien@voorbeeld.example', 'Pien Proef', null, 'partij_lid');
+// Rechtstreeks gekoppeld aan de combinatie, en aan geen van de onderdelen.
+// Niet meer accounts dan deze vijf: het aanmaken gaat langs de rem op
+// inloggen in nginx (twintig verzoeken kort na elkaar), en die moet hier
+// niet aanslaan.
+const samen = await nodigUit('voorbeeldstad', 'sam@voorbeeld.example', 'Sam Samen', 'samen-verder', 'partij_lid');
 
 // ─── 4. de eigen partij, en niets anders ─────────────────────────────────────
 r = await vraag('GET', EIGEN, { cookie: lid });
@@ -167,6 +172,70 @@ r = await vraag('GET', EIGEN, { cookie: breed });
 toets('maar niet in een andere gemeente', r.status === 403 && !lektIets(r));
 r = await vraag('GET', '/partij-data/proefdorp/lokaal-belang/kansen.json', { cookie: beheerder });
 toets('de platformbeheerder ziet alles', r.status === 200);
+
+// ─── 4b. de gezamenlijke kaart van een aangekondigde samenvoeging ────────────
+// samen-verder = lokaal-belang + dorpspartij, met vooruitblik (api/testdata).
+// Wie bij een onderdeel hoort, ziet de gezamenlijke kaart en niet die van het
+// andere onderdeel; wie alleen aan de combinatie is gekoppeld, ziet geen van
+// de onderdelen. Een combinatie zonder vooruitblik (oud-verbond, waar
+// lokaal-belang ook een onderdeel van is) is voor de poort een onbekende
+// partij, ook nu er hier een bestand voor klaarstaat.
+const SAMEN = '/partij-data/voorbeeldstad/samen-verder/kansen.json';
+const MERK_SAMEN = 'afgeschermd:voorbeeldstad/samen-verder/kansen';
+const A = '/partij-data/voorbeeldstad/lokaal-belang/kansen.json';
+const B = '/partij-data/voorbeeldstad/dorpspartij/kansen.json';
+const ZONDER = '/partij-data/voorbeeldstad/oud-verbond/kansen.json';
+const ONBEKEND = '/partij-data/voorbeeldstad/bestaat-niet/kansen.json';
+r = await vraag('GET', SAMEN, { cookie: lid });
+toets('lid van onderdeel A: 200 op de combinatie', r.status === 200 && r.json?.merk === MERK_SAMEN, `status ${r.status}`);
+toets('de gezamenlijke kaart wordt nergens bewaard', /no-store/.test(bewaring(r)) && /private/.test(bewaring(r)), bewaring(r));
+r = await vraag('GET', '/partij-data/voorbeeldstad/samen-verder/planning.json', { cookie: lid });
+toets('lid van onderdeel A: ook het tweede bestand van de combinatie', r.status === 200 && r.json?.merk?.endsWith('samen-verder/planning'), `status ${r.status}`);
+r = await vraag('GET', B, { cookie: lid });
+toets('lid van onderdeel A: 403 op onderdeel B', r.status === 403 && !lektIets(r), `status ${r.status}`);
+r = await vraag('GET', SAMEN, { cookie: ander });
+toets('lid van onderdeel B: 200 op de combinatie', r.status === 200 && r.json?.merk === MERK_SAMEN, `status ${r.status}`);
+r = await vraag('GET', A, { cookie: ander });
+toets('lid van onderdeel B: 403 op onderdeel A', r.status === 403 && !lektIets(r), `status ${r.status}`);
+r = await vraag('GET', SAMEN, { cookie: samen });
+toets('lid van alleen de combinatie: 200 op de combinatie', r.status === 200 && r.json?.merk === MERK_SAMEN, `status ${r.status}`);
+r = await vraag('GET', A, { cookie: samen });
+toets('lid van alleen de combinatie: 403 op onderdeel A', r.status === 403 && !lektIets(r), `status ${r.status}`);
+r = await vraag('GET', B, { cookie: samen });
+toets('lid van alleen de combinatie: 403 op onderdeel B', r.status === 403 && !lektIets(r), `status ${r.status}`);
+r = await vraag('GET', SAMEN);
+toets('de combinatie zonder sessie: 401', r.status === 401 && !lektIets(r), `status ${r.status}`);
+r = await vraag('GET', SAMEN, { cookie: breed });
+toets('de combinatie voor een lid uit een andere gemeente: 403', r.status === 403 && !lektIets(r), `status ${r.status}`);
+// Zonder vooruitblik: hetzelfde antwoord als bij een partij die niet bestaat.
+for (const [wie, cookie] of [['lid van onderdeel A', lid], ['lid van onderdeel B', ander], ['lid van de combinatie', samen]]) {
+  const zonder = await vraag('GET', ZONDER, { cookie });
+  const onbekend = await vraag('GET', ONBEKEND, { cookie });
+  toets(`combinatie zonder vooruitblik: 403 (${wie})`, zonder.status === 403 && !lektIets(zonder), `status ${zonder.status}`);
+  toets(`combinatie zonder vooruitblik: zoals een onbekende partij (${wie})`, onbekend.status === 403 && zonder.status === onbekend.status && zonder.tekst === onbekend.tekst,
+    `status ${zonder.status} naast ${onbekend.status}`);
+}
+// Wie alle partijen in een gemeente mag zien, komt wel door de poort; voor
+// een combinatie zonder vooruitblik is er dan geen bestand (404), net als
+// voor een partij die niet bestaat.
+for (const [wie, cookie] of [['alle partijen', breed], ['platformbeheerder', beheerder]]) {
+  const zonder = await vraag('GET', '/partij-data/proefdorp/dorp-en-belang/kansen.json', { cookie });
+  const onbekend = await vraag('GET', '/partij-data/proefdorp/bestaat-niet/kansen.json', { cookie });
+  toets(`combinatie zonder vooruitblik: 404 zoals een onbekende partij (${wie})`, zonder.status === 404 && onbekend.status === 404 && !lektIets(zonder),
+    `status ${zonder.status} naast ${onbekend.status}`);
+}
+r = await vraag('GET', '/partij-data/proefdorp/dorp-en-belang/kansen.json', { cookie: lid });
+toets('combinatie zonder vooruitblik in een andere gemeente: 403', r.status === 403 && !lektIets(r), `status ${r.status}`);
+// De schil toont het menu uit /api/ik: de gezamenlijke kaart staat erbij,
+// gemerkt als iets wat uit de eigen partij volgt.
+r = await vraag('GET', '/api/ik', { cookie: lid });
+const erbij = r.json?.toegang?.find((t) => t.partij === 'samen-verder');
+toets('/api/ik meldt de gezamenlijke kaart bij een lid van een onderdeel',
+  r.json?.toegang?.length === 2 && erbij?.gemeente === 'voorbeeldstad' && erbij?.partijNaam === 'Samen Verder'
+  && erbij?.rol === 'partij_lid' && JSON.stringify(erbij?.viaOnderdelen) === '["lokaal-belang"]', JSON.stringify(r.json?.toegang));
+r = await vraag('GET', '/api/ik', { cookie: samen });
+toets('/api/ik van een lid van de combinatie noemt de onderdelen niet',
+  r.json?.toegang?.length === 1 && r.json.toegang[0].partij === 'samen-verder' && !('viaOnderdelen' in r.json.toegang[0]), JSON.stringify(r.json?.toegang));
 
 // ─── 5. omwegen: niets van een ander, wat er ook in het pad staat ────────────
 const OMWEGEN = [
@@ -196,6 +265,14 @@ const OMWEGEN = [
   '/data/../../afgeschermd/gemeenten/voorbeeldstad/dorpspartij/kansen.json',
   '/data/%2e%2e/%2e%2e/afgeschermd/gemeenten/voorbeeldstad/dorpspartij/kansen.json',
   '/assets/../../afgeschermd/gemeenten/voorbeeldstad/dorpspartij/kansen.json',
+  // Via de gezamenlijke kaart, die dit lid wel mag zien, naar wat het niet mag zien.
+  '/partij-data/voorbeeldstad/samen-verder/../dorpspartij/kansen.json',
+  '/partij-data/voorbeeldstad/samen-verder/%2e%2e/dorpspartij/kansen.json',
+  '/partij-data/voorbeeldstad/samen-verder%2f..%2fdorpspartij/kansen.json',
+  '/partij-data/voorbeeldstad/samen-verder/kansen.json/../../dorpspartij/kansen.json',
+  '/partij-data/voorbeeldstad/samen-verder/../oud-verbond/kansen.json',
+  '/partij-data/voorbeeldstad/samen-verder/%2e%2e/oud-verbond/kansen.json',
+  '/partij-data/voorbeeldstad/oud-verbond/kansen.json?partij=samen-verder',
 ];
 for (const pad of OMWEGEN) {
   let a;
@@ -219,6 +296,7 @@ toets('schrijven naar het campagnedeel kan niet', r.status >= 400 && !lektIets(r
 const VIA_DATA_BESTAAT_NIET = [
   '/data/gemeenten/voorbeeldstad/lokaal-belang/kansen.json',
   '/data/gemeenten/voorbeeldstad/lokaal-belang/planning.json',
+  '/data/gemeenten/voorbeeldstad/samen-verder/kansen.json',
   '/data/gemeenten/voorbeeldstad/kansen.json',
   '/data/gemeenten/voorbeeldstad/los.json',
   '/data/afgeschermd/gemeenten/voorbeeldstad/lokaal-belang/kansen.json',
@@ -265,6 +343,14 @@ r = await vraag('GET', '/api/beheer/gemeenten/proefdorp/mensen', { cookie: ander
 toets('en niets in een andere gemeente', r.status === 403);
 r = await vraag('POST', '/api/beheer/gemeenten/voorbeeldstad/mensen', { cookie: ander, body: { email: 'x@voorbeeld.example', naam: 'Iks', partij: 'lokaal-belang', rol: 'partij_lid' } });
 toets('een partijbeheerder nodigt niet uit voor een andere partij', r.status === 403);
+// Daan beheert de Dorpspartij en ziet daardoor de gezamenlijke kaart; leden
+// toelaten bij de combinatie hoort daar niet bij.
+r = await vraag('POST', '/api/beheer/gemeenten/voorbeeldstad/mensen', { cookie: ander, body: { email: 'x@voorbeeld.example', naam: 'Iks', partij: 'samen-verder', rol: 'partij_lid' } });
+toets('de beheerder van een onderdeel nodigt niet uit voor de combinatie', r.status === 403, `status ${r.status}`);
+r = await vraag('GET', '/api/beheer/gemeenten/voorbeeldstad/mensen', { cookie: ander });
+toets('en ziet niet wie er aan de combinatie is gekoppeld', r.status === 200 && !r.tekst.includes('sam@'), `status ${r.status}`);
+r = await vraag('POST', '/api/beheer/gemeenten/voorbeeldstad/mensen', { cookie: beheerder, body: { email: 'x@voorbeeld.example', naam: 'Iks', partij: 'oud-verbond', rol: 'partij_lid' } });
+toets('aan een combinatie zonder vooruitblik koppelt ook de platformbeheerder niemand', r.status === 403, `status ${r.status}`);
 r = await vraag('GET', '/api/beheer/gebruikers', { cookie: ander });
 toets('alle accounts zijn alleen voor de platformbeheerder', r.status === 403);
 
@@ -283,6 +369,10 @@ r = await vraag('DELETE', `/api/beheer/gemeenten/voorbeeldstad/mensen/${koppelin
 toets('de beheerder trekt de toegang in', r.status === 200, `status ${r.status}`);
 r = await vraag('GET', EIGEN, { cookie: lid });
 toets('daarna is het bestand meteen dicht, met dezelfde sessie', r.status === 403 && !lektIets(r), `status ${r.status}`);
+r = await vraag('GET', SAMEN, { cookie: lid });
+toets('en de gezamenlijke kaart die erbij hoorde ook', r.status === 403 && !lektIets(r), `status ${r.status}`);
+r = await vraag('GET', SAMEN, { cookie: samen });
+toets('wie zelf aan de combinatie is gekoppeld, houdt haar', r.status === 200 && r.json?.merk === MERK_SAMEN, `status ${r.status}`);
 
 // ─── 10. het loginlog, en de rem op inloggen ─────────────────────────────────
 const statussen = [];

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { Manifest, Partij, Sessie } from '../lib/soorten.ts'
+import { magPartij as magPartijVolgens, partijenVoor } from '../lib/toegang.ts'
 
 // Wie er is ingelogd en wat die mag zien. Inloggen is alleen nodig voor het
 // campagnedeel (kansenkaart, wijkduiding); uitslagen zijn openbaar. Dit stuurt
@@ -26,25 +27,25 @@ export const useSessie = defineStore('sessie', () => {
 
   const ingelogd = computed(() => sessie.value.ingelogd)
 
+  // De regels zelf staan in lib/toegang.ts, waar ze getoetst worden. Ze vragen
+  // het manifest van de gemeente: daarin staat welke partijen een campagnedeel
+  // hebben en welke aangekondigde samenvoeging bij welk onderdeel hoort.
+
   /** Mag deze bezoeker het campagnedeel van deze partij in deze gemeente zien? */
-  function magPartij(slug: string, partij: string): boolean {
-    if (!sessie.value.ingelogd) return false
-    if (sessie.value.beheerder) return true
-    return (sessie.value.toegang ?? []).some((t) => t.gemeente === slug && (!t.partij || t.partij === partij))
+  function magPartij(manifest: Manifest, partij: string): boolean {
+    return magPartijVolgens(sessie.value, manifest, partij)
   }
 
   /** De partijen met een campagnedeel die deze bezoeker in deze gemeente mag zien. */
   function partijenIn(manifest: Manifest): Partij[] {
-    return partijenMetDashboard(manifest).filter((p) => magPartij(manifest.slug, p.id))
+    return partijenVoor(sessie.value, manifest)
   }
 
   return { sessie, bereikbaar, ingelogd, laad, magPartij, partijenIn }
 })
 
-/** Partijen met een eigen lijst bij de laatste raadsverkiezing: voor die maakt de pijplijn een kansenkaart. */
-export function partijenMetDashboard(manifest: Manifest): Partij[] {
-  const raad = manifest.verkiezingen.filter((v) => v.soort === 'GR')
-  const laatste = raad[raad.length - 1]?.id
-  if (!laatste) return []
-  return manifest.partijen.filter((p) => p.lijsten[laatste] && !p.lijsten[laatste].via)
-}
+// Welke partijen een kansenkaart hebben: een eigen lijst bij de laatste
+// raadsverkiezing, of een aangekondigde samenvoeging waarvan de onderdelen toen
+// apart meededen. De pijplijn en de api verwijzen naar deze naam; de regel staat
+// in lib/toegang.ts.
+export { partijenMetDashboard } from '../lib/toegang.ts'

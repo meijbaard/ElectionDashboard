@@ -1,5 +1,5 @@
 {
- "toelichting": "Landelijke partijen. 'schrijfwijzen' zijn de lijstnamen zoals ze in de Kiesraad-bestanden voorkomen; vergelijken gebeurt zonder hoofdletters, leestekens en spaties. 'onderdelen' maakt van een gezamenlijke lijst de optelsom van haar partijen, zodat een vergelijking door de jaren klopt als partijen samengaan of weer uit elkaar gaan. Lokale partijen staan hier niet: die herkent de pijplijn per gemeente zelf.",
+ "toelichting": "Landelijke partijen. 'schrijfwijzen' zijn de lijstnamen zoals ze in de Kiesraad-bestanden voorkomen; vergelijken gebeurt zonder hoofdletters, leestekens en spaties. 'onderdelen' maakt van een gezamenlijke lijst de optelsom van haar partijen, zodat een vergelijking door de jaren klopt als partijen samengaan of weer uit elkaar gaan. 'vooruitblik' (alleen bij een partij met onderdelen) zegt dat de samenvoeging is aangekondigd: de combinatie krijgt dan ook een kansenkaart in een gemeente waar haar partijen nog apart meededen. Dat is een uitdrukkelijke keuze, geen gevolg van ooit een lijst delen. Lokale partijen staan hier niet: die herkent de pijplijn per gemeente zelf.",
  "partijen": [
   {
    "id": "vvd",
@@ -64,8 +64,8 @@
   },
   {
    "id": "groenlinks-pvda",
-   "naam": "GroenLinks-PvdA",
-   "kort": "GL-PvdA",
+   "naam": "PRO (GroenLinks-PvdA)",
+   "kort": "PRO",
    "kleur": "#DA127D",
    "schrijfwijzen": [
     "GROENLINKS / Partij van de Arbeid (PvdA)",
@@ -82,7 +82,8 @@
    "onderdelen": [
     "groenlinks",
     "pvda"
-   ]
+   ],
+   "vooruitblik": true
   },
   {
    "id": "sp",

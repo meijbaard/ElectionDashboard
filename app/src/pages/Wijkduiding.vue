@@ -45,6 +45,12 @@ const punten = computed<Spreidpunt[]>(() => {
 
 const detail = computed(() => kansen.value?.buurten.find((b) => b.code === gekozen.value) ?? null)
 const kolommen = computed(() => (detail.value ? [detail.value.code, ...detail.value.bedient].map((code) => ({ code, naam: winkel.buurtnaam.get(code) ?? code })) : []))
+const verkiezingsnaam = (id: string) => winkel.verkiezingen.find((v) => v.id === id)?.naam ?? id
+/** Bij een vooruitblik zijn alle cijfers een optelsom; dat moet op deze pagina net zo zichtbaar zijn als op de kansenkaart. */
+const opgeteld = computed(() => {
+  const delen = kansen.value?.samenvoeging?.onderdelen ?? []
+  return delen.length ? new Intl.ListFormat('nl', { type: 'conjunction' }).format(delen.map((o) => o.naam)) : null
+})
 const eenheidTekst = (eenheid: string, naam = '') => (['%', 'aantal', 'km', '× € 1.000'].includes(eenheid) || naam.toLowerCase().includes(eenheid.toLowerCase()) ? '' : ` (${eenheid})`)
 </script>
 
@@ -54,6 +60,10 @@ const eenheidTekst = (eenheid: string, naam = '') => (['%', 'aantal', 'km', '× 
   </PartijKop>
 
   <template v-if="kansen && winkel.manifest">
+    <div v-if="opgeteld" class="melding info" role="note">
+      Vooruitblik: {{ opgeteld }} deden bij {{ verkiezingsnaam(kansen.verkiezingen.nu) }} nog apart mee. 'Aandeel' en 'In te halen' zijn hier hun stemmen opgeteld,
+      een bovengrens en geen verwachting. De zetels als één lijst staan op de kansenkaart.
+    </div>
     <p v-if="profielFout" class="melding" role="alert">Het wijkprofiel van deze gemeente kon niet worden geladen.</p>
     <template v-else-if="profiel">
       <section class="card" style="margin-top: 16px">

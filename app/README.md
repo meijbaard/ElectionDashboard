@@ -26,7 +26,7 @@ npm run preview    # het bouwsel bekijken op poort 4173
 | `/over` | Bronnen, begrippen en kanttekeningen |
 | `/login` | Inloggen, een uitnodiging aannemen, wachtwoord vergeten |
 | `/account` | Het eigen account: beveiliging, en voor wie beheert: mensen toelaten |
-| `/<gemeente>/partij/<partij>/kansen` | **Afgeschermd.** Kansenkaart: waar valt iets te halen |
+| `/<gemeente>/partij/<partij>/kansen` | **Afgeschermd.** Kansenkaart: waar valt iets te halen; voor een aangekondigde samenvoeging ook de zetels als één lijst |
 | `/<gemeente>/partij/<partij>/duiding` | **Afgeschermd.** Kansenkaart naast het CBS-wijkprofiel |
 
 De gekozen verkiezing staat in het adres (`?v=GR2026`), zodat elke weergave te delen is.
@@ -34,6 +34,9 @@ Op de pagina Voorkeurstemmen staat ook de gekozen lijst erin, als de partij uit 
 (`?partij=vvd`); zonder die waarde, of als de partij bij die verkiezing geen eigen lijst had,
 toont de pagina de eerste lijst. Het oude adres `/<gemeente>/partij/<partij>/voorkeur` verwijst
 door naar `/<gemeente>/voorkeur?partij=<partij>`.
+Op de pagina Zetels staat de keuze 'samen op één lijst' erin als partij-id's uit het manifest
+(`?samen=groenlinks,pvda`). Ze worden vertaald naar de lijsten van de gekozen verkiezing; een
+onbekend id, of een partij die daar niet met een eigen lijst meedeed, wordt overgeslagen.
 De server moet onbekende paden naar `index.html` sturen (history-modus).
 
 ## Wat openbaar is
@@ -52,6 +55,37 @@ Het campagnedeel bestaat uit twee pagina's per partij: de kansenkaart en de wijk
 menu staan ze onder 'Campagne', met een slotje, en alleen voor wie is ingelogd en die partij
 mag zien. De wijkduiding gebruikt dezelfde afgeschermde kansenkaart, naast het openbare
 wijkprofiel.
+
+Een partij heeft een campagnedeel als ze bij de laatste raadsverkiezing een eigen lijst had,
+of als ze een aangekondigde samenvoeging is (`"vooruitblik": true` in het manifest) waarvan de
+onderdelen toen apart meededen. Wie aan een partij gekoppeld is, ziet die partij en de
+aangekondigde samenvoeging waar ze een onderdeel van is; niet de kaart van het andere
+onderdeel, en een koppeling aan de samenvoeging zelf opent de onderdelen niet. De regels staan
+in `src/lib/toegang.ts` (`heeftCampagnedeel`, `magPartij`) en moeten gelijk blijven aan
+`heeft_campagnedeel` in `pijplijn/kansen.py` en aan `partijenMetCampagnedeel` en `magPartij`
+in `deploy/api/`. De schil gebruikt ze alleen om te tonen en te verbergen.
+
+## Vooruitblik op een samenvoeging
+
+Voor partijen die hebben aangekondigd samen te gaan (nu GroenLinks en PvdA als PRO) rekent het
+dashboard met de uitslag van toen alsof ze al één lijst waren. Het is geen voorspelling.
+
+- **Openbaar**, op de pagina Zetels: per aangekondigde samenvoeging een knop ('PRO als één
+  lijst') die de lijsten van de onderdelen aanvinkt in 'Wat als'. De knop staat er alleen bij
+  een verkiezing waar alle onderdelen apart meededen. De keuze staat in het adres (`?samen=`).
+- **Campagnedeel**: de samenvoeging heeft een eigen kansenkaart onder haar eigen id
+  (`/baarn/partij/groenlinks-pvda/kansen`). Bovenaan staat het blok 'Vooruitblik: samen op één
+  lijst': de onderdelen met hun stemmen en zetels, en een tabel met de zetels en marges als
+  één lijst bij 100, 95, 90 en 85 procent behoud van de opgetelde stemmen. De optelsom is een
+  bovengrens, en zo staat het erbij. Per buurt toont de kaart wat elk onderdeel bijdraagt.
+- **De kaart van een los onderdeel** telt stemmen op een gezamenlijke landelijke lijst niet
+  als eigen aanhang. Bij 'Landelijk wel, lokaal niet' staat welke verkiezingen daardoor zijn
+  afgevallen, met een verwijzing naar de gezamenlijke kaart: een link voor wie die mag zien,
+  anders tekst. Is de aanhang onder thuisblijvers uit zo'n lijst geschat, dan staat er
+  'aanhang geschat' bij.
+
+Alle cijfers komen uit `kansen.json` (`samenvoeging`, `gezamenlijk_landelijk`, `bijdragen`,
+`aanhang_geschat`; zie `src/lib/soorten.ts`); de schil rekent de scenario's niet zelf na.
 
 De pagina's zelf zijn openbare code; afgeschermd zijn de bestanden onder `/partij-data/`
 (`<gemeente>/<partij>/kansen.json`). De schil vraagt bij `/api/ik` wie er is ingelogd en
@@ -76,8 +110,8 @@ staat er geen script in `index.html` zelf: het thema komt uit `public/thema.js`.
 
 | Map | Wat |
 |---|---|
-| `src/lib/` | Pure functies met toetsen: `zetels.ts` (Kieswet hoofdstuk P), `uitslag.ts`, `voorkeur.ts`, `kleur.ts`, `opmaak.ts`; `data.ts` haalt de bestanden op; `partijdata.ts` de afgeschermde; `paginas.ts` is het register van pagina's |
-| `src/stores/` | De gekozen gemeente en verkiezing; het thema |
+| `src/lib/` | Pure functies met toetsen: `zetels.ts` (Kieswet hoofdstuk P), `uitslag.ts`, `voorkeur.ts`, `kleur.ts`, `opmaak.ts`, `toegang.ts` (wie heeft een campagnedeel en wie mag het zien), `samen.ts` (de keuze 'samen op één lijst' in het adres); `data.ts` haalt de bestanden op; `partijdata.ts` de afgeschermde; `paginas.ts` is het register van pagina's |
+| `src/stores/` | De gekozen gemeente en verkiezing; de sessie (wie is ingelogd); het thema |
 | `src/components/` | Gedeelde onderdelen: staven, zetelbalk, kaart, lijngrafiek, spreiding; `account/` voor de pagina Account |
 | `src/pages/` | Eén bestand per pagina |
 | `src/assets/base.css` | De ontwerptokens (Grafiet, licht en donker) |

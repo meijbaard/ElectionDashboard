@@ -6,6 +6,10 @@
  "partijen": [
   { "id": "lokaal-belang", "naam": "Lokaal Belang", "lijsten": { "GR2022": { "nrs": [1] }, "GR2026": { "nrs": [1] } } },
   { "id": "dorpspartij", "naam": "Dorpspartij", "lijsten": { "GR2026": { "nrs": [2] } } },
-  { "id": "oude-partij", "naam": "Oude Partij", "lijsten": { "GR2022": { "nrs": [3] } } }
+  { "id": "oude-partij", "naam": "Oude Partij", "lijsten": { "GR2022": { "nrs": [3] } } },
+  { "id": "samen-verder", "naam": "Samen Verder", "onderdelen": ["lokaal-belang", "dorpspartij"], "vooruitblik": true,
+    "lijsten": { "GR2022": { "nrs": [1], "via": "onderdelen", "ontbreekt": ["dorpspartij"] }, "GR2026": { "nrs": [1, 2], "via": "onderdelen" } } },
+  { "id": "oud-verbond", "naam": "Oud Verbond", "onderdelen": ["lokaal-belang", "oude-partij"],
+    "lijsten": { "GR2022": { "nrs": [1, 3], "via": "onderdelen" }, "GR2026": { "nrs": [1], "via": "onderdelen", "ontbreekt": ["oude-partij"] } } }
  ]
 }

@@ -19,6 +19,10 @@
 //   aanraakt, is gefilterd op die gemeente (koppelinglib.mjs) en op zijn
 //   eigen partijen (toegangslib.mjs). Een partijbeheerder ziet dus niet wie
 //   er bij een andere partij of in een andere gemeente is aangesloten.
+//   Dat geldt ook bij een aangekondigde samenvoeging: wie een onderdeel
+//   beheert, ziet de gezamenlijke kaart, maar beheert de combinatie en het
+//   andere onderdeel niet. De lijsten hier tonen koppelingen, niet wat er
+//   aan kaarten uit volgt; dat staat in /api/ik.
 
 import { normaliseerEmail, nettNaam } from './lib.mjs';
 import { fout, netjes, wisSessies, maakToegangslink, UITNODIGING_DAGEN } from './inlogkern.mjs';

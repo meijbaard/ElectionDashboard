@@ -35,6 +35,10 @@ onMounted(() => { laad().catch((e) => { fout.value = foutTekst(e) }) })
 const toegang = computed(() => sessie.value?.toegang ?? [])
 const waarheen = (t: Toegang) => (t.partij ? `/${t.gemeente}/partij/${t.partij}/kansen` : `/${t.gemeente}`)
 const rolNaam = (t: Toegang) => (t.rol === 'partij_beheerder' ? 'Beheerder' : 'Lid')
+// Een aangekondigde samenvoeging komt mee met de eigen partij. Dat is geen
+// lidmaatschap van die combinatie, en zo hoort het er ook te staan.
+const viaNamen = (t: Toegang) => (t.viaOnderdelen ?? [])
+  .map((id) => toegang.value.find((eigen) => eigen.gemeente === t.gemeente && eigen.partij === id)?.partijNaam ?? id).join(' en ')
 
 async function bewaarNaam() {
   if (bezig.value) return
@@ -80,7 +84,8 @@ async function logUit(overal: boolean) {
             <ul class="lijst">
               <li v-for="t in toegang" :key="`${t.gemeente}/${t.partij ?? ''}`">
                 <RouterLink :to="waarheen(t)">{{ t.gemeenteNaam ?? t.gemeente }}: {{ t.partij ? t.partijNaam ?? t.partij : 'alle partijen' }}</RouterLink>
-                <span class="badge">{{ rolNaam(t) }}</span>
+                <span v-if="t.viaOnderdelen?.length" class="badge">Vooruitblik, via {{ viaNamen(t) }}</span>
+                <span v-else class="badge">{{ rolNaam(t) }}</span>
               </li>
             </ul>
           </template>

@@ -16,8 +16,9 @@ bronnen.json en begrippen.json.
 
 Niets hierin is gemeente-specifiek. Wat de pijplijn niet zelf kan weten
 (de kleur van een lokale partij, een stembureau dat eigenlijk op een station
-staat) komt uit config/gemeenten/<slug>.json; wat ze niet kan oplossen komt
-in het dekkingsrapport in plaats van stilzwijgend weg te vallen.
+staat, lokale partijen die hebben aangekondigd samen te gaan) komt uit
+config/gemeenten/<slug>.json; wat ze niet kan oplossen komt in het
+dekkingsrapport in plaats van stilzwijgend weg te vallen.
 
 De uitvoer bevat geen tijdstempel: dezelfde bronbestanden geven byte voor
 byte dezelfde data, zodat een verschil in git altijd een verschil in de
@@ -86,6 +87,7 @@ class Partijtoewijzing:
         self.register = register
         self.gemeentenaam = gemeentenaam
         self.instellingen = (instellingen or {}).get("partijen", {})
+        self.samenvoegingen = (instellingen or {}).get("samenvoegingen", [])
         self._lokaal = {}    # groepssleutel → {'namen': [(datum, naam)], 'in_gr': bool}
         self._gezien = []    # (datum, verkiezing_id, soort, nr, naam, sleutel)
 
@@ -149,6 +151,11 @@ class Partijtoewijzing:
                           "kleur": bron_.get("kleur", STANDAARDKLEUR), "soort": "landelijk"}
                 if bron_.get("onderdelen"):
                     partij["onderdelen"] = list(bron_["onderdelen"])
+                # Alleen als het er staat: de schil en de api lezen het veld als 'is waar'.
+                # Staat het in het register bij een partij zonder onderdelen, dan gaat het
+                # toch mee en keurt controleren.py het manifest af.
+                if bron_.get("vooruitblik"):
+                    partij["vooruitblik"] = True
             elif soort == "naamloos":
                 nr = waarde.split("-")[1]
                 partij = {"id": waarde, "naam": f"Lijst {nr} (blanco lijst)", "kort": f"Lijst {nr}",
@@ -167,9 +174,62 @@ class Partijtoewijzing:
                         partij[veld] = instelling[veld]
             ids[sleutel] = partij["id"]
             partijen[partij["id"]] = partij
+        for samenvoeging in self.samenvoegingen:
+            self._voeg_samen(samenvoeging, partijen)
         volgorde = [p for p in self.register.volgorde if p in partijen]
         volgorde += [p for p in partijen if p not in volgorde]
         return [partijen[p] for p in volgorde], ids
+
+
+    def _voeg_samen(self, samenvoeging, partijen):
+        """Een aangekondigde samenvoeging van partijen in deze gemeente ('samenvoegingen' in de config).
+
+        Landelijke samenvoegingen staan in het register; dit is voor lokale
+        partijen, die het register niet kent. De combinatie wordt een partij
+        met onderdelen en 'vooruitblik', net als een landelijke. Doet ze
+        inmiddels onder haar eigen naam mee, dan bestaat de partij al en
+        krijgt die de onderdelen erbij, zodat de reeks door de jaren doorloopt.
+
+        Een fout in de config stopt de bouw: een samenvoeging die stilzwijgend
+        wegvalt zou pas opvallen als de kaart er niet blijkt te zijn.
+        """
+        waar = f"{self.gemeentenaam}: samenvoeging '{samenvoeging.get('id')}'"
+        id_, naam = samenvoeging.get("id"), samenvoeging.get("naam")
+        if not id_ or id_ != slug(id_) or not naam:
+            raise ValueError(f"{waar}: 'id' (kleine letters, cijfers en streepjes) en 'naam' zijn verplicht")
+        if id_ in self.register.partijen:
+            # Ook een landelijke combinatie: of die samengaat staat in het register, voor alle gemeenten gelijk.
+            raise ValueError(f"{waar}: dit kenmerk is van een landelijke partij; die staat in config/partijen.json")
+        onderdelen = []
+        for onderdeel in samenvoeging.get("onderdelen", []):
+            if onderdeel not in partijen or onderdeel == id_:
+                raise ValueError(f"{waar}: onderdeel '{onderdeel}' is geen partij in deze gemeente")
+            # Een onderdeel dat zelf een combinatie is telt als haar delen, net als in het register.
+            for deel in partijen[onderdeel].get("onderdelen", [onderdeel]):
+                if deel not in onderdelen:
+                    onderdelen.append(deel)
+        if len(onderdelen) < 2:
+            raise ValueError(f"{waar}: een samenvoeging heeft ten minste twee onderdelen")
+        dubbel = next((p["id"] for p in partijen.values()
+                       if p["id"] != id_ and set(p.get("onderdelen", [])) == set(onderdelen)), None)
+        if dubbel:
+            raise ValueError(f"{waar}: deze partijen vormen samen al '{dubbel}'")
+        partij = partijen.get(id_)
+        if partij is None:
+            partij = partijen[id_] = {
+                "id": id_, "naam": naam, "kort": naam,
+                # Geen eigen kleur opgegeven: die van het eerste onderdeel, zoals bij een combinatie uit het register.
+                "kleur": partijen[onderdelen[0]]["kleur"],
+                "soort": "landelijk" if all(partijen[o]["soort"] == "landelijk" for o in onderdelen) else "lokaal",
+            }
+        elif partij.get("onderdelen") and set(partij["onderdelen"]) != set(onderdelen):
+            raise ValueError(f"{waar}: de partij bestaat al met andere onderdelen ({', '.join(partij['onderdelen'])})")
+        partij["naam"] = naam
+        for veld in ("kort", "kleur"):
+            if samenvoeging.get(veld):
+                partij[veld] = samenvoeging[veld]
+        partij["onderdelen"] = onderdelen
+        partij["vooruitblik"] = True
 
 
 def verwante_lijsten(partijen, uitslagen):
@@ -510,7 +570,7 @@ def bouw(online=True, vers=False):
          "bron": {"id": "kiesraad", "dataset": f"https://data.overheid.nl/dataset/{v['dataset']}"}}
         for v in sorted(alle_verkiezingen, key=lambda v: v["datum"])]})
     schrijf_json(DATA / "partijen.json", {"partijen": [
-        {k: p[k] for k in ("id", "naam", "kort", "kleur", "onderdelen") if k in p}
+        {k: p[k] for k in ("id", "naam", "kort", "kleur", "onderdelen", "vooruitblik") if k in p}
         for p in (register.partijen[i] for i in register.volgorde)]})
     for naam in ("bronnen.json", "begrippen.json"):
         schrijf_json(DATA / naam, lees_json(CONFIG / naam))
@@ -560,6 +620,62 @@ def zelftest():
     assert op_id["christenunie"]["lijsten"] == {"GR2018": {"nrs": [4], "via": "gezamenlijk"}, "GR2022": {"nrs": [4]}}
     assert op_id["christenunie-sgp"]["lijsten"]["GR2022"] == {"nrs": [4], "via": "onderdelen", "ontbreekt": ["sgp"]}
     assert op_id["lindehoeve-lokaal"]["lijsten"] == {"GR2018": {"nrs": [1]}, "GR2022": {"nrs": [1]}}
+
+    # Vooruitblik uit het register gaat mee naar het manifest, en alleen waar het staat.
+    eigen_register = Register({"partijen": [
+        {"id": "roos", "naam": "Roos", "kleur": "#111111"}, {"id": "eik", "naam": "Eik", "kleur": "#222222"},
+        {"id": "linde", "naam": "Linde", "kleur": "#333333"},
+        {"id": "roos-eik", "naam": "Roos en Eik", "kort": "RE", "kleur": "#444444",
+         "schrijfwijzen": ["Roos / Eik"], "onderdelen": ["roos", "eik"], "vooruitblik": True}]})
+    gr26 = {"id": "GR2026", "soort": "GR", "datum": "2026-03-18"}
+
+    def proefdorp(instellingen, met_eigen_lijst=False):
+        """Proefdorp: drie lokale partijen en drie landelijke, eerst samen en later apart of andersom."""
+        toewijzing = Partijtoewijzing(eigen_register, "Proefdorp", instellingen)
+        lijsten = {"GR2022": ["Lokaal Belang", "Dorpspartij", "Oude Partij", "Roos / Eik", "Linde"],
+                   "GR2026": ["Lokaal Belang", "Dorpspartij", "Oude Partij", "Roos", "Eik", "Linde / Roos"]}
+        if met_eigen_lijst:
+            lijsten["GR2026"] = ["Samen Lokaal", "Oude Partij", "Roos", "Eik"]
+        sleutels = {(v["id"], nr): toewijzing.registreer(v, nr, naam)
+                    for v in (gr22, gr26) for nr, naam in enumerate(lijsten[v["id"]], start=1)}
+        partijen, ids = toewijzing.afronden()
+        verwante_lijsten(partijen, {v: {"lijsten": [{"nr": nr, "partij": ids[sleutels[(v, nr)]]}
+                                                    for nr in range(1, len(namen) + 1)]} for v, namen in lijsten.items()})
+        return {p["id"]: p for p in partijen}
+
+    samen = {"id": "samen-lokaal", "naam": "Samen Lokaal", "onderdelen": ["lokaal-belang", "dorpspartij"]}
+    dorp = proefdorp({"partijen": {"lokaal-belang": {"kleur": "#abcdef"}}, "samenvoegingen": [samen]})
+    assert dorp["roos-eik"]["vooruitblik"] is True and dorp["roos-eik"]["naam"] == "Roos en Eik"
+    assert dorp["roos-eik"]["lijsten"] == {"GR2022": {"nrs": [4]}, "GR2026": {"nrs": [4, 5], "via": "onderdelen"}}
+    # Een combinatie die de pijplijn zelf uit een lijstnaam afleidt is geen aangekondigde samenvoeging.
+    assert dorp["roos-linde"]["onderdelen"] == ["roos", "linde"] and "vooruitblik" not in dorp["roos-linde"]
+    assert all("vooruitblik" not in dorp[p] for p in ("roos", "eik", "linde", "lokaal-belang", "oude-partij"))
+    # De lokale samenvoeging uit de config: een partij erbij, als optelsom van haar onderdelen.
+    lokaal = dorp["samen-lokaal"]
+    assert lokaal["vooruitblik"] is True and lokaal["onderdelen"] == ["lokaal-belang", "dorpspartij"]
+    assert lokaal["soort"] == "lokaal" and lokaal["kort"] == "Samen Lokaal" and lokaal["kleur"] == "#abcdef"
+    assert lokaal["lijsten"] == {"GR2022": {"nrs": [1, 2], "via": "onderdelen"}, "GR2026": {"nrs": [1, 2], "via": "onderdelen"}}
+    assert dorp["lokaal-belang"]["lijsten"] == {"GR2022": {"nrs": [1]}, "GR2026": {"nrs": [1]}}, "de onderdelen houden hun eigen lijst"
+    assert "samen-lokaal" not in proefdorp({}), "zonder config geen samenvoeging"
+    # Doet de combinatie inmiddels onder haar eigen naam mee, dan loopt de reeks door.
+    later = proefdorp({"samenvoegingen": [dict(samen, kort="SL")]}, met_eigen_lijst=True)
+    assert later["samen-lokaal"]["lijsten"] == {"GR2022": {"nrs": [1, 2], "via": "onderdelen"}, "GR2026": {"nrs": [1]}}
+    assert later["samen-lokaal"]["kort"] == "SL" and later["samen-lokaal"]["vooruitblik"] is True
+    assert later["dorpspartij"]["lijsten"]["GR2026"] == {"nrs": [1], "via": "gezamenlijk"}
+    # Een fout in de config stopt de bouw, met de gemeente en de samenvoeging erbij.
+    for fout, verwacht in (
+            (dict(samen, onderdelen=["lokaal-belang", "bestaat-niet"]), "is geen partij in deze gemeente"),
+            (dict(samen, onderdelen=["lokaal-belang"]), "ten minste twee onderdelen"),
+            (dict(samen, naam=""), "zijn verplicht"),
+            (dict(samen, id="Samen Lokaal"), "zijn verplicht"),
+            (dict(samen, id="roos"), "is van een landelijke partij"),
+            (dict(samen, id="tweede", onderdelen=["roos", "eik"]), "vormen samen al 'roos-eik'")):
+        try:
+            proefdorp({"samenvoegingen": [fout]})
+        except ValueError as melding:
+            assert "Proefdorp: samenvoeging" in str(melding) and verwacht in str(melding), (fout, str(melding))
+        else:
+            raise AssertionError(f"deze samenvoeging had de bouw moeten stoppen: {fout}")
 
     # Uitzonderingsregels voor stembureaus.
     bureau = {"naam": "Sporthal", "postcode": "1234AB", "soort": "vast"}

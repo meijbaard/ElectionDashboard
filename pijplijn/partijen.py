@@ -8,6 +8,11 @@ of kleine partij: die krijgt een kenmerk afgeleid van haar naam, waarbij een
 afkorting tussen haakjes niet meetelt, zodat 'Baarnse Onafhankelijke Partij'
 en 'Baarnse Onafhankelijke Partij (BOP)' samenvallen.
 
+Een gezamenlijke lijst is in het register de optelsom van haar 'onderdelen'.
+Is de samenvoeging van die partijen aangekondigd, dan heeft ze ook
+'vooruitblik': bouwen.py zet dat door naar het manifest en kansen.py maakt
+dan een kaart voor de combinatie, ook waar de partijen nog apart meededen.
+
 Gebruik:
     python3 pijplijn/partijen.py --zelftest
 """
@@ -155,6 +160,14 @@ def zelftest():
     for naam, verwacht in gevallen.items():
         assert r.herken(naam) == verwacht, (naam, r.herken(naam), verwacht)
     assert r.partijen["vvd-cda"]["onderdelen"] == ["vvd", "cda"]
+    # De nieuwe naam van de gezamenlijke lijst wordt ook als lijstnaam herkend.
+    assert r.herken("PRO") == "groenlinks-pvda" and r.herken("PRO (GroenLinks-PvdA)") == "groenlinks-pvda"
+    assert r.herken("PRO Lindehoeve") is None, "de plaatsnaam haalt bouwen.py eraf, niet het register"
+    # Vooruitblik is een uitdrukkelijke keuze per combinatie: niet elke gezamenlijke lijst
+    # gaat samen, en een combinatie die de pijplijn zelf samenstelt krijgt het nooit vanzelf.
+    assert r.partijen["groenlinks-pvda"].get("vooruitblik") is True
+    assert "vooruitblik" not in r.partijen["christenunie-sgp"] and "vooruitblik" not in r.partijen["vvd-cda"]
+    assert all(p.get("onderdelen") for p in r.partijen.values() if "vooruitblik" in p), "vooruitblik zonder onderdelen"
     assert lokaal_kenmerk("Baarnse Onafhankelijke Partij (BOP)") == lokaal_kenmerk("Baarnse Onafhankelijke Partij")
     assert lokaal_kenmerk("GemeenteBelangen Woudenberg (GBW)") == "gemeentebelangen-woudenberg"
     assert afkorting("Baarnse Onafhankelijke Partij (BOP)") == "BOP"

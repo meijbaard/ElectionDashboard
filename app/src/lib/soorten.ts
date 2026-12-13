@@ -38,7 +38,14 @@ export interface Partij {
   kort: string
   kleur: string
   soort: 'landelijk' | 'lokaal' | 'overig'
+  /** Een gezamenlijke partij: de partijen waaruit ze bestaat. */
   onderdelen?: string[]
+  /**
+   * De samenvoeging van de onderdelen is aangekondigd. Zo'n partij krijgt ook een
+   * kansenkaart waar haar onderdelen nog apart meededen, en wie aan een onderdeel
+   * gekoppeld is mag die zien. Het veld staat er alleen als het geldt (nooit false).
+   */
+  vooruitblik?: true
   schrijfwijzen?: string[]
   lijsten: Record<string, VerwanteLijsten>
 }
@@ -225,7 +232,12 @@ export interface Kansonderdelen {
   /** Verschil met het eigen gemeentegemiddelde, in procentpunten en in stemmen die dat scheelt. */
   achterstand: { punten: number; stemmen: number }
   gat: { landelijk: number; verwacht: number; punten: number; stemmen: number; pool: number; verkiezingen: number } | null
-  mobilisatie: { uitval: number; thuisblijvers: number; aanhang: number; stemmen: number; pool: number } | null
+  /**
+   * `aanhang_geschat`: de laatste Kamerlijst was gezamenlijk; de aanhang is dan het
+   * aandeel van die lijst in de buurt, verdeeld naar de raadsstemmen van de partijen daar.
+   */
+  mobilisatie: { uitval: number; thuisblijvers: number; aanhang: number; aanhang_geschat?: boolean; stemmen: number; pool: number } | null
+  /** Leeg als de partij bij de vorige raadsverkiezing op een gezamenlijke lijst stond; de reden staat bij de kanttekeningen. */
   trend: { punten: number; relatief: number | null } | null
   beweeglijkheid: number | null
 }
@@ -239,6 +251,8 @@ export interface Kansbuurt {
   geldig: number
   stemmen: number
   aandeel: number
+  /** Alleen op de kaart van een samenvoeging: wat elk onderdeel hier aan de optelsom bijdraagt. */
+  bijdragen?: { id: string; stemmen: number }[] | null
   onderdelen: Kansonderdelen
   winbaar: number
   mobiliseerbaar: number
@@ -248,10 +262,35 @@ export interface Kansbuurt {
   kanttekeningen: string[]
 }
 
+/** Eén behoudscenario: de onderdelen als één lijst, met dit deel van hun opgetelde stemmen. */
+export interface Behoudscenario {
+  /** 1 = elke kiezer van de onderdelen stemt op de gezamenlijke lijst. */
+  behoud: number
+  stemmen: number
+  zetels: number
+  tot_volgende_zetel: number | null
+  marge_laatste_zetel: number | null
+}
+
+/** Vooruitblik op een aangekondigde samenvoeging: de onderdelen deden bij de laatste raadsverkiezing nog apart mee. */
+export interface Samenvoeging {
+  onderdelen: { id: string; naam: string; stemmen: number; zetels: number | null }[]
+  zetels_apart: number | null
+  /** Leeg als de uitslag geen zetelverdeling heeft. */
+  scenarios: Behoudscenario[]
+  toelichting: string
+}
+
+// De velden met een vraagteken schrijft de pijplijn sinds de vooruitblik altijd;
+// een kaart van daarvoor heeft ze niet, en de pagina leest dat als 'leeg'.
 export interface Kansen {
   gemeente: string
   partij: { id: string; naam: string; soort?: string }
+  /** `landelijk`: alleen verkiezingen waar de stemmen zuiver van deze partij zijn (eigen lijst, of de optelsom van haar onderdelen). */
   verkiezingen: { nu: string; vorige: string | null; landelijk: string[]; kamer: string | null }
+  /** De landelijke verkiezingen die voor deze partij zijn afgevallen omdat ze daar op een gezamenlijke lijst stond, en welke. */
+  gezamenlijk_landelijk?: { partij: string; naam: string; verkiezingen: string[] } | null
+  samenvoeging?: Samenvoeging | null
   gemeentecijfers: {
     stemmen: number
     aandeel: number | null
@@ -261,6 +300,11 @@ export interface Kansen {
     trend: number | null
     uitval: number | null
     beweeglijkheid: number | null
+    /**
+     * Op de kaart van een samenvoeging is `aantal` de som van de zetels van de
+     * onderdelen, terwijl de marges uit het scenario met volledig behoud komen:
+     * die horen bij de zetels als één lijst, niet bij `aantal`.
+     */
     zetels: { aantal: number | null; raad: number; tot_volgende_zetel: number | null; marge_laatste_zetel: number | null } | null
   }
   regels: { sterk_vanaf: number; drempel_stemmen: number; weinig_stemmen: number; matig_stemmen: number }
@@ -277,6 +321,11 @@ export interface Toegang {
   partij: string | null
   partijNaam?: string | null
   rol: string
+  /**
+   * Geen eigen koppeling: de kaart van een aangekondigde samenvoeging die
+   * meekomt met een koppeling aan deze onderdelen. Altijd alleen kijken.
+   */
+  viaOnderdelen?: string[]
 }
 
 /** Het antwoord van /api/ik (deploy/api/accountroutes.mjs). */

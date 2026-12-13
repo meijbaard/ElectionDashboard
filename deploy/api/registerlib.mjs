@@ -1,8 +1,10 @@
 // Welke gemeenten en partijen bestaan er? Dat staat niet in de database maar
 // in de openbare data die de pijplijn schrijft (data/index.json en de
 // manifesten). De api leest die map alleen-lezen en houdt er twee dingen mee
-// bij: de tabel `gemeenten` (een vaste sleutel voor koppelingen), en de lijst
-// van partijen waarvoor een uitnodiging mag worden gemaakt.
+// bij: de tabel `gemeenten` (een vaste sleutel voor koppelingen), en per
+// gemeente de partijen met een campagnedeel: voor die partijen mag een
+// uitnodiging worden gemaakt, en daaruit volgt wie de kaart van een
+// aangekondigde samenvoeging mag zien.
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -10,16 +12,45 @@ import { isDeel } from './toegangslib.mjs';
 
 const VERS_MS = 60_000;
 
-/** De partijen waarvoor de pijplijn een campagnedeel maakt: een eigen lijst bij
- *  de laatste raadsverkiezing. Dezelfde regel als partijenMetDashboard in de
- *  schil (app/src/stores/sessie.ts) en kies_verkiezingen in pijplijn/kansen.py. */
+/** Maakt de pijplijn voor deze partij een campagnedeel (kansenkaart)? `raadId`
+ *  is de laatste raadsverkiezing. Twee gevallen: een eigen lijst bij die
+ *  verkiezing, of een aangekondigde samenvoeging (`vooruitblik`) waarvan de
+ *  onderdelen toen nog apart meededen. Een combinatie die alleen als optelsom
+ *  bestaat en niet samengaat, krijgt er geen.
+ *
+ *  Deze regel staat op drie plekken en moet overal gelijk zijn:
+ *  heeft_campagnedeel in pijplijn/kansen.py, hier, en partijenMetDashboard in
+ *  de schil (app/src/stores/sessie.ts). Loopt hij hier achter, dan weigert de
+ *  poort een kaart die de pijplijn wel heeft gemaakt, of andersom. */
+export function heeftCampagnedeel(partij, raadId) {
+  const lijst = partij?.lijsten?.[raadId];
+  if (!lijst) return false;
+  if (!lijst.via) return true;
+  return partij.vooruitblik === true && lijst.via === 'onderdelen';
+}
+
+/** De partijen met een campagnedeel, in de volgorde van het manifest:
+ *  [{ id, naam, onderdelen?, vooruitblik? }]. `onderdelen` staat er alleen bij
+ *  een gezamenlijke partij, `vooruitblik: true` alleen bij een aangekondigde
+ *  samenvoeging (nooit false, net als in het manifest). De toegangsregels
+ *  (toegangslib.mjs) lezen daaruit wie de gezamenlijke kaart mag zien. */
 export function partijenMetCampagnedeel(manifest) {
   const raad = (manifest?.verkiezingen ?? []).filter((v) => v.soort === 'GR');
   const laatste = raad[raad.length - 1]?.id;
   if (!laatste) return [];
   return (manifest.partijen ?? [])
-    .filter((p) => isDeel(p.id) && p.lijsten?.[laatste] && !p.lijsten[laatste].via)
-    .map((p) => ({ id: p.id, naam: String(p.naam ?? p.id) }));
+    .filter((p) => isDeel(p?.id) && heeftCampagnedeel(p, laatste))
+    .map((p) => {
+      const uit = { id: p.id, naam: String(p.naam ?? p.id) };
+      // Alleen wat de vorm van een partij-id heeft: een onderdeel wordt later
+      // met de partij van een koppeling vergeleken.
+      const onderdelen = Array.isArray(p.onderdelen) ? p.onderdelen.filter(isDeel) : [];
+      if (onderdelen.length) uit.onderdelen = onderdelen;
+      // Alleen letterlijk `true` telt: een vooruitblik geeft de leden van de
+      // onderdelen toegang, dus bij twijfel is het er geen.
+      if (p.vooruitblik === true && onderdelen.length) uit.vooruitblik = true;
+      return uit;
+    });
 }
 
 export function maakRegister(dataMap, { nu = () => Date.now(), lees = readFile } = {}) {
@@ -49,6 +80,12 @@ export function maakRegister(dataMap, { nu = () => Date.now(), lees = readFile }
     return stand.gemeenten;
   }
 
+  /** De partijen met een campagnedeel in deze gemeente. Is het manifest niet
+   *  te lezen, dan blijft de vorige stand gelden, en zonder vorige stand is de
+   *  lijst leeg: er is dan niemand uit te nodigen en er volgt geen toegang tot
+   *  een gezamenlijke kaart uit. De vorige stand en niet meteen leeg, omdat
+   *  het oordeel een minuut blijft staan: een pijplijn die net schrijft zou
+   *  anders leden een minuut lang buiten hun gezamenlijke kaart houden. */
   async function partijenVan(slug) {
     if (!isDeel(slug)) return [];
     const vorige = partijenStand.get(slug);

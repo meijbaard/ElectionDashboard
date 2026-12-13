@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Aantekeningen from '../components/Aantekeningen.vue'
 import BronVermelding from '../components/BronVermelding.vue'
 import VerkiezingKiezer from '../components/VerkiezingKiezer.vue'
 import Zetelbalk, { type Zetelblok } from '../components/Zetelbalk.vue'
 import { decimaal, getal, procent } from '../lib/opmaak.ts'
+import { aangekondigd, samenNaarAdres, samenUitAdres, zelfdeLijsten } from '../lib/samen.ts'
 import { marges, stelselVoor, verdeel } from '../lib/zetels.ts'
 import { useGemeente } from '../stores/gemeente.ts'
 
 const winkel = useGemeente()
+const route = useRoute()
+const router = useRouter()
 
 const isRaad = computed(() => winkel.verkiezing?.soort === 'GR' && !!winkel.uitslag?.zetels)
 /** Het zetelaantal van de raad: van deze raadsverkiezing, anders van de laatste. */
@@ -66,7 +70,37 @@ const officieleBlokken = computed<Zetelblok[]>(() => tabel.value.map((r) => ({
 // --- Wat als: ander zetelaantal, lijsten samen ---
 const simZetels = ref(0)
 const samen = ref<number[]>([])
-watch([() => winkel.verkiezingId, () => winkel.slug, raadszetels], () => { simZetels.value = raadszetels.value; samen.value = [] }, { immediate: true })
+
+// De keuze staat ook in het adres, als partij-id's (?samen=groenlinks,pvda):
+// zo is 'deze partijen als één lijst' een link die je kunt delen. Een partij-id
+// geldt bij elke verkiezing; wat bij de gekozen verkiezing niet apart meedeed
+// wordt overgeslagen, maar blijft in het adres staan tot de bezoeker zelf iets
+// kiest. Wisselt die van verkiezing, dan gaat de keuze mee waar ze past.
+const partijlijst = computed(() => winkel.manifest?.partijen ?? [])
+const lijstnrs = computed(() => regels.value.map((r) => r.nr))
+const uitAdres = () => (winkel.verkiezingId ? samenUitAdres(route.query.samen, partijlijst.value, winkel.verkiezingId, lijstnrs.value) : [])
+watch([() => winkel.verkiezingId, () => winkel.slug, raadszetels], () => { simZetels.value = raadszetels.value; samen.value = uitAdres() }, { immediate: true })
+// Terug-knop, of een adres dat met de hand is aangepast.
+watch(() => route.query.samen, () => {
+  const nrs = uitAdres()
+  if (!zelfdeLijsten(nrs, samen.value)) samen.value = nrs
+})
+// Alleen schrijven als de bezoeker iets anders koos dan het adres al zegt.
+// Daardoor schrijft een wissel van verkiezing hier niets en botst dit niet met
+// de GemeenteSchil, die op dat moment ?v= bijwerkt.
+watch(samen, (nrs) => {
+  if (!winkel.verkiezingId || zelfdeLijsten(nrs, uitAdres())) return
+  const query = { ...route.query }
+  const tekst = samenNaarAdres(nrs, partijlijst.value, winkel.verkiezingId)
+  if (tekst) query.samen = tekst
+  else delete query.samen
+  router.replace({ query })
+})
+
+/** Aangekondigde samenvoegingen waarvan de partijen bij deze verkiezing nog apart meededen: één klik in plaats van vinkjes zoeken. */
+const knoppen = computed(() => (winkel.verkiezingId ? aangekondigd(partijlijst.value, winkel.verkiezingId, lijstnrs.value) : [])
+  .map((a) => ({ ...a, aan: zelfdeLijsten(a.nrs, samen.value), delen: a.onderdelen.map((o) => o.naam).join(' + ') })))
+function kiesSamenvoeging(nrs: number[], aan: boolean) { samen.value = aan ? [] : [...nrs] }
 const geldigAantal = computed(() => Number.isInteger(simZetels.value) && simZetels.value >= 1 && simZetels.value <= 150)
 const gewijzigd = computed(() => simZetels.value !== raadszetels.value || samen.value.length >= 2)
 
@@ -78,8 +112,11 @@ const simRegels = computed<Simregel[]>(() => {
   }))
   if (samen.value.length < 2) return los
   const delen = regels.value.filter((r) => samen.value.includes(r.nr)).sort((a, b) => b.stemmen - a.stemmen)
+  // Precies de lijsten van een aangekondigde samenvoeging: dan heeft de gezamenlijke lijst al een naam en een kleur.
+  const bekend = knoppen.value.find((k) => k.aan)?.partij
+  const plus = delen.map((d) => d.kort).join(' + ')
   return [...los, {
-    sleutel: 'samen', naam: delen.map((d) => d.kort).join(' + '), kort: delen.map((d) => d.kort).join(' + '), kleur: delen[0].kleur,
+    sleutel: 'samen', naam: bekend?.naam ?? plus, kort: bekend?.kort ?? plus, kleur: bekend?.kleur ?? delen[0].kleur,
     stemmen: delen.reduce((a, d) => a + d.stemmen, 0),
     kandidaten: delen.every((d) => d.kandidaten !== undefined) ? delen.reduce((a, d) => a + d.kandidaten!, 0) : undefined,
     nu: delen.reduce((a, d) => a + (nu.get(d.nr) ?? 0), 0), nrs: delen.map((d) => d.nr),
@@ -203,8 +240,23 @@ const metTeken = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` :
               </label>
             </div>
           </div>
+          <div v-if="knoppen.length" class="veld">
+            <span id="aangekondigdlabel">Aangekondigde samenvoeging</span>
+            <div class="pillen" role="group" aria-labelledby="aangekondigdlabel">
+              <button
+                v-for="k in knoppen" :key="k.partij.id" type="button" class="knop" :aria-pressed="k.aan" :title="`${k.partij.naam}: ${k.delen}`"
+                @click="kiesSamenvoeging(k.nrs, k.aan)"
+              >
+                <span class="stip" :style="{ background: k.partij.kleur }"></span>{{ k.partij.kort }} als één lijst
+              </button>
+            </div>
+          </div>
           <button v-if="gewijzigd" type="button" class="knop" @click="simZetels = raadszetels; samen = []">Terugzetten</button>
         </div>
+        <p v-for="k in knoppen.filter((x) => x.aan)" :key="k.partij.id" class="toelichting" style="margin-top: 10px">
+          {{ k.partij.naam }} bestaat hier uit {{ k.delen }}, die bij deze verkiezing nog apart meededen. De optelsom is een bovengrens:
+          een samenvoeging houdt zelden elke kiezer vast.
+        </p>
 
         <p v-if="!geldigAantal" class="melding" role="alert">Vul een heel aantal zetels in van 1 tot 150.</p>
         <template v-else-if="sim">

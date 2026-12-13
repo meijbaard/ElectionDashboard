@@ -19,7 +19,7 @@ import {
   totpVoorstel, totpBewaar, passkeyRegistratieOpties, passkeyBewaar,
 } from './inlogkern.mjs';
 import { koppelingenVan } from './koppelinglib.mjs';
-import { beheerBereik } from './toegangslib.mjs';
+import { beheerBereik, meekomendeKaarten } from './toegangslib.mjs';
 import { beveiligingMail } from './maillib.mjs';
 
 export function accountRoutes(app, c) {
@@ -47,11 +47,28 @@ export function accountRoutes(app, c) {
     const g = req.gebruiker;
     const koppelingen = await koppelingenVan(db, g.id);
     const beheerder = g.platformrol === 'admin';
-    // De naam van de partij erbij, zodat de schil geen kenmerk hoeft te tonen.
+    // Wat dit account mag zien: per koppeling één regel, met de naam van de
+    // partij erbij zodat de schil geen kenmerk hoeft te tonen. Daarachter,
+    // per gemeente, de gezamenlijke kaarten die uit die koppelingen volgen
+    // (een aangekondigde samenvoeging waar de eigen partij een onderdeel van
+    // is). Zo'n regel draagt `viaOnderdelen` en is altijd alleen kijken
+    // ('partij_lid'), ook voor wie zijn eigen partij beheert: er hoort geen
+    // koppeling bij, dus er valt niets mee te beheren of in te trekken.
     const toegang = [];
-    for (const k of koppelingen) {
-      const partijNaam = k.partij ? (await c.register.partijenVan(k.gemeente)).find((p) => p.id === k.partij)?.naam ?? null : null;
-      toegang.push({ gemeente: k.gemeente, gemeenteNaam: k.gemeenteNaam, partij: k.partij, partijNaam, rol: k.rol });
+    const gemeenten = [...new Set(koppelingen.map((k) => k.gemeente))];
+    for (const slug of gemeenten) {
+      const hier = koppelingen.filter((k) => k.gemeente === slug);
+      const partijen = await c.register.partijenVan(slug);
+      for (const k of hier) {
+        const partijNaam = k.partij ? partijen.find((p) => p.id === k.partij)?.naam ?? null : null;
+        toegang.push({ gemeente: k.gemeente, gemeenteNaam: k.gemeenteNaam, partij: k.partij, partijNaam, rol: k.rol });
+      }
+      for (const kaart of meekomendeKaarten(koppelingen, slug, partijen)) {
+        toegang.push({
+          gemeente: slug, gemeenteNaam: hier[0].gemeenteNaam, partij: kaart.partij, partijNaam: kaart.naam,
+          rol: 'partij_lid', viaOnderdelen: kaart.via,
+        });
+      }
     }
     res.json({
       ingelogd: true,
@@ -60,7 +77,9 @@ export function accountRoutes(app, c) {
       beheerder,
       toegang,
       // Mag dit account mensen uitnodigen? Stuurt alleen of de schil dat deel
-      // van de pagina Account toont; de routes toetsen het zelf opnieuw.
+      // van de pagina Account toont; de routes toetsen het zelf opnieuw. Uit
+      // de koppelingen, niet uit `toegang`: een gezamenlijke kaart die
+      // meekomt, maakt niemand beheerder.
       beheert: beheerder || beheerBereik(koppelingen).size > 0,
       herbevestigd: req.sessie.herbevestigd,
       factoren: await factorenVan(c, g.id),

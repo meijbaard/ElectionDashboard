@@ -3,6 +3,8 @@
  "verkiezingen": [ { "id": "GR2026", "soort": "GR" } ],
  "partijen": [
   { "id": "lokaal-belang", "naam": "Lokaal Belang", "lijsten": { "GR2026": { "nrs": [1] } } },
-  { "id": "dorpspartij", "naam": "Dorpspartij", "lijsten": { "GR2026": { "nrs": [2] } } }
+  { "id": "dorpspartij", "naam": "Dorpspartij", "lijsten": { "GR2026": { "nrs": [2] } } },
+  { "id": "dorp-en-belang", "naam": "Dorp en Belang", "onderdelen": ["lokaal-belang", "dorpspartij"],
+    "lijsten": { "GR2026": { "nrs": [1, 2], "via": "onderdelen" } } }
  ]
 }

@@ -34,6 +34,28 @@ browser ─▶ proxy (TLS) ─▶ nginx ─┬─ /              de schil       
   nadat de api heeft gezegd dat deze sessie dat bestand mag hebben. Geen sessie: 401. Geen
   toegang tot deze gemeente of partij: 403. Is de api onbereikbaar, dan is het campagnedeel
   dicht (503); het openbare deel werkt door.
+- **Een aangekondigde samenvoeging.** Gaan partijen samen verder, dan staat dat in de
+  openbare data: in het manifest heeft de combinatie `onderdelen` en `vooruitblik: true`. De
+  pijplijn maakt dan ook voor de combinatie een kansenkaart, uit de opgetelde uitslagen van
+  de onderdelen. Wie aan een onderdeel is gekoppeld, mag die gezamenlijke kaart zien. Verder
+  gaat het niet:
+  - de kaart van het andere onderdeel blijft dicht (403);
+  - een koppeling aan de combinatie zelf geeft alleen de gezamenlijke kaart, niet die van de
+    onderdelen;
+  - een combinatie zonder `vooruitblik` (een optelsom die niet samengaat) heeft geen
+    campagnedeel en is voor de poort een onbekende partij;
+  - het is alleen kijken. Wie een onderdeel beheert, laat geen leden toe bij de combinatie of
+    bij het andere onderdeel, en ziet niet wie daar is aangesloten. Iemand rechtstreeks aan de
+    combinatie koppelen doet de platformbeheerder, wie alle partijen in de gemeente beheert,
+    of wie de platformbeheerder als beheerder van de combinatie heeft aangewezen.
+
+  De api leest de partijen per gemeente uit het manifest en ververst dat elke minuut. Is een
+  manifest niet te lezen, dan blijft de laatst gelezen stand gelden; is het nooit gelezen, dan
+  geldt alleen de koppeling zelf en gaat er geen gezamenlijke kaart open. Vervalt
+  `vooruitblik`, dan is de gezamenlijke kaart binnen een minuut dicht voor de leden van de
+  onderdelen. De regel voor wie een campagnedeel heeft staat op drie plekken en moet gelijk
+  blijven: `heeft_campagnedeel` in `pijplijn/kansen.py`, `heeftCampagnedeel` in
+  `api/registerlib.mjs` en `partijenMetDashboard` in `app/src/stores/sessie.ts`.
 - **Eén schrijver, zonder netwerk.** Alleen de dienst `pijplijn` schrijft in het afgeschermde
   volume; nginx leest het alleen. Die dienst leest de openbare data, haalt niets op en draait
   zonder netwerk (`network_mode: "none"`): hij kan dus ook niets naar buiten sturen.
@@ -45,7 +67,13 @@ browser ─▶ proxy (TLS) ─▶ nginx ─┬─ /              de schil       
 - **Wat de database bewaart.** Van sessies en eenmalige links alleen een hash; wachtwoorden
   met argon2id; het geheim van de code-app versleuteld met `SLEUTEL_SECRET`.
 - **De schil verbergt alleen.** Menu's en knoppen volgen wat `/api/ik` zegt, maar of iemand
-  iets krijgt of mag wijzigen beslist de api bij elk verzoek opnieuw.
+  iets krijgt of mag wijzigen beslist de api bij elk verzoek opnieuw. In `toegang` staat per
+  koppeling één regel (`gemeente`, `partij`, `rol`; een lege partij is alle partijen), en
+  daarachter per gemeente de gezamenlijke kaarten die uit die koppelingen volgen. Zo'n regel
+  heeft dezelfde vorm, met `rol: "partij_lid"` en `viaOnderdelen`: de eigen partijen waar de
+  toegang uit volgt. De beheerlijsten (wie heeft hier toegang, alle accounts,
+  `scripts/gebruiker.mjs lijst`) tonen alleen de koppelingen zelf: dat is wat je kunt
+  toekennen en intrekken.
 
 ## Uitrol in stappen
 
@@ -148,12 +176,18 @@ Bouwt dezelfde compose met verzonnen gemeenten (Voorbeeldstad, Proefdorp) op poo
 en vraagt van buitenaf, door nginx heen. Openbaar: de schil en de data zijn open, ook de
 voorkeurstemmen, zonder sessie en met de api gestopt. Het campagnedeel: zonder sessie 401,
 andere partij of gemeente 403, eigen partij 200, omwegen in het pad dicht, api gestopt 503.
+De gezamenlijke kaart van een aangekondigde samenvoeging: een lid van een onderdeel krijgt
+200 op de combinatie en 403 op het andere onderdeel, een lid van alleen de combinatie 403
+op beide onderdelen, en een combinatie zonder vooruitblik gedraagt zich als een onbekende
+partij.
 En de grens ertussen: een afgeschermd bestand is nooit via `/data/` te halen, ook niet door
 wie het via `/partij-data/` wel mag hebben. Alles wordt na afloop opgeruimd. CI draait dit
 bij elke push.
 
-De api-toetsen draaien zonder database voor de pure regels, en met een database de hele
-keten van uitnodiging tot poort:
+De api-toetsen draaien zonder database voor de pure regels (`toegangslib.test.mjs`) en
+voor de routes die toegang tonen of toekennen, met een nagebootste database
+(`toegangsroutes.test.mjs`). Met een database draait ook de hele keten van uitnodiging tot
+poort (`keten.test.mjs`):
 
 ```bash
 docker run -d --name toetsdb -e MARIADB_RANDOM_ROOT_PASSWORD=1 -e MARIADB_DATABASE=verkiezingen_toets \

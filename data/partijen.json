@@ -33,13 +33,14 @@
   },
   {
    "id": "groenlinks-pvda",
-   "naam": "GroenLinks-PvdA",
-   "kort": "GL-PvdA",
+   "naam": "PRO (GroenLinks-PvdA)",
+   "kort": "PRO",
    "kleur": "#DA127D",
    "onderdelen": [
     "groenlinks",
     "pvda"
-   ]
+   ],
+   "vooruitblik": true
   },
   {
    "id": "sp",

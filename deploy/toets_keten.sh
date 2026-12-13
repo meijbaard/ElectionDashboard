@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # De ketentoets: de hele stack (nginx, api, database, schil) met verzonnen
 # gemeenten, en dan van buitenaf, door nginx heen, toetsen dat het
-# campagnedeel dicht zit voor wie er niet bij hoort en dat de openbare data,
-# ook de voorkeurstemmen, zonder inlog te lezen is. Wat hier slaagt, geldt
+# campagnedeel dicht zit voor wie er niet bij hoort (ook rond de gezamenlijke
+# kaart van een aangekondigde samenvoeging) en dat de openbare data, ook de
+# voorkeurstemmen, zonder inlog te lezen is. Wat hier slaagt, geldt
 # voor de configuratie zoals die op de server draait: dezelfde compose,
 # dezelfde nginx-map, dezelfde images.
 #
@@ -43,7 +44,16 @@ JSON
 # Elk afgeschermd bestand draagt zijn eigen merk: de toets weet zo van elk
 # antwoord van wie het is. De namen zijn die van campagneplanning; een
 # bestand met kandidaten hoort hier niet meer, dat is openbare data.
-for deel in voorbeeldstad/lokaal-belang voorbeeldstad/dorpspartij proefdorp/lokaal-belang; do
+#
+# samen-verder is in Voorbeeldstad een aangekondigde samenvoeging van Lokaal
+# Belang en de Dorpspartij (api/testdata): de pijplijn maakt daar een
+# gezamenlijke kaart voor, en de leden van de onderdelen mogen die zien.
+# oud-verbond is een combinatie zonder vooruitblik. Daar maakt de pijplijn
+# geen kaart voor; het bestand staat hier toch, om te toetsen dat de poort
+# het dicht houdt en niet alleen het ontbreken ervan. Voor dorp-en-belang in
+# Proefdorp (ook zonder vooruitblik) staat er niets, zoals op de server.
+for deel in voorbeeldstad/lokaal-belang voorbeeldstad/dorpspartij proefdorp/lokaal-belang \
+            voorbeeldstad/samen-verder voorbeeldstad/oud-verbond; do
   mkdir -p "$MAP/afgeschermd/gemeenten/$deel"
   for bestand in kansen planning; do
     printf '{"merk":"afgeschermd:%s/%s"}\n' "$deel" "$bestand" > "$MAP/afgeschermd/gemeenten/$deel/$bestand.json"

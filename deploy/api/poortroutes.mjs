@@ -1,7 +1,7 @@
 // De poort op de afgeschermde bestanden, en de gezondheidscheck.
 
 import { netjes } from './inlogkern.mjs';
-import { beoordeelPartijPad } from './toegangslib.mjs';
+import { beoordeelPartijPad, ontleedPartijPad } from './toegangslib.mjs';
 import { koppelingenVan } from './koppelinglib.mjs';
 
 export function poortRoutes(app, c) {
@@ -21,9 +21,17 @@ export function poortRoutes(app, c) {
   // interne subrequest komt hier, met koppen die nginx zelf heeft gezet.
   app.get('/api/partijcheck', netjes(async (req, res) => {
     if (!req.gebruiker) return res.status(401).end();
-    const pad = req.headers['x-original-path'];
+    const kop = req.headers['x-original-path'];
+    const pad = typeof kop === 'string' ? kop : '';
     const koppelingen = req.gebruiker.platformrol === 'admin' ? [] : await koppelingenVan(c.db, req.gebruiker.id);
-    const oordeel = beoordeelPartijPad(typeof pad === 'string' ? pad : '', req.gebruiker, koppelingen);
+    // De partijen van de gemeente uit het pad, voor de gezamenlijke kaart
+    // (toegangslib.mjs). Het register wordt alleen gevraagd naar een gemeente
+    // waar dit account een koppeling heeft: alleen daar kan er iets uit
+    // volgen, en zo laat een zelfbedacht pad de api geen bestanden zoeken.
+    const doel = ontleedPartijPad(pad);
+    const partijen = doel && koppelingen.some((k) => k.gemeente === doel.slug)
+      ? await c.register.partijenVan(doel.slug) : [];
+    const oordeel = beoordeelPartijPad(pad, req.gebruiker, koppelingen, partijen);
     res.status(oordeel === 'open' ? 204 : 403).end();
   }));
 }

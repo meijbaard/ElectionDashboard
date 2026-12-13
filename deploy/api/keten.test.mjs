@@ -351,8 +351,12 @@ describe('de keten tegen een echte database', { skip: heeftDb ? false : 'geen TO
     const bereik = (await beheer.get('/api/beheer/bereik')).json;
     assert.equal(bereik.beheerder, true);
     assert.deepEqual(bereik.gemeenten.map((g) => g.slug), ['proefdorp', 'voorbeeldstad']);
-    assert.deepEqual(bereik.gemeenten[1].partijen.map((p) => p.id), ['lokaal-belang', 'dorpspartij'],
-      'een partij die bij de laatste raadsverkiezing niet meedeed heeft geen campagnedeel');
+    assert.deepEqual(bereik.gemeenten[1].partijen.map((p) => p.id), ['lokaal-belang', 'dorpspartij', 'samen-verder'],
+      'een partij die bij de laatste raadsverkiezing niet meedeed heeft geen campagnedeel, een combinatie zonder vooruitblik ook niet');
+    assert.deepEqual(bereik.gemeenten[1].partijen[2],
+      { id: 'samen-verder', naam: 'Samen Verder', onderdelen: ['lokaal-belang', 'dorpspartij'], vooruitblik: true });
+    assert.deepEqual(bereik.gemeenten[0].partijen.map((p) => p.id), ['lokaal-belang', 'dorpspartij'],
+      'in Proefdorp is dezelfde combinatie niet aangekondigd');
 
     const mensen = [
       ['voorbeeldstad', { email: 'anna@voorbeeld.nl', naam: 'Anna Lokaal', rol: 'partij_beheerder', partij: 'lokaal-belang' }],
@@ -369,6 +373,9 @@ describe('de keten tegen een echte database', { skip: heeftDb ? false : 'geen TO
     }
     // Wat niet bestaat of niet klopt, wordt geweigerd.
     assert.equal((await nodigUit(beheer, 'voorbeeldstad', { email: 'x@voorbeeld.nl', naam: 'X Ix', rol: 'partij_lid', partij: 'oude-partij' })).status, 403);
+    // Een combinatie zonder vooruitblik heeft geen campagnedeel, ook niet voor de platformbeheerder.
+    assert.equal((await nodigUit(beheer, 'voorbeeldstad', { email: 'x@voorbeeld.nl', naam: 'X Ix', rol: 'partij_lid', partij: 'oud-verbond' })).status, 403);
+    assert.equal((await nodigUit(beheer, 'proefdorp', { email: 'x@voorbeeld.nl', naam: 'X Ix', rol: 'partij_lid', partij: 'dorp-en-belang' })).status, 403);
     assert.equal((await nodigUit(beheer, 'voorbeeldstad', { email: 'x@voorbeeld.nl', naam: 'X Ix', rol: 'admin', partij: 'dorpspartij' })).status, 403);
     assert.equal((await nodigUit(beheer, 'voorbeeldstad', { email: 'geen adres', naam: 'X Ix', rol: 'partij_lid', partij: 'dorpspartij' })).status, 400);
     assert.equal((await nodigUit(beheer, 'voorbeeldstad', { email: 'x@voorbeeld.nl', naam: '', rol: 'partij_lid', partij: 'dorpspartij' })).status, 400);
@@ -381,23 +388,36 @@ describe('de keten tegen een echte database', { skip: heeftDb ? false : 'geen TO
     const petra = await neemAan('petra@voorbeeld.nl');
     const griffie = await neemAan('griffie@voorbeeld.nl');
 
-    assert.deepEqual((await anna.get('/api/ik')).json.toegang,
-      [{ gemeente: 'voorbeeldstad', gemeenteNaam: 'Voorbeeldstad', partij: 'lokaal-belang', partijNaam: 'Lokaal Belang', rol: 'partij_beheerder' }]);
+    // Lokaal Belang gaat in Voorbeeldstad samen verder met de Dorpspartij: de
+    // gezamenlijke kaart komt mee, als alleen kijken.
+    assert.deepEqual((await anna.get('/api/ik')).json.toegang, [
+      { gemeente: 'voorbeeldstad', gemeenteNaam: 'Voorbeeldstad', partij: 'lokaal-belang', partijNaam: 'Lokaal Belang', rol: 'partij_beheerder' },
+      { gemeente: 'voorbeeldstad', gemeenteNaam: 'Voorbeeldstad', partij: 'samen-verder', partijNaam: 'Samen Verder', rol: 'partij_lid', viaOnderdelen: ['lokaal-belang'] },
+    ]);
+    assert.deepEqual((await petra.get('/api/ik')).json.toegang,
+      [{ gemeente: 'proefdorp', gemeenteNaam: 'Proefdorp', partij: 'lokaal-belang', partijNaam: 'Lokaal Belang', rol: 'partij_lid' }],
+      'zonder aangekondigde samenvoeging komt er niets bij');
     assert.equal((await anna.get('/api/ik')).json.beheerder, false);
     assert.equal((await daan.get('/api/ik')).json.beheert, false);
 
     // Wie mag welk bestand? Elke combinatie van bezoeker, gemeente en partij.
+    // De laatste drie kolommen zijn combinaties. Alleen samen-verder is een
+    // aangekondigde samenvoeging: die kaart zien ook de leden van de
+    // onderdelen. oud-verbond en dorp-en-belang hebben geen campagnedeel en
+    // zijn voor de poort een onbekende partij. (Wie alles in de gemeente mag
+    // zien krijgt ook daar 204 van de poort; nginx vindt dan geen bestand.)
     const verwacht = [
-      //            voorbeeldstad                proefdorp
-      //            lokaal-belang  dorpspartij   lokaal-belang  dorpspartij
-      [beheer,  [204, 204, 204, 204]],
-      [anna,    [204, 403, 403, 403]],
-      [daan,    [403, 204, 403, 403]],
-      [petra,   [403, 403, 204, 403]],
-      [griffie, [403, 403, 204, 204]],
-      [bezoeker(), [401, 401, 401, 401]],
+      //            voorbeeldstad                proefdorp                    voorbeeldstad               proefdorp
+      //            lokaal-belang  dorpspartij   lokaal-belang  dorpspartij   samen-verder  oud-verbond   dorp-en-belang
+      [beheer,  [204, 204, 204, 204, 204, 204, 204]],
+      [anna,    [204, 403, 403, 403, 204, 403, 403]],
+      [daan,    [403, 204, 403, 403, 204, 403, 403]],
+      [petra,   [403, 403, 204, 403, 403, 403, 403]],
+      [griffie, [403, 403, 204, 204, 403, 403, 204]],
+      [bezoeker(), [401, 401, 401, 401, 401, 401, 401]],
     ];
-    const doelen = [['voorbeeldstad', 'lokaal-belang'], ['voorbeeldstad', 'dorpspartij'], ['proefdorp', 'lokaal-belang'], ['proefdorp', 'dorpspartij']];
+    const doelen = [['voorbeeldstad', 'lokaal-belang'], ['voorbeeldstad', 'dorpspartij'], ['proefdorp', 'lokaal-belang'], ['proefdorp', 'dorpspartij'],
+      ['voorbeeldstad', 'samen-verder'], ['voorbeeldstad', 'oud-verbond'], ['proefdorp', 'dorp-en-belang']];
     for (const [wie, statussen] of verwacht) {
       const gekregen = [];
       for (const [slug, partij] of doelen) gekregen.push((await check(wie, slug, partij)).status);
@@ -411,6 +431,9 @@ describe('de keten tegen een echte database', { skip: heeftDb ? false : 'geen TO
       '/partij-data/voorbeeldstad//dorpspartij/kansen.json',
       '/partij-data/voorbeeldstad/kansen.json',
       '/partij-data/voorbeeldstad/lokaal-belang/',
+      // Via de gezamenlijke kaart, die Anna wel mag zien, naar die van het andere onderdeel.
+      '/partij-data/voorbeeldstad/samen-verder/../dorpspartij/kansen.json',
+      '/partij-data/voorbeeldstad/samen-verder/%2e%2e/oud-verbond/kansen.json',
     ]) {
       assert.equal((await anna.get('/api/partijcheck', { 'X-Original-Path': omweg })).status, 403, omweg);
     }
@@ -511,6 +534,82 @@ describe('de keten tegen een echte database', { skip: heeftDb ? false : 'geen TO
     assert.equal(accounts.find((a) => a.email === 'petra@voorbeeld.nl').toegang.length, 2);
     assert.equal(accounts.find((a) => a.email === 'beheer@voorbeeld.nl').isZelf, true);
     for (const a of accounts) assert.equal('wachtwoord_hash' in a || 'totp_geheim' in a || 'backup_codes' in a, false);
+  });
+
+  test('een aangekondigde samenvoeging: een onderdeel ziet de gezamenlijke kaart, en verder niets', async () => {
+    const beheer = await logIn('beheer@voorbeeld.nl');
+    const anna = await logIn('anna@voorbeeld.nl');       // beheerder van Lokaal Belang in Voorbeeldstad
+    const daan = await logIn('daan@voorbeeld.nl');       // lid van de Dorpspartij in Voorbeeldstad
+    const petra = await logIn('petra@voorbeeld.nl');     // lid van Lokaal Belang in Proefdorp én in Voorbeeldstad
+    const stad = { gemeente: 'voorbeeldstad', gemeenteNaam: 'Voorbeeldstad' };
+    const samen = (via) => ({ ...stad, partij: 'samen-verder', partijNaam: 'Samen Verder', rol: 'partij_lid', viaOnderdelen: via });
+    const statussen = async (wie, doelen) => {
+      const uit = [];
+      for (const [slug, partij] of doelen) uit.push((await check(wie, slug, partij)).status);
+      return uit;
+    };
+    const inDeStad = [['voorbeeldstad', 'lokaal-belang'], ['voorbeeldstad', 'dorpspartij'], ['voorbeeldstad', 'samen-verder'], ['voorbeeldstad', 'oud-verbond']];
+
+    // Rechtstreeks aan de combinatie koppelen: dat doet de platformbeheerder.
+    const r = await nodigUit(beheer, 'voorbeeldstad', { email: 'sam@voorbeeld.nl', naam: 'Sam Samen', rol: 'partij_lid', partij: 'samen-verder' });
+    assert.equal(r.status, 201, r.tekst);
+    const sam = await neemAan('sam@voorbeeld.nl');
+
+    // Lid van onderdeel A: de eigen kaart en de gezamenlijke, niet die van B.
+    assert.deepEqual(await statussen(anna, inDeStad), [204, 403, 204, 403]);
+    assert.deepEqual(await statussen(daan, inDeStad), [403, 204, 204, 403]);
+    // Lid van alleen de combinatie: de gezamenlijke kaart, niet die van A of B.
+    assert.deepEqual(await statussen(sam, inDeStad), [403, 403, 204, 403]);
+    assert.deepEqual((await sam.get('/api/ik')).json.toegang,
+      [{ ...stad, partij: 'samen-verder', partijNaam: 'Samen Verder', rol: 'partij_lid' }]);
+    assert.deepEqual((await daan.get('/api/ik')).json.toegang,
+      [{ ...stad, partij: 'dorpspartij', partijNaam: 'Dorpspartij', rol: 'partij_lid' }, samen(['dorpspartij'])]);
+    assert.equal((await daan.get('/api/ik')).json.beheert, false);
+    // De gemeente telt: Petra ziet de gezamenlijke kaart in Voorbeeldstad door
+    // haar koppeling dáár; in Proefdorp is dezelfde combinatie niet aangekondigd.
+    assert.equal((await check(petra, 'voorbeeldstad', 'samen-verder')).status, 204);
+    assert.equal((await check(petra, 'voorbeeldstad', 'dorpspartij')).status, 403);
+    assert.equal((await check(petra, 'proefdorp', 'dorp-en-belang')).status, 403);
+    assert.deepEqual((await petra.get('/api/ik')).json.toegang, [
+      { gemeente: 'proefdorp', gemeenteNaam: 'Proefdorp', partij: 'lokaal-belang', partijNaam: 'Lokaal Belang', rol: 'partij_lid' },
+      { ...stad, partij: 'lokaal-belang', partijNaam: 'Lokaal Belang', rol: 'partij_lid' },
+      samen(['lokaal-belang']),
+    ]);
+    // Wat de platformbeheerder over accounts ziet, zijn de koppelingen zelf.
+    const accounts = (await beheer.get('/api/beheer/gebruikers')).json.gebruikers;
+    assert.deepEqual(accounts.find((a) => a.email === 'daan@voorbeeld.nl').toegang.map((t) => t.partij), ['dorpspartij']);
+
+    // Kijken is geen beheren: de beheerder van een onderdeel laat niemand toe
+    // bij de combinatie of bij het andere onderdeel, en ziet daar niemand.
+    for (const deel of [{ partij: 'samen-verder', rol: 'partij_lid' }, { partij: 'samen-verder', rol: 'partij_beheerder' }, { partij: 'dorpspartij', rol: 'partij_lid' }]) {
+      const geweigerd = await nodigUit(anna, 'voorbeeldstad', { email: 'indringer@voorbeeld.nl', naam: 'In Dringer', ...deel });
+      assert.equal(geweigerd.status, 403, JSON.stringify(deel));
+    }
+    assert.equal((await db.query('SELECT COUNT(*) n FROM gebruikers WHERE email = ?', ['indringer@voorbeeld.nl']))[0].n, 0);
+    assert.deepEqual((await anna.get('/api/beheer/bereik')).json.gemeenten[0].partijen, [{ id: 'lokaal-belang', naam: 'Lokaal Belang' }]);
+    const lijst = (await anna.get('/api/beheer/gemeenten/voorbeeldstad/mensen')).json.mensen;
+    assert.deepEqual([...new Set(lijst.map((m) => m.partij))], ['lokaal-belang']);
+    assert.ok(!lijst.some((m) => m.email === 'sam@voorbeeld.nl'));
+    const alle = await db.query(
+      'SELECT k.id, u.email, k.partij FROM koppelingen k JOIN gebruikers u ON u.id = k.gebruiker_id JOIN gemeenten g ON g.id = k.gemeente_id');
+    const vanSam = alle.find((k) => k.email === 'sam@voorbeeld.nl').id;
+    assert.equal((await anna.vraag('DELETE', `/api/beheer/gemeenten/voorbeeldstad/mensen/${vanSam}`)).status, 404);
+    assert.equal((await anna.post(`/api/beheer/gemeenten/voorbeeldstad/mensen/${vanSam}/uitnodiging`)).status, 404);
+    assert.equal((await db.query('SELECT COUNT(*) n FROM koppelingen'))[0].n, alle.length, 'er is niets verwijderd');
+
+    // Een lid dat de beheerder van een onderdeel toelaat, ziet de gezamenlijke
+    // kaart erbij; wordt die ene koppeling ingetrokken, dan is ook die kaart
+    // meteen dicht.
+    assert.equal((await nodigUit(anna, 'voorbeeldstad', { email: 'lot@voorbeeld.nl', naam: 'Lot Lid', rol: 'partij_lid', partij: 'lokaal-belang' })).status, 201);
+    const lot = await neemAan('lot@voorbeeld.nl');
+    assert.deepEqual(await statussen(lot, inDeStad), [204, 403, 204, 403]);
+    const mensen = (await anna.get('/api/beheer/gemeenten/voorbeeldstad/mensen')).json.mensen;
+    const vanLot = mensen.find((m) => m.email === 'lot@voorbeeld.nl');
+    assert.equal((await anna.vraag('DELETE', `/api/beheer/gemeenten/voorbeeldstad/mensen/${vanLot.id}`)).status, 200);
+    assert.deepEqual(await statussen(lot, inDeStad), [403, 403, 403, 403]);
+    assert.deepEqual((await lot.get('/api/ik')).json.toegang, []);
+    // De koppeling van Sam aan de combinatie staat daar los van.
+    assert.equal((await check(sam, 'voorbeeldstad', 'samen-verder')).status, 204);
   });
 
   // ─── DE EIGEN BEVEILIGING ──────────────────────────────────────────────────
