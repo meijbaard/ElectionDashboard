@@ -20,7 +20,12 @@ partij elders al waarmaakt.
   gat            de partij zet haar landelijke aanhang hier slechter om in
                  raadsstemmen dan elders (alleen landelijke partijen)
   mobilisatie    de buurt blijft bij de raadsverkiezing vaker thuis dan de
-                 rest van de gemeente, en de partij heeft er aanhang
+                 rest van de gemeente, en de partij heeft er aanhang. Met twee
+                 scenario's in stemmen: 'gemiddelde' (de buurt komt op de uitval
+                 van de gemeente; dit is 'stemmen' en telt mee in het
+                 potentieel) en 'helft' (de buurt haalt de helft van haar
+                 thuisblijvers sinds de Kamerverkiezing terug, met de aanhang
+                 van de partij; alleen ter vergelijking)
   trend          winst of verlies sinds de vorige raadsverkiezing, naast die
                  van de gemeente
   beweeglijkheid hoeveel van de stemmen in de buurt van partij wisselde
@@ -268,7 +273,11 @@ def kies_verkiezingen(manifest, partij):
                 landelijk.append(laatste)
             elif partij["lijsten"][laatste["id"]].get("via") == "gezamenlijk":
                 afgevallen.append(laatste)
-    kamer = next((v for v in reversed(manifest["verkiezingen"]) if v["soort"] == "TK"), None)
+    # De Kamerverkiezing vóór deze raad (het manifest staat op datum), net als de tabel
+    # 'Raad tegenover Kamer' op de openbare pagina: thuisblijvers tegenover een latere
+    # Kamerverkiezing zouden kiezers tellen die pas daarna kwamen.
+    voor = manifest["verkiezingen"][:manifest["verkiezingen"].index(nu)]
+    kamer = next((v for v in reversed(voor) if v["soort"] == "TK"), None)
     return {"nu": nu, "vorige": vorige, "landelijk": landelijk, "afgevallen": afgevallen, "kamer": kamer}
 
 
@@ -530,13 +539,27 @@ def bereken(manifest, uitslagen, partij):
                     if aanhang is None:
                         aanhang = aandeel
                     extra_thuis = max(0.0, (uitval - uitval_gemeente) * kamer["geldig"])
+                    thuisblijvers = max(0, kamer["geldig"] - geldig)
+                    gemiddelde = round(extra_thuis * aanhang)
                     mobilisatie = {
                         "uitval": _rond(uitval),
-                        "thuisblijvers": max(0, kamer["geldig"] - geldig),
+                        "thuisblijvers": thuisblijvers,
                         "aanhang": _rond(aanhang),
                         "aanhang_geschat": geschat,
-                        "stemmen": round(extra_thuis * aanhang),
-                        "pool": round(max(0, kamer["geldig"] - geldig) * aanhang),
+                        "stemmen": gemiddelde,
+                        "pool": round(thuisblijvers * aanhang),
+                        # Twee ijkpunten voor wie wil weten wat opkomstwerk hier kan opleveren.
+                        # 'gemiddelde' is bewust gelijk aan 'stemmen': het potentieel en de
+                        # typering rekenen daarmee, zodat de rangorde van de buurten niet
+                        # verschuift. 'helft' is een andere aanname, niet per se een grotere:
+                        # de buurt haalt de helft van haar eigen thuisblijvers terug, ook als
+                        # ze al zo vaak opkomt als de gemeente. Een buurt met weinig uitval
+                        # kan dus wel iets onder 'helft' hebben en niets onder 'gemiddelde';
+                        # bij meer dan twee keer de uitval van de gemeente is 'helft' kleiner.
+                        "scenarios": [
+                            {"id": "gemiddelde", "stemmen": gemiddelde},
+                            {"id": "helft", "stemmen": round(0.5 * thuisblijvers * aanhang)},
+                        ],
                     }
 
         trend = None
@@ -971,6 +994,10 @@ def zelftest():
     mob = per["B"]["onderdelen"]["mobilisatie"]
     assert mob["thuisblijvers"] == 800 and mob["aanhang"] == 0.6
     assert mob["stemmen"] == round((800 / 1800 - 1200 / 4200) * 1800 * 0.6)
+    # Scenario's: op de uitval van de gemeente (0,444 - 0,286) x 1800 x 0,6 = 171,4; de helft
+    # van de 800 thuisblijvers terug met 60% aanhang = 240. Het eerste is 'stemmen' zelf.
+    assert mob["scenarios"] == [{"id": "gemiddelde", "stemmen": 171}, {"id": "helft", "stemmen": 240}]
+    assert mob["scenarios"][0]["stemmen"] == mob["stemmen"]
     assert per["A"]["onderdelen"]["mobilisatie"]["stemmen"] == 0, "wie minder thuisblijft dan gemiddeld heeft niets in te halen"
     assert per["B"]["onderdelen"]["trend"]["punten"] == -10.0
     # De trend van de gemeente gaat over dezelfde drie buurten in beide verkiezingen: 1200 van 3000,

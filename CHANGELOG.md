@@ -40,6 +40,16 @@ de CSV en `stembureau.json`) blijft staan tot de nieuwe site is uitgerold.
 - Openbaar: de zetelsimulator leest `?samen=<id>,<id>` uit het adres en heeft een knop per
   aangekondigde samenvoeging.
 
+### Opkomst per buurt
+- Openbaar (`Jaren.vue`): bij een gekozen buurt de geldige stemmen per verkiezing in haar
+  gewone stembureaus; bij de hele gemeente de tabel "Raad tegenover Kamer per buurt" (laatste
+  raad tegen de Kamerverkiezing ervóór), alleen vergelijkbaar bij evenveel stembureaus.
+  Rekenwerk in `opkomstPerBuurt`, `raadEnKamer` en `stemmenInBuurt` (`app/src/lib/uitslag.ts`).
+- Campagnedeel: `mobilisatie.scenarios` met "gemiddelde" (de buurt blijft niet vaker thuis dan
+  de gemeente; telt mee in het potentieel) en "helft" (de helft van de thuisblijvers t.o.v.
+  de Kamer komt terug; alleen ter duiding).
+- De kansenkaart vergelijkt met de Kamerverkiezing vóór de laatste raad, niet met een latere.
+
 ### Pijplijn en data
 - `pijplijn/`: leest EML (telling 510b, kandidatenlijsten 230b, resultaat 520) van
   data.overheid.nl en schrijft `data/` per gemeente; alleen de standaardbibliotheek.

@@ -228,6 +228,8 @@ export interface Kandidaten {
 
 export type Typering = 'winnen' | 'mobiliseren' | 'vasthouden' | 'lage prioriteit'
 
+export interface Mobilisatiescenario { id: 'gemiddelde' | 'helft'; stemmen: number }
+
 export interface Kansonderdelen {
   /** Verschil met het eigen gemeentegemiddelde, in procentpunten en in stemmen die dat scheelt. */
   achterstand: { punten: number; stemmen: number }
@@ -236,7 +238,16 @@ export interface Kansonderdelen {
    * `aanhang_geschat`: de laatste Kamerlijst was gezamenlijk; de aanhang is dan het
    * aandeel van die lijst in de buurt, verdeeld naar de raadsstemmen van de partijen daar.
    */
-  mobilisatie: { uitval: number; thuisblijvers: number; aanhang: number; aanhang_geschat?: boolean; stemmen: number; pool: number } | null
+  mobilisatie: {
+    uitval: number; thuisblijvers: number; aanhang: number; aanhang_geschat?: boolean; stemmen: number; pool: number
+    /**
+     * Twee aannames over hoeveel thuisblijvers terugkomen. 'gemiddelde': de buurt
+     * komt op de uitval van de gemeente (= `stemmen`, waarmee het potentieel rekent).
+     * 'helft': de helft van de thuisblijvers t.o.v. de Kamerverkiezing komt terug.
+     * Beide maal de aanhang. Ontbreekt in kansen.json van vóór deze uitbreiding.
+     */
+    scenarios?: Mobilisatiescenario[]
+  } | null
   /** Leeg als de partij bij de vorige raadsverkiezing op een gezamenlijke lijst stond; de reden staat bij de kanttekeningen. */
   trend: { punten: number; relatief: number | null } | null
   beweeglijkheid: number | null

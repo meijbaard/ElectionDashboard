@@ -122,6 +122,13 @@ De kansenkaart drukt elk onderdeel uit in stemmen die een buurt achterloopt op h
 gemiddelde van de partij in de gemeente; de opbouw staat bovenin `kansen.py` en op de
 pagina zelf onder 'Zo is dit berekend'.
 
+Het onderdeel **`mobilisatie`** heeft twee `scenarios` in stemmen. `gemiddelde`: de buurt
+komt op de uitval van de gemeente (de extra thuisblijvers boven het gemeentegemiddelde maal
+de aanhang); dat is hetzelfde getal als `stemmen`, en alleen dit telt mee in het potentieel
+en de typering. `helft`: de buurt haalt de helft van haar thuisblijvers ten opzichte van de
+Kamerverkiezing terug, met de aanhang van de partij (`0,5 × thuisblijvers × aanhang`). Dat
+is een ijkpunt, geen verwachting, en verschuift de rangorde van de buurten niet.
+
 Stembureaus verhuizen, en het onderdeel **`gat`** vergelijkt daarom alleen wat te
 vergelijken is. Een buurt telt bij een landelijke verkiezing mee als ze daar en bij de
 raadsverkiezing allebei een gewoon stembureau had, en evenveel. De omzetting van

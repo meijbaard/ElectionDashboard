@@ -104,6 +104,10 @@ const eigenLandelijk = computed(() => opsomming((kansen.value?.verkiezingen.land
 // pijplijn de reden bij de kanttekeningen van de buurt.
 const aantalLandelijk = computed(() => kansen.value?.verkiezingen.landelijk.length ?? 0)
 const ietsGeschat = computed(() => (kansen.value?.buurten ?? []).some((b) => b.onderdelen.mobilisatie?.aanhang_geschat))
+// Twee scenario's voor de thuisblijvers. Een kansen.json van vóór deze uitbreiding
+// heeft ze niet; dan blijft het bij het ene getal dat er altijd al stond.
+const scenarioVan = (b: Kansbuurt, id: 'gemiddelde' | 'helft') => b.onderdelen.mobilisatie?.scenarios?.find((s) => s.id === id) ?? null
+const heeftScenarios = computed(() => (kansen.value?.buurten ?? []).some((b) => b.onderdelen.mobilisatie?.scenarios?.length))
 
 // --- Vooruitblik: de kaart van een aangekondigde samenvoeging ---
 const samenvoeging = computed(() => kansen.value?.samenvoeging ?? null)
@@ -340,6 +344,19 @@ const bijdragenVan = (b: Kansbuurt) => (b.bijdragen ?? []).map((bijdrage) => {
               </template>
               <template v-else>Stemmen zij zoals de buurt, dan zijn dat ongeveer {{ getal(detail.onderdelen.mobilisatie.pool) }} kiezers van de partij.</template>
             </dd>
+            <dd v-if="scenarioVan(detail, 'gemiddelde') || scenarioVan(detail, 'helft')" class="scenarios">
+              <ul>
+                <li v-if="scenarioVan(detail, 'gemiddelde')">
+                  Als de buurt bij de raad niet vaker thuisblijft dan de gemeente (uitval {{ procent(kansen.gemeentecijfers.uitval) }} in plaats van {{ procent(detail.onderdelen.mobilisatie.uitval) }}): <strong>{{ getal(scenarioVan(detail, 'gemiddelde')!.stemmen) }} stemmen</strong>.
+                  <template v-if="scenarioVan(detail, 'gemiddelde')!.stemmen === 0 && detail.onderdelen.mobilisatie.uitval <= (kansen.gemeentecijfers.uitval ?? 0)">De buurt blijft al minder thuis dan de gemeente.</template>
+                  <template v-else>Aanname: wie hier vaker thuisbleef dan gemiddeld, komt terug en stemt zoals de {{ detail.onderdelen.mobilisatie.aanhang_geschat ? 'geschatte ' : '' }}aanhang in de buurt ({{ procent(detail.onderdelen.mobilisatie.aanhang) }}).</template>
+                </li>
+                <li v-if="scenarioVan(detail, 'helft')">
+                  Als de helft van de thuisblijvers t.o.v. {{ naam(kansen.verkiezingen.kamer) }} terugkomt: <strong>{{ getal(scenarioVan(detail, 'helft')!.stemmen) }} stemmen</strong>.
+                  Aanname: {{ getal(Math.round(detail.onderdelen.mobilisatie.thuisblijvers / 2)) }} kiezers komen terug en stemmen zoals de {{ detail.onderdelen.mobilisatie.aanhang_geschat ? 'geschatte ' : '' }}aanhang in de buurt ({{ procent(detail.onderdelen.mobilisatie.aanhang) }}).
+                </li>
+              </ul>
+            </dd>
           </template>
           <template v-if="detail.onderdelen.trend">
             <dt>Trend</dt>
@@ -414,6 +431,7 @@ const bijdragenVan = (b: Kansbuurt) => (b.bijdragen ?? []).map((bijdrage) => {
           </p>
           <p v-if="kansen.verkiezingen.kamer"><strong>Mobiliseren</strong> telt de kiezers die bij {{ naam(kansen.verkiezingen.kamer) }} wel en bij de raad niet kwamen, voor zover de buurt
             daarin slechter scoort dan de gemeente, maal de aanhang van de partij in die buurt. De aanname is dat thuisblijvers stemmen zoals hun buurt.
+            <template v-if="heeftScenarios">Bij elke buurt met een onderdeel Thuisblijvers staan twee scenario's: de buurt blijft bij de raad niet vaker thuis dan de gemeente (alleen dat getal telt mee in wat er in te halen is), of de helft van al haar thuisblijvers komt terug.</template>
             <template v-if="ietsGeschat">Stond de partij bij die Kamerverkiezing op een gezamenlijke lijst, dan is haar aanhang het aandeel van die lijst in de buurt,
               verdeeld naar de stemmen van de partijen bij de raadsverkiezing daar. Dat is een schatting; er staat 'aanhang geschat' bij.</template></p>
           <p v-if="samenvoeging">
@@ -447,6 +465,8 @@ const bijdragenVan = (b: Kansbuurt) => (b.bijdragen ?? []).map((bijdrage) => {
 .onderdelen dd { margin: 0; color: var(--text-muted); font-size: 13px; }
 .onderdelen dt .badge { margin-left: 4px; font-weight: 600; }
 /* De verwijzing naar de gezamenlijke kaart hoort bij het onderdeel erboven, maar is geen cijfer van deze buurt. */
+.onderdelen dd.scenarios ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.onderdelen dd.scenarios strong { color: var(--text); }
 .onderdelen dd.gezamenlijk { margin-top: 4px; padding-left: 10px; border-left: 2px solid var(--border-sterk); }
 h3 { font-size: 13px; font-weight: 650; }
 .vooruit { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); margin-top: 14px; }

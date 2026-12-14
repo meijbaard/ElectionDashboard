@@ -178,3 +178,95 @@ export function partijenOpGrootte(manifest: Manifest, uitslagen: Record<string, 
     .filter((p) => hoogste.has(p.id))
     .sort((a, b) => (hoogste.get(b.id) ?? 0) - (hoogste.get(a.id) ?? 0))
 }
+
+// --- Uitgebrachte stemmen per buurt ---
+// Echte opkomst bestaat alleen voor de hele gemeente: de kiesgerechtigden per
+// stembureau zijn onbruikbaar, en je mag overal in de gemeente stemmen. Per
+// buurt rekenen we daarom met de geldige stemmen in de gewone stembureaus die
+// er staan, en vergelijken we verkiezingen alleen als die stembureaus dezelfde
+// zijn gebleven, in aantal.
+
+export interface Buurtstemmen {
+  verkiezing: VerkiezingRegel
+  /** Null als er die keer geen eigen gewoon stembureau in de buurt stond. */
+  geldig: number | null
+  stembureaus: number | null
+}
+
+/** De geldige stemmen in de gewone stembureaus van één buurt, per verkiezing. */
+export function stemmenInBuurt(
+  manifest: Manifest,
+  uitslagen: Record<string, Uitslag>,
+  verkiezingen: VerkiezingRegel[],
+  buurt: string,
+): Buurtstemmen[] {
+  return verkiezingen.map((verkiezing) => {
+    const cijfer = buurtcijfers(manifest, uitslagen[verkiezing.id]).get(buurt)
+    // De cijfers van een buurt zonder stembureau zijn die van de buurman: dat zijn niet haar kiezers.
+    if (!cijfer || cijfer.viaBuurt) return { verkiezing, geldig: null, stembureaus: null }
+    return { verkiezing, geldig: cijfer.geldig, stembureaus: cijfer.stembureaus.length }
+  })
+}
+
+/**
+ * De laatste raadsverkiezing en de laatste Kamerverkiezing daarvóór. Juist
+ * die volgorde: de Kamer laat zien hoeveel mensen in de buurt kunnen komen,
+ * de raad daarna hoeveel er kwamen. Null als er zo'n paar niet is.
+ */
+export function raadEnKamer(verkiezingen: VerkiezingRegel[]): { raad: VerkiezingRegel; kamer: VerkiezingRegel } | null {
+  const laatste = (lijst: VerkiezingRegel[]) => (lijst.length ? lijst.reduce((a, b) => (a.datum > b.datum ? a : b)) : null)
+  const raad = laatste(verkiezingen.filter((v) => v.soort === 'GR'))
+  if (!raad) return null
+  const kamer = laatste(verkiezingen.filter((v) => v.soort === 'TK' && v.datum < raad.datum))
+  return kamer ? { raad, kamer } : null
+}
+
+export interface Buurtopkomst {
+  buurt: string
+  /** Geldige stemmen in de gewone stembureaus bij de raadsverkiezing. */
+  raad: number
+  /** Idem bij de Kamerverkiezing; null als de buurt toen geen eigen stembureau had. */
+  kamer: number | null
+  /** raad / kamer; null zonder Kamercijfer. */
+  verhouding: number | null
+  /** Beide keren een eigen stembureau, en evenveel: alleen dan zegt de verhouding iets over dezelfde kiezers. */
+  vergelijkbaar: boolean
+  stembureaus: { raad: number; kamer: number | null }
+}
+
+export interface Opkomstvergelijking {
+  buurten: Buurtopkomst[]
+  /** Som raad / som Kamer over de vergelijkbare buurten; null als er geen zijn. */
+  gemiddelde: number | null
+}
+
+/**
+ * Per buurt met een eigen gewoon stembureau bij de raad: de geldige stemmen
+ * bij de raad tegenover die bij de Kamer. Vergelijkbare buurten eerst, van
+ * laagste naar hoogste verhouding: bovenaan staat waar het meest thuisbleef.
+ * Het gemiddelde gaat alleen over vergelijkbare buurten, zodat een verhuisd
+ * stembureau het niet scheeftrekt.
+ */
+export function opkomstPerBuurt(manifest: Manifest, raad: Uitslag, kamer: Uitslag): Opkomstvergelijking {
+  const bijKamer = buurtcijfers(manifest, kamer)
+  const buurten: Buurtopkomst[] = []
+  let somRaad = 0
+  let somKamer = 0
+  for (const cijfer of buurtcijfers(manifest, raad).values()) {
+    if (cijfer.viaBuurt) continue
+    const k = bijKamer.get(cijfer.buurt)
+    const eigen = k && !k.viaBuurt ? k : null
+    const verhouding = eigen && eigen.geldig ? cijfer.geldig / eigen.geldig : null
+    // Zoals vergelijkbaar() in kansen.py: beide keren geldige stemmen en evenveel stembureaus,
+    // zodat deze tabel en de kansenkaart dezelfde buurten en hetzelfde gemiddelde gebruiken.
+    const vergelijkbaar = verhouding !== null && cijfer.geldig > 0 && eigen!.stembureaus.length === cijfer.stembureaus.length
+    if (vergelijkbaar) { somRaad += cijfer.geldig; somKamer += eigen!.geldig }
+    buurten.push({
+      buurt: cijfer.buurt, raad: cijfer.geldig, kamer: eigen ? eigen.geldig : null, verhouding, vergelijkbaar,
+      stembureaus: { raad: cijfer.stembureaus.length, kamer: eigen ? eigen.stembureaus.length : null },
+    })
+  }
+  const volgorde = (b: Buurtopkomst) => b.verhouding ?? Infinity
+  buurten.sort((a, b) => Number(b.vergelijkbaar) - Number(a.vergelijkbaar) || volgorde(a) - volgorde(b) || a.buurt.localeCompare(b.buurt))
+  return { buurten, gemiddelde: somKamer ? somRaad / somKamer : null }
+}

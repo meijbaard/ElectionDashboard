@@ -21,6 +21,10 @@
   stembureau, van alle lijsten. Het zijn officiële cijfers van de Kiesraad, dus iedereen
   kan ze zien.
 - Bij elke buurt staan de kerncijfers van het CBS.
+- Opkomst per buurt: onder "Door de jaren" zie je per buurt hoeveel mensen er bij de raad
+  stemden tegenover de Tweede Kamer ervoor. Zo zie je waar de meeste Kamerkiezers bij de
+  raad thuisbleven. Echte opkomst per buurt bestaat niet (je mag overal stemmen), daarom
+  gaat het om aantallen stemmen.
 - Onder "Over de cijfers" staat wat je wel en niet uit een stembureau-uitslag kunt
   afleiden. Je mag immers in elk stembureau van je gemeente stemmen.
 
@@ -30,6 +34,8 @@
 - Kansenkaart: per buurt waar voor jouw partij iets te halen valt, in stemmen, met de
   opbouw erbij. Het is een hulpmiddel om inzet te verdelen, geen voorspelling.
 - Wijkduiding: de kansenkaart naast het wijkprofiel.
+- Opkomstwerk: per buurt twee rekenvoorbeelden. Wat levert het op als de buurt niet vaker
+  thuisblijft dan de gemeente, en wat als de helft van de thuisblijvers terugkomt?
 - Samenvoegingen: gaan twee partijen samen verder, zoals GroenLinks en PvdA als PRO, dan
   is er nu al een gezamenlijke kansenkaart, ook als ze bij de laatste raadsverkiezing nog
   apart meededen. Je ziet hoeveel zetels ze apart haalden, hoeveel als één lijst, en wat
