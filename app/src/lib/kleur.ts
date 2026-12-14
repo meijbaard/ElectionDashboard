@@ -106,3 +106,11 @@ export function verschilschaal(waarden: number[], laag: string, midden: string, 
     kleur: (waarde) => (klassen.find((k) => waarde >= k.van && waarde < k.tot) ?? klassen[4]).kleur,
   }
 }
+
+/**
+ * Tot waar de grijze middenklasse van een verschilschaal loopt: grijs is alles
+ * met minder dan deze afstand tot nul. Die grens hangt af van de grootste waarde
+ * (een halve stap) en kan dus ruim zijn; noem haar in de uitleg in plaats van
+ * 'ongeveer gelijk'. Uit de schaal zelf gelezen, zodat tekst en kleur niet uiteenlopen.
+ */
+export const middengrens = (schaal: Schaal): number => schaal.klassen[2].tot

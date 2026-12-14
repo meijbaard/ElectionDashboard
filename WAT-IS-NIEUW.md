@@ -21,6 +21,11 @@
   stembureau, van alle lijsten. Het zijn officiële cijfers van de Kiesraad, dus iedereen
   kan ze zien.
 - Bij elke buurt staan de kerncijfers van het CBS.
+- Winst en verlies uitgesplitst: kwam een partij erbij doordat er meer mensen stemden, of
+  doordat ze een groter deel van de stemmen kreeg? En welke partijen deden het in dezelfde
+  buurten beter of slechter? Dat laatste is een aanwijzing, geen bewijs van kiezersstromen.
+- Onder "Wijkprofiel" kun je de verschuiving van een partij per buurt naast de cijfers van
+  het CBS leggen.
 - Lokaal naast landelijk: onder "Door de jaren" staat bij elke partij ook haar landelijke
   lijn (gestreept), met een tabel die laat zien of een partij hier beter of slechter deed
   dan je op grond van de landelijke beweging zou verwachten.

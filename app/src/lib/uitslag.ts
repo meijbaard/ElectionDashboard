@@ -403,3 +403,195 @@ export function verschuivingsregel(
   const v = verschuiving(toen.aandeel, nu.aandeel, landToen, landNu)
   return v ? { ...basis, landelijk: v } : null
 }
+
+// --- Schommelingen uitsplitsen ---
+// Beschrijvend: wat er tussen twee verkiezingen veranderde, uitgesplitst. Niets
+// hier zegt waarom kiezers iets deden; zie de uitleg bij elke functie.
+
+export interface Ontleding {
+  /** Stemmen nu min stemmen toen. */
+  verschil: number
+  /** Wat de partij had gewonnen of verloren als haar aandeel gelijk was gebleven en alleen het aantal stemmers veranderde. */
+  opkomsteffect: number
+  /** De rest: wat de verandering in aandeel opleverde, gerekend over de stemmers van nu. */
+  aandeeleffect: number
+}
+
+/**
+ * Splitst winst of verlies in stemmen in een opkomst- en een aandeeleffect:
+ *   opkomsteffect = (geldig nu − geldig toen) × aandeel toen
+ *   aandeeleffect = (aandeel nu − aandeel toen) × geldig nu
+ * Samen is dat precies het verschil (de termen geldig nu × aandeel toen vallen
+ * tegen elkaar weg). Niet afgerond: rond pas af bij het tonen, met afgerond(),
+ * anders telt de tabel niet op.
+ *
+ * Zonder geldige stemmen is het aandeel 0 (er waren dan ook geen stemmen op de
+ * partij). Zo blijft de som kloppen en komt er nooit NaN uit.
+ */
+export function ontleed(toen: { stemmen: number; geldig: number }, nu: { stemmen: number; geldig: number }): Ontleding {
+  const aandeel = (t: { stemmen: number; geldig: number }) => (t.geldig > 0 ? t.stemmen / t.geldig : 0)
+  const [a, b] = [aandeel(toen), aandeel(nu)]
+  return { verschil: nu.stemmen - toen.stemmen, opkomsteffect: (nu.geldig - toen.geldig) * a, aandeeleffect: (b - a) * nu.geldig }
+}
+
+/**
+ * Een ontleding in hele stemmen die optelt tot het verschil. Elk effect los
+ * afronden kan er één naast zitten (0,5 + 0,5 wordt 1 + 1); daarom wordt het
+ * opkomsteffect afgerond en is het aandeeleffect wat er van het verschil overblijft.
+ */
+export function afgerond(o: Ontleding): Ontleding {
+  const verschil = Math.round(o.verschil)
+  const opkomsteffect = Math.round(o.opkomsteffect)
+  return { verschil, opkomsteffect, aandeeleffect: verschil - opkomsteffect }
+}
+
+/** Telt de partij hier mee bij het uitsplitsen? Niet bij een gezamenlijke lijst of een ontbrekend onderdeel: zie verschuivingsregel. */
+export const zuiver = (stand: Pick<Partijstand, 'via' | 'ontbreekt'>): boolean => stand.via !== 'gezamenlijk' && !stand.ontbreekt?.length
+
+export type Waaromniet = 'geen-stembureau-toen' | 'geen-stembureau-nu' | 'ander-aantal' | 'geen-stemmen'
+
+/**
+ * Of een buurt bij twee verkiezingen dezelfde kiezers telt: beide keren een eigen
+ * gewoon stembureau, evenveel, en geldige stemmen. Dezelfde eis als bij
+ * opkomstPerBuurt. Geeft null als de buurt vergelijkbaar is, anders de reden.
+ */
+export function waaromNietVergelijkbaar(toen: Buurtcijfer | undefined, nu: Buurtcijfer | undefined): Waaromniet | null {
+  if (!toen || toen.viaBuurt) return 'geen-stembureau-toen'
+  if (!nu || nu.viaBuurt) return 'geen-stembureau-nu'
+  if (toen.stembureaus.length !== nu.stembureaus.length) return 'ander-aantal'
+  if (!(toen.geldig > 0) || !(nu.geldig > 0)) return 'geen-stemmen'
+  return null
+}
+
+export interface Buurtverandering {
+  buurt: string
+  /** Null als de buurt vergelijkbaar is; anders waarom niet. */
+  waaromNiet: Waaromniet | null
+  stembureaus: { toen: number | null; nu: number | null }
+  /** Per partij-id de verandering in aandeel, in procentpunt. Leeg bij een niet-vergelijkbare buurt. */
+  verandering: Record<string, number>
+}
+
+export interface Veranderingen {
+  /** De partijen die meetellen: in beide verkiezingen met een eigen, volledige lijst. */
+  partijen: Partij[]
+  /** Per buurt met minstens één keer een eigen gewoon stembureau, in de volgorde van het manifest. */
+  buurten: Buurtverandering[]
+  /**
+   * De verandering in de hele gemeente, in procentpunt, per partij-id. Telt alles:
+   * ook stations, vervroegd stemmen en bijzondere stembureaus. Daarom niet de
+   * maatstaf om een buurt tegen af te zetten; zie buurtenSamen.
+   */
+  gemeente: Record<string, number>
+  /**
+   * De verandering over de vergelijkbare buurten samen, in procentpunt, per
+   * partij-id: de stemmen en geldige stemmen van die buurten opgeteld, toen en nu.
+   * Dit telt dezelfde stemmen als de buurtcijfers (alleen gewone stembureaus, alleen
+   * buurten die beide keren evenveel hadden), dus een buurt min dit cijfer vergelijkt
+   * gelijk met gelijk. Zo rekent de kansenkaart ook de trend van de gemeente.
+   * Null als geen enkele buurt vergelijkbaar is.
+   */
+  buurtenSamen: Record<string, number> | null
+}
+
+/**
+ * Per buurt de verandering in aandeel van elke partij tussen twee verkiezingen.
+ * Alleen buurten die beide keren dezelfde stembureaus hadden (in aantal) krijgen
+ * cijfers: komt er een stembureau bij, dan stemt er een ander deel van de
+ * omgeving en meet het verschil vooral dat. Partijen die toen of nu op een
+ * gezamenlijke lijst stonden, of van wie een onderdeel ontbrak, vallen af: die
+ * stemmen zijn niet van de partij alleen.
+ */
+export function veranderingPerBuurt(
+  manifest: Manifest,
+  partijen: Partij[],
+  toen: { id: string; uitslag: Uitslag },
+  nu: { id: string; uitslag: Uitslag },
+): Veranderingen {
+  const mee = partijen.filter((p) => {
+    const [a, b] = [standVanPartij(p, toen.id, toen.uitslag), standVanPartij(p, nu.id, nu.uitslag)]
+    return a && b && zuiver(a) && zuiver(b)
+  })
+  const aandeel = (p: Partij, v: { id: string; uitslag: Uitslag }, telling?: number[], geldig = v.uitslag.geldig) =>
+    (geldig > 0 ? standVanPartij(p, v.id, v.uitslag, telling)!.stemmen / geldig : 0)
+  const gemeente: Record<string, number> = {}
+  for (const p of mee) gemeente[p.id] = (aandeel(p, nu) - aandeel(p, toen)) * 100
+
+  const [bijToen, bijNu] = [buurtcijfers(manifest, toen.uitslag), buurtcijfers(manifest, nu.uitslag)]
+  const eigen = (c: Buurtcijfer | undefined) => (c && !c.viaBuurt ? c : undefined)
+  const buurten: Buurtverandering[] = []
+  // De optelsom van de vergelijkbare buurten, per verkiezing op haar eigen lijstvolgorde.
+  const samen = {
+    toen: { stemmen: new Array<number>(toen.uitslag.lijsten.length).fill(0), geldig: 0 },
+    nu: { stemmen: new Array<number>(nu.uitslag.lijsten.length).fill(0), geldig: 0 },
+  }
+  const telOp = (som: { stemmen: number[]; geldig: number }, c: Buurtcijfer) => {
+    som.geldig += c.geldig
+    c.stemmen.forEach((s, i) => { som.stemmen[i] += s })
+  }
+  for (const { code } of manifest.buurten) {
+    const [a, b] = [eigen(bijToen.get(code)), eigen(bijNu.get(code))]
+    if (!a && !b) continue
+    const waaromNiet = waaromNietVergelijkbaar(a, b)
+    const verandering: Record<string, number> = {}
+    if (!waaromNiet) {
+      for (const p of mee) verandering[p.id] = (aandeel(p, nu, b!.stemmen, b!.geldig) - aandeel(p, toen, a!.stemmen, a!.geldig)) * 100
+      telOp(samen.toen, a!)
+      telOp(samen.nu, b!)
+    }
+    buurten.push({ buurt: code, waaromNiet, stembureaus: { toen: a?.stembureaus.length ?? null, nu: b?.stembureaus.length ?? null }, verandering })
+  }
+  let buurtenSamen: Record<string, number> | null = null
+  if (samen.toen.geldig > 0 && samen.nu.geldig > 0) {
+    buurtenSamen = {}
+    for (const p of mee) buurtenSamen[p.id] = (aandeel(p, nu, samen.nu.stemmen, samen.nu.geldig) - aandeel(p, toen, samen.toen.stemmen, samen.toen.geldig)) * 100
+  }
+  return { partijen: mee, buurten, gemeente, buurtenSamen }
+}
+
+/** Onder dit aantal vergelijkbare buurten tonen we geen samenhang: dan is bijna elk getal toeval. */
+export const MIN_BUURTEN_SAMENHANG = 6
+
+/**
+ * De correlatie (Pearson r) tussen twee rijen getallen van gelijke lengte.
+ * Let op wat r meet: of de twee rijen op dezelfde plekken boven of onder hun
+ * eigen gemiddelde zitten, niet of ze boven of onder nul zitten. Twee partijen
+ * die overal verloren, kunnen dus een negatieve r hebben.
+ *
+ * Null als het niet kan: minder dan twee paren, of een rij die nergens
+ * verschilt (dan is er niets om samen mee te bewegen).
+ */
+export function samenhang(x: number[], y: number[]): number | null {
+  const n = Math.min(x.length, y.length)
+  if (n < 2) return null
+  const gem = (r: number[]) => r.slice(0, n).reduce((s, w) => s + w, 0) / n
+  const [mx, my] = [gem(x), gem(y)]
+  let sxy = 0, sxx = 0, syy = 0
+  for (let i = 0; i < n; i++) {
+    const [dx, dy] = [x[i] - mx, y[i] - my]
+    sxy += dx * dy; sxx += dx * dx; syy += dy * dy
+  }
+  // Een rij die op afrondingsruis na gelijk is, heeft geen richting.
+  if (sxx < 1e-12 || syy < 1e-12) return null
+  return Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy)))
+}
+
+export interface Paarsamenhang {
+  a: Partij
+  b: Partij
+  r: number | null
+}
+
+/** Per paar partijen de samenhang van hun verandering over de vergelijkbare buurten, sterkste eerst. */
+export function samenhangPerPaar(veranderingen: Veranderingen): Paarsamenhang[] {
+  const vergelijkbaar = veranderingen.buurten.filter((b) => !b.waaromNiet)
+  const { partijen } = veranderingen
+  const uit: Paarsamenhang[] = []
+  for (let i = 0; i < partijen.length; i++) {
+    for (let j = i + 1; j < partijen.length; j++) {
+      const [a, b] = [partijen[i], partijen[j]]
+      uit.push({ a, b, r: samenhang(vergelijkbaar.map((v) => v.verandering[a.id]), vergelijkbaar.map((v) => v.verandering[b.id])) })
+    }
+  }
+  return uit.sort((p, q) => Math.abs(q.r ?? 0) - Math.abs(p.r ?? 0))
+}

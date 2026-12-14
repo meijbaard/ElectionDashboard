@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Landelijk, Manifest, Uitslag } from './soorten.ts'
 import {
-  buurtcijfers, grootste, landelijkeReeks, landelijkOverHeelNederland, lijstregels, opkomst, opkomstPerBuurt, raadEnKamer, reeks, standVanPartij, stemmenInBuurt,
+  afgerond, buurtcijfers, grootste, ontleed, samenhang, samenhangPerPaar, veranderingPerBuurt, landelijkeReeks, landelijkOverHeelNederland, lijstregels, opkomst, opkomstPerBuurt, raadEnKamer, reeks, standVanPartij, stemmenInBuurt,
   vergelijkbaarLandelijk, verschuiving, verschuivingsregel, vorigeVanSoort,
 } from './uitslag.ts'
 
@@ -313,4 +313,144 @@ test('verschuivingsregel: een gezamenlijke lijst of een ontbrekend onderdeel val
   assert.ok(verschuivingsregel(selectie, ab, punt('GR2022', 0.10, { via: 'onderdelen' }), punt('GR2026', 0.14), 0.1, 0.2)?.landelijk)
   // Niet meegedaan: geen regel.
   assert.equal(verschuivingsregel(selectie, ab, punt('GR2022', null), punt('GR2026', 0.14), 0.1, 0.2), null)
+})
+
+// --- Schommelingen uitsplitsen ---
+
+test('ontleed: opkomst- en aandeeleffect tellen op tot het verschil', () => {
+  // 200 van 1000 (20%) naar 180 van 1200 (15%): meer stemmers, kleiner aandeel.
+  const o = ontleed({ stemmen: 200, geldig: 1000 }, { stemmen: 180, geldig: 1200 })
+  assert.equal(o.verschil, -20)
+  // Bij 20% van 200 stemmers meer had de partij er 40 bij gekregen.
+  assert.equal(o.opkomsteffect, 40)
+  // Vijf punt minder over 1200 stemmers: 60 kwijt.
+  assert.ok(Math.abs(o.aandeeleffect - -60) < 1e-9)
+  assert.ok(Math.abs(o.opkomsteffect + o.aandeeleffect - o.verschil) < 1e-9)
+})
+
+test('ontleed: de som klopt ook met lastige breuken, en na afronden', () => {
+  const gevallen: [number, number, number, number][] = [[1, 3, 2, 7], [123, 457, 98, 389], [5, 11, 5, 13], [0, 9, 4, 9], [7, 7, 0, 5], [333, 1001, 334, 999]]
+  for (const [s1, g1, s2, g2] of gevallen) {
+    const o = ontleed({ stemmen: s1, geldig: g1 }, { stemmen: s2, geldig: g2 })
+    assert.ok(Math.abs(o.opkomsteffect + o.aandeeleffect - o.verschil) < 1e-9, `${s1}/${g1} -> ${s2}/${g2}`)
+    const r = afgerond(o)
+    assert.equal(r.opkomsteffect + r.aandeeleffect, r.verschil)
+    assert.ok(Number.isInteger(r.opkomsteffect) && Number.isInteger(r.aandeeleffect))
+    // Afronden verschuift een effect hoogstens één stem ten opzichte van het onafgeronde.
+    assert.ok(Math.abs(r.aandeeleffect - o.aandeeleffect) <= 1)
+  }
+})
+
+test('afgerond: los afronden zou er één naast zitten, dit niet', () => {
+  // 0,5 + 0,5 = 1: los afgerond 1 + 1 = 2.
+  const r = afgerond({ verschil: 1, opkomsteffect: 0.5, aandeeleffect: 0.5 })
+  assert.deepEqual(r, { verschil: 1, opkomsteffect: 1, aandeeleffect: 0 })
+})
+
+test('ontleed: zonder geldige stemmen geen NaN, en de som klopt nog', () => {
+  const nieuw = ontleed({ stemmen: 0, geldig: 0 }, { stemmen: 30, geldig: 300 })
+  assert.deepEqual(nieuw, { verschil: 30, opkomsteffect: 0, aandeeleffect: 30 })
+  const weg = ontleed({ stemmen: 30, geldig: 300 }, { stemmen: 0, geldig: 0 })
+  assert.equal(weg.verschil, -30)
+  assert.equal(weg.opkomsteffect, -30)
+  assert.equal(weg.aandeeleffect + 0, 0)
+  assert.deepEqual(ontleed({ stemmen: 0, geldig: 0 }, { stemmen: 0, geldig: 0 }), { verschil: 0, opkomsteffect: 0, aandeeleffect: 0 })
+})
+
+test('samenhang: Pearson r, en niets bij te weinig of geen spreiding', () => {
+  assert.equal(samenhang([1, 2, 3], [2, 4, 6]), 1)
+  assert.equal(samenhang([1, 2, 3], [3, 2, 1]), -1)
+  // Met de hand: x = 1..5, y = 2,1,4,3,5 geeft r = 0,8.
+  assert.ok(Math.abs(samenhang([1, 2, 3, 4, 5], [2, 1, 4, 3, 5])! - 0.8) < 1e-12)
+  assert.equal(samenhang([1], [1]), null)
+  assert.equal(samenhang([2, 2, 2], [1, 2, 3]), null)
+})
+
+test('samenhang: gaat over boven of onder het eigen gemiddelde, niet over winst of verlies', () => {
+  // Beide partijen verloren in elke buurt, toch r = −1: waar de een het minst verloor
+  // (beter dan haar gemiddelde), verloor de ander het meest (slechter dan het hare).
+  assert.equal(samenhang([-1, -2, -3], [-6, -5, -4]), -1)
+  // En twee partijen die tegengesteld wonnen en verloren, kunnen r = +1 hebben.
+  assert.equal(samenhang([1, 2, 3], [-3, -2, -1]), 1)
+})
+
+// Een derde verzonnen gemeente met buurten: A won waar B verloor.
+const wijkdorp = {
+  telt_mee_in_buurt: ['vast'],
+  buurten: ['BU1', 'BU2', 'BU3', 'BU4', 'BU5'].map((code) => ({ code, naam: `Buurt ${code.slice(2)}` })),
+  verkiezingen: [],
+  partijen: [
+    { id: 'a', naam: 'A', kort: 'A', kleur: '#111111', soort: 'lokaal', lijsten: { T: { nrs: [1] }, N: { nrs: [1] } } },
+    { id: 'b', naam: 'B', kort: 'B', kleur: '#222222', soort: 'lokaal', lijsten: { T: { nrs: [2] }, N: { nrs: [2] } } },
+    { id: 'c', naam: 'C', kort: 'C', kleur: '#333333', soort: 'landelijk', lijsten: { T: { nrs: [3] }, N: { nrs: [3], via: 'gezamenlijk' } } },
+  ],
+} as unknown as Manifest
+const drie = (stembureaus: ReturnType<typeof bureau>[], buurt_stemt_in?: Record<string, string>): Uitslag => {
+  const som = (k: number) => stembureaus.reduce((s, b) => s + b.stemmen[k], 0)
+  const lijsten = [1, 2, 3].map((nr) => ({ nr, naam: String(nr), partij: ['a', 'b', 'c'][nr - 1], stemmen: som(nr - 1) }))
+  return { kiesgerechtigden: null, geldig: lijsten.reduce((s, l) => s + l.stemmen, 0), blanco: 0, ongeldig: 0, lijsten, stembureaus, buurt_stemt_in }
+}
+const toenW = drie([
+  bureau('t1', 'vast', 'BU1', [50, 50, 0]),
+  bureau('t2', 'vast', 'BU2', [40, 60, 0]),
+  bureau('t3', 'vast', 'BU3', [30, 70, 0]),
+  bureau('t4', 'vast', 'BU4', [50, 50, 0]),
+  bureau('t5', 'station', null, [100, 0, 0]),
+], { BU5: 'BU1' })
+const nuW = drie([
+  bureau('n1', 'vast', 'BU1', [60, 40, 0]),
+  bureau('n2', 'vast', 'BU2', [40, 60, 0]),
+  bureau('n3', 'vast', 'BU3', [45, 55, 0]),
+  // BU4 kreeg er een stembureau bij: niet te vergelijken.
+  bureau('n4', 'vast', 'BU4', [50, 50, 0]), bureau('n4b', 'vast', 'BU4', [20, 20, 0]),
+  // BU5 kreeg een eigen stembureau; toen leende ze de cijfers van BU1.
+  bureau('n5', 'vast', 'BU5', [10, 10, 0]),
+])
+
+test('verandering per buurt: alleen vergelijkbare buurten, alleen zuivere partijen', () => {
+  const v = veranderingPerBuurt(wijkdorp, wijkdorp.partijen, { id: 'T', uitslag: toenW }, { id: 'N', uitslag: nuW })
+  // C stond nu op een gezamenlijke lijst: valt af.
+  assert.deepEqual(v.partijen.map((p) => p.id), ['a', 'b'])
+  const per = new Map(v.buurten.map((b) => [b.buurt, b]))
+  assert.equal(per.get('BU1')!.waaromNiet, null)
+  assert.ok(Math.abs(per.get('BU1')!.verandering.a - 10) < 1e-9)
+  assert.ok(Math.abs(per.get('BU1')!.verandering.b - -10) < 1e-9)
+  assert.ok(Math.abs(per.get('BU3')!.verandering.a - 15) < 1e-9)
+  assert.equal(per.get('BU4')!.waaromNiet, 'ander-aantal')
+  assert.deepEqual(per.get('BU4')!.stembureaus, { toen: 1, nu: 2 })
+  assert.deepEqual(per.get('BU4')!.verandering, {})
+  // Geleende cijfers zijn geen eigen stembureau.
+  assert.equal(per.get('BU5')!.waaromNiet, 'geen-stembureau-toen')
+  assert.deepEqual(v.buurten.map((b) => b.buurt), ['BU1', 'BU2', 'BU3', 'BU4', 'BU5'])
+  // De gemeente telt het station wel mee: A van 270 van 500 naar 225 van 460.
+  assert.ok(Math.abs(v.gemeente.a - (225 / 460 - 270 / 500) * 100) < 1e-9)
+})
+
+test('verandering per buurt: de buurten samen tellen hetzelfde als de buurtcijfers', () => {
+  const v = veranderingPerBuurt(wijkdorp, wijkdorp.partijen, { id: 'T', uitslag: toenW }, { id: 'N', uitslag: nuW })
+  // Alleen BU1, BU2 en BU3 zijn vergelijkbaar. A: 120 van 300 toen, 145 van 300 nu.
+  // Geen station (dat alleen toen stemde), niet BU4 met haar extra stembureau, niet BU5.
+  assert.ok(Math.abs(v.buurtenSamen!.a - (145 / 300 - 120 / 300) * 100) < 1e-9)
+  assert.ok(Math.abs(v.buurtenSamen!.b - (155 / 300 - 180 / 300) * 100) < 1e-9)
+  // De hele gemeente zegt hier iets anders: daar telt het station mee, en verliest A.
+  assert.ok(v.gemeente.a < 0 && v.buurtenSamen!.a > 0)
+  // Alleen partijen die meetellen.
+  assert.deepEqual(Object.keys(v.buurtenSamen!), ['a', 'b'])
+})
+
+test('verandering per buurt: zonder vergelijkbare buurt geen buurten samen', () => {
+  // Toen alleen het station: geen buurt had beide keren een eigen stembureau.
+  const alleenStation = drie([bureau('t5', 'station', null, [100, 50, 0])])
+  const v = veranderingPerBuurt(wijkdorp, wijkdorp.partijen, { id: 'T', uitslag: alleenStation }, { id: 'N', uitslag: nuW })
+  assert.equal(v.buurtenSamen, null)
+  assert.ok(v.buurten.every((b) => b.waaromNiet === 'geen-stembureau-toen'))
+})
+
+test('samenhang per paar: over de vergelijkbare buurten', () => {
+  const v = veranderingPerBuurt(wijkdorp, wijkdorp.partijen, { id: 'T', uitslag: toenW }, { id: 'N', uitslag: nuW })
+  const paren = samenhangPerPaar(v)
+  assert.equal(paren.length, 1)
+  // Met twee partijen is wat de een wint wat de ander verliest: precies tegengesteld.
+  assert.equal(paren[0].a.id, 'a')
+  assert.ok(Math.abs(paren[0].r! - -1) < 1e-12)
 })

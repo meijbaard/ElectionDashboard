@@ -40,6 +40,18 @@ de CSV en `stembureau.json`) blijft staan tot de nieuwe site is uitgerold.
 - Openbaar: de zetelsimulator leest `?samen=<id>,<id>` uit het adres en heeft een knop per
   aangekondigde samenvoeging.
 
+### Schommelingen uitsplitsen
+- `Jaren.vue`: "Winst en verlies uitgesplitst" (verschil in stemmen = opkomsteffect +
+  aandeeleffect, in hele stemmen die precies optellen; bij een buurt "door meer of minder
+  stemmen in de stembureaus", want opkomst per buurt bestaat niet) en "Samen bewogen": per
+  vergelijkbare buurt de verandering per partij, met de buurten samen als referentie, en de
+  samenhang (Pearson r) per paar vanaf zes buurten, uitdrukkelijk als aanwijzing en niet als
+  kiezersstroom.
+- `Wijken.vue`: "Verschuiving van een partij" per buurt ten opzichte van de buurten samen,
+  naast de CBS-kenmerken in het profiel.
+- Rekenwerk in `uitslag.ts` (`ontleed`, `afgerond`, `veranderingPerBuurt`, `samenhang`) en
+  `kleur.ts` (`middengrens`), met toetsen.
+
 ### Lokaal naast landelijk
 - `pijplijn/landelijk.py` → `data/landelijk.json`: de landelijke stand per verkiezing. Kamer,
   Staten en Europa uit de totaaltelling van de Kiesraad (EML 510d; compleet, ook bij TK 2017,

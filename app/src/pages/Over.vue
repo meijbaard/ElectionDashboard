@@ -56,6 +56,20 @@ onMounted(async () => {
           Partijen gaan samen, splitsen en veranderen van naam. Waar een partij onder een andere vlag meedeed (een gezamenlijke
           lijst, of twee partijen die later samengingen) staat er een sterretje bij het cijfer, met uitleg.
         </dd>
+        <dt>Winst en verlies uitsplitsen, en samen bewogen</dt>
+        <dd>
+          Op de pagina Door de jaren is de winst of het verlies van een partij tussen de laatste twee verkiezingen van één soort in twee
+          delen gesplitst. 'Door opkomst' is wat de partij had gewonnen of verloren als haar aandeel gelijk was gebleven en alleen het
+          aantal stemmers veranderde; 'door aandeel' is de rest. Samen is dat precies het verschil in stemmen. Bij één buurt heet het
+          eerste deel 'door meer of minder stemmen in de stembureaus van de buurt': een opkomst per buurt bestaat niet, want je mag
+          overal in de gemeente stemmen. Daaronder staat per buurt de verandering in aandeel van elke partij, met de samenhang per
+          paar partijen. Die samenhang (r) zet elke partij af tegen haar eigen gemiddelde over de buurten: dicht bij +1 deed de ander
+          het beter dan gemiddeld waar de een dat deed, dicht bij −1 juist slechter. Twee partijen die overal verloren, kunnen zo
+          toch een negatieve r hebben. Dat is een aanwijzing, geen bewijs dat kiezers van de ene naar de andere partij gingen: het
+          zijn weinig buurten, en alleen buurten met beide keren evenveel eigen stembureaus tellen mee. Op de pagina Wijkprofiel
+          staat dezelfde verschuiving per buurt naast de cijfers van het CBS, afgezet tegen de buurten samen: de stemmen van die
+          vergelijkbare buurten opgeteld, zonder stations en bijzondere stembureaus, zodat buurt en maatstaf dezelfde stemmen tellen.
+        </dd>
         <dt>De zetelberekening is nagerekend</dt>
         <dd>
           De rekenregels (Kieswet, hoofdstuk P) zijn getoetst tegen de vastgestelde uitslag van alle gemeenteraadsverkiezingen

@@ -3,12 +3,13 @@ import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import BronVermelding from '../components/BronVermelding.vue'
 import Lijngrafiek, { type Reeks } from '../components/Lijngrafiek.vue'
 import { laadLandelijk } from '../lib/data.ts'
-import { leesbaarOp } from '../lib/kleur.ts'
+import { leesbaarOp, meng, middengrens, verschilschaal } from '../lib/kleur.ts'
 import { getal, procent, verschil } from '../lib/opmaak.ts'
 import type { Landelijk, Soort } from '../lib/soorten.ts'
 import {
-  buurtcijfers, landelijkeReeks, landelijkOverHeelNederland, opkomst, opkomstPerBuurt, partijenOpGrootte, raadEnKamer, reeks, stemmenInBuurt, verschuivingsregel,
-  type Buurtopkomst,
+  afgerond, buurtcijfers, landelijkeReeks, landelijkOverHeelNederland, MIN_BUURTEN_SAMENHANG, ontleed, opkomst, opkomstPerBuurt, partijenOpGrootte, raadEnKamer, reeks,
+  samenhangPerPaar, stemmenInBuurt, veranderingPerBuurt, verschuivingsregel, waaromNietVergelijkbaar, zuiver,
+  type Buurtopkomst, type Waaromniet,
 } from '../lib/uitslag.ts'
 import { useGemeente } from '../stores/gemeente.ts'
 import { token, useThema } from '../stores/thema.ts'
@@ -132,6 +133,92 @@ const buurtstemmenReeks = computed<Reeks[]>(() => {
   return [{ sleutel: 'geldig', naam: 'Geldige stemmen', kleur: token('--serie-1'), waarden: buurtstemmen.value.map((p) => p.geldig) }]
 })
 const wisseltStembureaus = computed(() => new Set(buurtstemmen.value.map((p) => p.stembureaus).filter((n) => n !== null)).size > 1)
+
+// --- Winst en verlies uitgesplitst ---
+// Steeds de laatste twee verkiezingen van de gekozen soort; bij 'alle' niet, want
+// een raad- tegen een Kamercijfer uitsplitsen meet vooral het verschil tussen die twee.
+const laatsteTwee = computed(() => {
+  const vk = verkiezingen.value
+  return soort.value === 'alle' || vk.length < 2 ? null : { toen: vk[vk.length - 2], nu: vk[vk.length - 1], i: vk.length - 2, j: vk.length - 1 }
+})
+function redenTekst(reden: Waaromniet, toen: string, nu: string): string {
+  if (reden === 'geen-stembureau-toen') return `geen eigen stembureau bij ${toen}`
+  if (reden === 'geen-stembureau-nu') return `geen eigen stembureau bij ${nu}`
+  if (reden === 'ander-aantal') return 'een ander aantal stembureaus'
+  return 'geen geldige stemmen bij een van beide'
+}
+const metTeken = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + getal(Math.abs(n))
+
+const uitsplitsing = computed(() => {
+  const m = winkel.manifest
+  const p = laatsteTwee.value
+  if (!m || !p) return null
+  const [ut, un] = [winkel.uitslagen[p.toen.id], winkel.uitslagen[p.nu.id]]
+  let geldig = { toen: ut.geldig, nu: un.geldig }
+  if (buurt.value) {
+    // In een buurt alleen als het beide keren dezelfde stembureaus waren: anders meet het 'opkomsteffect' een verhuisd stembureau.
+    const [a, b] = [buurtcijfers(m, ut).get(buurt.value), buurtcijfers(m, un).get(buurt.value)]
+    const reden = waaromNietVergelijkbaar(a, b)
+    if (reden) return { ...p, geldig: null, reden: redenTekst(reden, p.toen.naam, p.nu.naam), rijen: [], overgeslagen: [] }
+    geldig = { toen: a!.geldig, nu: b!.geldig }
+  }
+  const overgeslagen: { naam: string; waarom: string }[] = []
+  const regels = rijen.value.flatMap((r) => {
+    const [a, b] = [r.punten[p.i], r.punten[p.j]]
+    if (a.stemmen === null || b.stemmen === null) {
+      overgeslagen.push({ naam: r.partij.kort, waarom: `deed niet mee bij ${(a.stemmen === null ? p.toen : p.nu).naam}` })
+      return []
+    }
+    if (!zuiver(a) || !zuiver(b)) {
+      overgeslagen.push({ naam: r.partij.kort, waarom: [a, b].some((x) => x.via === 'gezamenlijk') ? 'stond op een gezamenlijke lijst' : 'een van de partijen waaruit ze ontstond deed niet mee' })
+      return []
+    }
+    return [{ partij: r.partij, toen: a.stemmen, nu: b.stemmen, ...afgerond(ontleed({ stemmen: a.stemmen, geldig: geldig.toen }, { stemmen: b.stemmen, geldig: geldig.nu })) }]
+  })
+  return { ...p, geldig, reden: null, rijen: regels, overgeslagen }
+})
+
+// --- Samen bewogen ---
+// Per buurt de verandering in aandeel. Alleen voor de hele gemeente: bij één buurt is er niets naast elkaar te zetten.
+const samenBewogen = computed(() => {
+  const m = winkel.manifest
+  const p = laatsteTwee.value
+  if (!m || !p || buurt.value) return null
+  const v = veranderingPerBuurt(m, rijen.value.map((r) => r.partij), { id: p.toen.id, uitslag: winkel.uitslagen[p.toen.id] }, { id: p.nu.id, uitslag: winkel.uitslagen[p.nu.id] })
+  if (!v.partijen.length || !v.buurten.length) return null
+  const vergelijkbaar = v.buurten.filter((b) => !b.waaromNiet)
+  return {
+    ...p, ...v, vergelijkbaar,
+    anders: v.buurten.filter((b) => b.waaromNiet),
+    afgevallen: rijen.value.filter((r) => !v.partijen.includes(r.partij)).map((r) => r.partij.kort),
+    paren: vergelijkbaar.length >= MIN_BUURTEN_SAMENHANG ? samenhangPerPaar(v).filter((x) => x.r !== null) : [],
+  }
+})
+// Twee tinten met grijs in het midden, half gemengd met de ondergrond: de tekst in de cel blijft in de gewone tekstkleur leesbaar.
+const celschaal = computed(() => {
+  void thema.versie
+  const s = samenBewogen.value
+  if (!s) return null
+  const waarden = s.vergelijkbaar.flatMap((b) => Object.values(b.verandering))
+  const zacht = (naam: string) => meng(token('--surface'), token(naam), 0.5)
+  return waarden.length ? verschilschaal(waarden, zacht('--verschil-laag'), zacht('--verschil-midden'), zacht('--verschil-hoog')) : null
+})
+// Hoe breed het grijs is, hangt af van de grootste verandering in de tabel: noem de echte grens, niet 'ongeveer gelijk'.
+const grijstot = computed(() => (celschaal.value ? new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 3 }).format(middengrens(celschaal.value)) : ''))
+const klasseTekst = (van: number, tot: number) => {
+  if (van === -Infinity) return `onder ${verschil(tot)}`
+  if (tot === Infinity) return `boven ${verschil(van)}`
+  return `${verschil(van)} tot ${verschil(tot)}`
+}
+// r vergelijkt elke buurt met het gemiddelde van de partij zelf over de buurten, niet met nul:
+// twee partijen die overal verloren kunnen een negatieve r hebben. Daarom 'beter dan gemiddeld', niet 'won'.
+const lezing = (r: number) => (r >= 0.5
+  ? 'waar de een het beter deed dan haar gemiddelde over de buurten, deed de ander dat vaak ook'
+  : r <= -0.5 ? 'waar de een het beter deed dan gemiddeld, deed de ander het vaak slechter dan gemiddeld' : 'geen duidelijk patroon')
+const r2 = (r: number) => {
+  const a = Math.round(r * 100) / 100
+  return (a < 0 ? '−' : '') + Math.abs(a).toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
 
 // --- Raad tegenover Kamer per buurt ---
 // Altijd de laatste raadsverkiezing tegen de Kamerverkiezing daarvóór, los van de
@@ -291,6 +378,156 @@ function waaromNiet(b: Buurtopkomst): string {
       </template>
     </section>
 
+    <section v-if="uitsplitsing" class="card" style="margin-top: 16px">
+      <h2>Winst en verlies uitgesplitst — {{ gebiedsnaam }}</h2>
+      <p class="toelichting">
+        {{ uitsplitsing.toen.naam }} → {{ uitsplitsing.nu.naam }}, voor de partijen die hierboven gekozen zijn. Het verschil in stemmen bestaat uit twee delen.
+        <template v-if="buurt">
+          <strong>Door meer of minder stemmen in de stembureaus van de buurt</strong> is wat de partij had gewonnen of verloren als haar aandeel gelijk was gebleven
+          en alleen het aantal geldige stemmen in die stembureaus veranderde. Dat is geen opkomst van de buurt: je mag overal in de gemeente stemmen,
+          dus wie hier stemt woont niet per se hier, en wie hier woont kan elders gestemd hebben.
+        </template>
+        <template v-else>
+          <strong>Door opkomst</strong> is wat de partij had gewonnen of verloren als haar aandeel gelijk was gebleven en alleen het aantal stemmers veranderde.
+        </template>
+        <strong>Door aandeel</strong> is de rest: wat het grotere of kleinere aandeel opleverde, gerekend over de stemmers van nu. Samen is dat precies het verschil.
+      </p>
+      <p v-if="uitsplitsing.reden" class="gedempt" style="margin-top: 12px">
+        In {{ gebiedsnaam }} is dit niet uit te splitsen: de buurt had {{ uitsplitsing.reden }}. Dan stemt er de ene keer een ander deel van de omgeving dan de andere keer,
+        en zegt het verschil in stemmers weinig over de buurt zelf.
+      </p>
+      <template v-else-if="uitsplitsing.geldig">
+        <p class="toelichting">
+          Geldige stemmen{{ buurt ? ' in de gewone stembureaus van de buurt' : '' }}: {{ getal(uitsplitsing.geldig.toen) }} bij {{ uitsplitsing.toen.naam }} en
+          {{ getal(uitsplitsing.geldig.nu) }} bij {{ uitsplitsing.nu.naam }} ({{ metTeken(uitsplitsing.geldig.nu - uitsplitsing.geldig.toen) }}).
+        </p>
+        <div v-if="uitsplitsing.rijen.length" class="tabel-wrap">
+          <table class="tabel">
+            <thead>
+              <tr>
+                <th>Partij</th>
+                <th class="getal">Stemmen {{ uitsplitsing.toen.datum.slice(0, 4) }}</th>
+                <th class="getal">Stemmen {{ uitsplitsing.nu.datum.slice(0, 4) }}</th>
+                <th class="getal">Verschil</th>
+                <!-- Per buurt bestaat geen opkomst (zie de kaart over uitgebrachte stemmen), dus daar niet die naam. -->
+                <th class="getal" :class="{ lang: buurt }">{{ buurt ? 'Waarvan door meer of minder stemmen in de stembureaus van de buurt' : 'Waarvan door opkomst' }}</th>
+                <th class="getal">Waarvan door aandeel</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in uitsplitsing.rijen" :key="r.partij.id">
+                <td><span class="naamcel"><span class="stip" :style="{ background: r.partij.kleur }"></span>{{ r.partij.naam }}</span></td>
+                <td class="getal">{{ getal(r.toen) }}</td>
+                <td class="getal">{{ getal(r.nu) }}</td>
+                <td class="getal"><strong>{{ metTeken(r.verschil) }}</strong></td>
+                <td class="getal">{{ metTeken(r.opkomsteffect) }}</td>
+                <td class="getal">{{ metTeken(r.aandeeleffect) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-else class="gedempt" style="margin-top: 12px">Geen van de gekozen partijen is uit te splitsen.</p>
+        <p v-if="uitsplitsing.overgeslagen.length" class="toelichting">
+          Niet uitgesplitst: <template v-for="(o, k) in uitsplitsing.overgeslagen" :key="o.naam">{{ k ? '; ' : '' }}{{ o.naam }} ({{ o.waarom }})</template>.
+          Bij een gezamenlijke lijst zijn de stemmen niet van de partij alleen; waar een onderdeel ontbrak, is de optelsom die van een kleinere partij.
+        </p>
+        <p class="toelichting">
+          Een voorbeeld: een partij met 20% van 1.000 stemmen heeft er 200. Komen er 1.200 stemmers en houdt ze 20%, dan heeft ze er 240: 40 door {{ buurt ? 'meer stemmen in de stembureaus' : 'opkomst' }}.
+          Zakt ze naar 15%, dan heeft ze er 180, en zijn er 60 weg door aandeel (5 punt van 1.200). Samen −20.
+          Afgerond op hele stemmen; het deel door aandeel is wat er van het verschil overblijft, zodat de rij altijd optelt.
+        </p>
+      </template>
+    </section>
+
+    <section v-if="samenBewogen" class="card" style="margin-top: 16px">
+      <h2>Samen bewogen: {{ samenBewogen.toen.naam }} → {{ samenBewogen.nu.naam }}</h2>
+      <p class="toelichting">
+        Per buurt de verandering in aandeel van de gekozen partijen, in procentpunt, over de {{ samenBewogen.vergelijkbaar.length }}
+        {{ samenBewogen.vergelijkbaar.length === 1 ? 'buurt' : 'buurten' }} die beide keren evenveel eigen gewone stembureaus hadden.
+        Blauw is verlies, oranje winst, grijs minder dan {{ grijstot }} punt erbij of eraf; het teken staat er altijd bij.
+      </p>
+      <p class="toelichting"><strong>
+        Dit laat zien welke partijen in dezelfde buurten wonnen en verloren. Het bewijst niet dat kiezers van de ene naar de andere partij gingen:
+        met {{ samenBewogen.vergelijkbaar.length }} buurten kan dat ook toeval zijn of door iets anders komen.
+      </strong></p>
+      <template v-if="samenBewogen.vergelijkbaar.length && celschaal">
+        <div class="tabel-wrap">
+          <table class="tabel bewogen">
+            <thead>
+              <tr>
+                <th>Buurt</th>
+                <th v-for="p in samenBewogen.partijen" :key="p.id" class="getal"><span class="naamcel kolomkop"><span class="stip" :style="{ background: p.kleur }"></span>{{ p.kort }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="b in samenBewogen.vergelijkbaar" :key="b.buurt">
+                <td>{{ winkel.buurtnaam.get(b.buurt) ?? b.buurt }}</td>
+                <td v-for="p in samenBewogen.partijen" :key="p.id" class="getal cel" :style="{ background: celschaal.kleur(b.verandering[p.id]) }">{{ verschil(b.verandering[p.id]) }}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr v-if="samenBewogen.buurtenSamen">
+                <td>Buurten samen</td>
+                <td v-for="p in samenBewogen.partijen" :key="p.id" class="getal">{{ verschil(samenBewogen.buurtenSamen[p.id]) }}</td>
+              </tr>
+              <tr class="gedempt hele">
+                <td>Hele gemeente</td>
+                <td v-for="p in samenBewogen.partijen" :key="p.id" class="getal">{{ verschil(samenBewogen.gemeente[p.id]) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="legenda">
+          <span class="item gedempt">Verandering in procentpunt:</span>
+          <span v-for="k in celschaal.klassen" :key="k.van" class="item"><span class="stip omrand" :style="{ background: k.kleur }"></span>{{ klasseTekst(k.van, k.tot) }}</span>
+        </div>
+        <p class="toelichting">
+          'Buurten samen' is de verandering over de buurten in de tabel, met hun stemmen opgeteld: dezelfde stemmen als in de cellen erboven, dus de rij om een buurt tegen af te zetten.
+          'Hele gemeente' telt ook stations, vervroegd stemmen en bijzondere stembureaus, waarvan de kiezers uit de hele gemeente komen, en de buurten die niet in de tabel staan.
+        </p>
+      </template>
+      <p v-else class="gedempt" style="margin-top: 12px">Geen buurt had beide keren evenveel eigen gewone stembureaus.</p>
+      <p v-if="samenBewogen.anders.length" class="toelichting">
+        Niet in de tabel: <template v-for="(b, k) in samenBewogen.anders" :key="b.buurt">{{ k ? '; ' : '' }}{{ winkel.buurtnaam.get(b.buurt) ?? b.buurt }} ({{ redenTekst(b.waaromNiet!, samenBewogen.toen.naam, samenBewogen.nu.naam) }})</template>.
+        Komt er een stembureau bij of gaat er een weg, dan stemt er een ander deel van de omgeving en meet het verschil vooral dat.
+      </p>
+      <p v-if="samenBewogen.afgevallen.length" class="toelichting">
+        {{ lijstje.format(samenBewogen.afgevallen) }} {{ samenBewogen.afgevallen.length === 1 ? 'staat' : 'staan' }} er niet in: bij een van beide verkiezingen niet meegedaan, op een gezamenlijke lijst, of zonder een van de partijen waaruit ze ontstond.
+      </p>
+
+      <h3 class="tussenkop">Samenhang per paar partijen</h3>
+      <template v-if="samenBewogen.vergelijkbaar.length >= MIN_BUURTEN_SAMENHANG">
+        <div v-if="samenBewogen.paren.length" class="tabel-wrap">
+          <table class="tabel">
+            <thead><tr><th>Partijen</th><th class="getal">Samenhang (r)</th><th>Wat dat betekent</th></tr></thead>
+            <tbody>
+              <tr v-for="x in samenBewogen.paren" :key="`${x.a.id}-${x.b.id}`">
+                <td class="paar">
+                  <span class="naamcel"><span class="stip" :style="{ background: x.a.kleur }"></span>{{ x.a.kort }}</span>
+                  en <span class="naamcel"><span class="stip" :style="{ background: x.b.kleur }"></span>{{ x.b.kort }}</span>
+                </td>
+                <td class="getal">{{ r2(x.r!) }}</td>
+                <td class="gedempt">{{ lezing(x.r!) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-else class="gedempt" style="margin-top: 12px">Kies minstens twee partijen die beide keren met een eigen lijst meededen.</p>
+        <p class="toelichting">
+          De samenhang (correlatiecoëfficiënt r) loopt van −1 tot +1, berekend over de {{ samenBewogen.vergelijkbaar.length }} buurten in de tabel.
+          Elke partij wordt daarin afgezet tegen haar eigen gemiddelde verandering over die buurten, niet tegen nul.
+          Dicht bij +1: waar de een het beter deed dan haar gemiddelde over de buurten, deed de ander dat ook.
+          Dicht bij −1: waar de een het beter deed dan gemiddeld, deed de ander het slechter dan gemiddeld. Rond 0: geen verband.
+          Zo kunnen twee partijen die in elke buurt verloren toch een negatieve r hebben: de een verloor het minst waar de ander het meest verloor.
+          Partijen die samen een groot deel van de stemmen hebben, staan vanzelf vaak tegenover elkaar: wat de een wint, moet ergens vandaan komen.
+          Ook een r dicht bij +1 of −1 bewijst niet dat kiezers van de ene naar de andere partij gingen.
+        </p>
+      </template>
+      <p v-else class="gedempt" style="margin-top: 8px">
+        Te weinig buurten om te zeggen welke partijen samen bewogen: er zijn er {{ samenBewogen.vergelijkbaar.length }} te vergelijken en daarvoor zijn er minstens {{ MIN_BUURTEN_SAMENHANG }} nodig.
+      </p>
+    </section>
+
     <section v-if="!buurt" class="card" style="margin-top: 16px">
       <h2>Opkomst</h2>
       <p class="toelichting">Getelde stembiljetten als aandeel van de kiesgerechtigden. Bestaat alleen voor de gemeente als geheel.</p>
@@ -373,4 +610,16 @@ function waaromNiet(b: Buurtopkomst): string {
 .streepje { display: inline-block; width: 16px; height: 0; border-top: 2px dashed currentColor; vertical-align: middle; margin-right: 6px; }
 .naamcel .streepje { margin-right: 0; }
 tfoot td { border-top: 2px solid var(--border-sterk); font-weight: 600; }
+/* De hele gemeente als tweede voetregel: een gewone lijn erboven, geen tweede dikke. */
+tfoot tr.hele td { border-top-width: 1px; font-weight: 400; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 12.5px; }
+.item { display: inline-flex; align-items: center; gap: 6px; }
+/* Een rand om de stip: de zachte middentint valt anders weg tegen de kaart. */
+.stip.omrand { box-shadow: inset 0 0 0 1px var(--border-sterk); }
+/* Tekst in de gewone kleur op een zachte tint; een smalle witte voeg houdt de vlakken uit elkaar. */
+.bewogen td.cel { color: var(--text); box-shadow: inset 0 0 0 1px var(--surface); }
+.kolomkop { justify-content: flex-end; }
+/* Een lange kolomkop mag over twee regels, anders duwt hij de tabel uit de kaart. */
+.tabel th.lang { white-space: normal; max-width: 16em; }
+.paar .naamcel { display: inline-flex; gap: 6px; }
 </style>

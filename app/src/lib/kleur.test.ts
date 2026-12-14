@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { contrast, grootteschaal, hexNaarRgb, leesbaarOp, meng, rgbNaarHex, tekstOp, verschilschaal } from './kleur.ts'
+import { contrast, grootteschaal, hexNaarRgb, leesbaarOp, meng, middengrens, rgbNaarHex, tekstOp, verschilschaal } from './kleur.ts'
 
 test('hex heen en terug', () => {
   assert.deepEqual(hexNaarRgb('#fff'), [255, 255, 255])
@@ -28,6 +28,17 @@ test('verschilschaal: nul is de middenkleur, plus en min zijn elkaars spiegelbee
   assert.equal(schaal.kleur(8), '#ff0000')
   assert.equal(schaal.kleur(-8), '#0000ff')
   assert.equal(schaal.klassen.length, 5)
+})
+
+test('middengrens: zo ver loopt het grijs, en dat is niet altijd \'ongeveer gelijk\'', () => {
+  // Uiterste 8 geeft een stap van 5: grijs tot 2,5 punt van nul, aan beide kanten.
+  const schaal = verschilschaal([-8, 3, 6], '#0000ff', '#888888', '#ff0000')
+  const grens = middengrens(schaal)
+  assert.equal(grens, 2.5)
+  for (const w of [2.49, -2.49, 0]) assert.equal(schaal.kleur(w), '#888888')
+  for (const w of [2.5, -2.51]) assert.notEqual(schaal.kleur(w), '#888888')
+  // Grotere uitschieters maken het grijs breder: bij 15 punt is het al 5 punt.
+  assert.equal(middengrens(verschilschaal([15, -2], '#0000ff', '#888888', '#ff0000')), 5)
 })
 
 test('een partijkleur blijft leesbaar als dunne lijn', () => {
