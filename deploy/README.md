@@ -21,6 +21,8 @@ browser ─▶ proxy (TLS) ─▶ nginx ─┬─ /              de schil       
 | `nginx/` | De configuratie van nginx: de poort, de rem op inloggen, de beveiligingskoppen |
 | `api/` | Inloggen, het eigen account, mensen toelaten, en de poort (`/api/partijcheck`) |
 | `frontend/`, `pijplijn/` | Dockerfiles |
+| `rooktoets.sh` | Na een uitrol of update: controleert van buitenaf, alleen lezend, dat het openbare deel open is en het campagnedeel dicht |
+| `UITROL.md` | Het draaiboek voor de uitrol |
 | `toets_keten.sh` | Bouwt de hele stack met verzonnen gemeenten en toetst van buitenaf dat het campagnedeel dicht zit en de openbare data open is |
 
 ## Hoe de afscherming werkt
@@ -84,6 +86,9 @@ browser ─▶ proxy (TLS) ─▶ nginx ─┬─ /              de schil       
 
 ## Uitrol in stappen
 
+Het draaiboek eromheen (wat je vooraf beslist, wat je met de hand moet proberen, wat er bij
+een nieuwe verkiezing gebeurt) staat in [UITROL.md](UITROL.md).
+
 Nodig: Docker met compose, een proxy ervoor die TLS doet (Nginx Proxy Manager) en een
 (sub)domein dat naar de server wijst.
 
@@ -138,7 +143,9 @@ Nodig: Docker met compose, een proxy ervoor die TLS doet (Nginx Proxy Manager) e
    Het script toont een link die één keer werkt. Open hem, kies een wachtwoord en stel
    een tweede stap in. Daarna nodig je anderen uit op de pagina Account.
 
-7. **Controleren**: `https://<domein>/api/gezond` geeft `{"ok":true}`. Zonder in te loggen
+7. **Controleren**: `bash rooktoets.sh https://<domein>` loopt van buitenaf na dat de site
+   en de openbare data open zijn en het campagnedeel dicht, ook via omwegen. Het leest
+   alleen en kan dus tegen de echte site. Met de hand: `https://<domein>/api/gezond` geeft `{"ok":true}`. Zonder in te loggen
    geeft `https://<domein>/data/gemeenten/baarn/kandidaten/GR2026.json` de voorkeurstemmen
    (openbaar) en `https://<domein>/partij-data/baarn/vvd/kansen.json` een 401 (het
    campagnedeel).
@@ -154,7 +161,9 @@ docker compose exec api node scripts/gebruiker.mjs herstel <e-mailadres> # wacht
 **Bijwerken** na een `git pull`: `docker compose up -d --build --remove-orphans`. Veranderde
 er iets in `nginx/`, dan ook `docker compose restart web`: die map is een bind-mount en nginx
 leest hem alleen bij het starten. Veranderde er iets in `data/` of `pijplijn/`, dan ook de
-pijplijn opnieuw (stap 5), anders loopt de kansenkaart achter op de uitslagen.
+pijplijn opnieuw (stap 5), anders loopt de kansenkaart achter op de uitslagen. De landelijke
+cijfers (`data/landelijk.json`) komen met de pull mee; de pijplijn leest ze vanzelf. Draai
+daarna `bash rooktoets.sh https://<domein>`.
 
 **Back-up** van de accounts (het wachtwoord blijft in de container):
 

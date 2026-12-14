@@ -102,6 +102,9 @@ de CSV en `stembureau.json`) blijft staan tot de nieuwe site is uitgerold.
   mensen toelaten, alle accounts en het logboek voor de platformbeheerder.
 
 ### Server
+- `deploy/UITROL.md`: draaiboek voor de uitrol (beslissingen vooraf, controles, proeflijst
+  met de hand, werkwijze bij een nieuwe verkiezing). `deploy/rooktoets.sh <adres>`:
+  controle van buitenaf, alleen lezend, veilig tegen de productie.
 - `deploy/api/`: Express + MariaDB. Sessiecookie waarvan alleen de hash is opgeslagen,
   argon2id, verplichte tweede stap (passkey, TOTP, backup-codes), herbevestiging voor
   wijzigingen in de beveiliging, pogingslimieten, auditlog, migraties.
