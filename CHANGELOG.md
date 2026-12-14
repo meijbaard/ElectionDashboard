@@ -40,6 +40,21 @@ de CSV en `stembureau.json`) blijft staan tot de nieuwe site is uitgerold.
 - Openbaar: de zetelsimulator leest `?samen=<id>,<id>` uit het adres en heeft een knop per
   aangekondigde samenvoeging.
 
+### Lokaal naast landelijk
+- `pijplijn/landelijk.py` → `data/landelijk.json`: de landelijke stand per verkiezing. Kamer,
+  Staten en Europa uit de totaaltelling van de Kiesraad (EML 510d; compleet, ook bij TK 2017,
+  waar 107 gemeenten geen EML-telling hebben); raadsverkiezingen als optelsom van alle
+  gemeenten, met `aandeel_waar` (aandeel waar de partij op het stembiljet stond). Partijen
+  herkend met hetzelfde register als `bouwen.py`; rekent alleen ontbrekende verkiezingen uit.
+- `controleren.py` kent `landelijk.json` (vorm, sommen, soort, ontbrekende verkiezingen).
+- Openbaar (`Jaren.vue`): gestreepte landelijke lijn per gekozen partij en de tabel
+  "Verschuiving hier en landelijk" (verwacht = aandeel toen × landelijke groeifactor). Geen
+  vergelijking bij een raadsverkiezing als het aantal gemeenten waar de partij meedeed meer
+  dan halveert (GroenLinks en PvdA gingen in 2026 grotendeels op in gezamenlijke lijsten).
+- Campagnedeel: `landelijke_beweging` per buurt en voor de buurten samen (duiding, telt niet
+  mee in het potentieel) en op een vooruitblik-kaart `samenvoeging.landelijk_behoud`: hoe de
+  gezamenlijke lijst het bij de landelijke samenvoeging deed tegenover de losse partijen.
+
 ### Opkomst per buurt
 - Openbaar (`Jaren.vue`): bij een gekozen buurt de geldige stemmen per verkiezing in haar
   gewone stembureaus; bij de hele gemeente de tabel "Raad tegenover Kamer per buurt" (laatste

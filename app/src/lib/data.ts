@@ -1,6 +1,6 @@
 // Haalt de data van de pijplijn op. Elk bestand één keer per bezoek.
 
-import type { Begrip, Bron, Gebieden, GemeenteIngang, Kandidaten, Kansen, Manifest, Uitslagen, Wijkprofiel } from './soorten.ts'
+import type { Begrip, Bron, Gebieden, GemeenteIngang, Kandidaten, Kansen, Landelijk, Manifest, Uitslagen, Wijkprofiel } from './soorten.ts'
 
 const BASIS = '/data'
 // Afgeschermde bestanden (campagneplanning): nginx vraagt de api per aanvraag of deze bezoeker ze mag zien.
@@ -40,5 +40,8 @@ export const laadGebieden = (slug: string) => haal<Gebieden>(`gemeenten/${slug}/
 export const laadWijkprofiel = (slug: string) => haal<Wijkprofiel>(`gemeenten/${slug}/wijkprofiel.json`)
 /** Stemmen per kandidaat van één raadsverkiezing; bestaat alleen als het manifest bij die verkiezing `kandidaten` meldt. */
 export const laadKandidaten = (slug: string, verkiezing: string) => haal<Kandidaten>(`gemeenten/${slug}/kandidaten/${verkiezing}.json`)
+
+/** De landelijke optelsom per verkiezing. Openbaar; alleen de Jaren-pagina laadt het, en die kan zonder. */
+export const laadLandelijk = () => haal<Landelijk>('landelijk.json')
 
 export const laadKansen = (slug: string, partij: string) => haal<Kansen>(`${slug}/${partij}/kansen.json`, AFGESCHERMD)

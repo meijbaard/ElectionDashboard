@@ -224,11 +224,56 @@ export interface Kandidaten {
   lijsten: Kandidatenlijst[]
 }
 
+// --- Landelijke optelsom: openbaar (pijplijn/landelijk.py) ---
+
+export interface LandelijkePartij {
+  stemmen: number
+  /** Aantal gemeenten waar de partij op het stembiljet stond; alleen bij bron 'gemeenten'. */
+  gemeenten?: number
+  /** Geldige stemmen waar de partij op het stembiljet stond. */
+  geldig_waar: number
+  /** stemmen / geldig in heel Nederland. */
+  aandeel: number
+  /** stemmen / geldig_waar: bij een raadsverkiezing de zinvolle maat. */
+  aandeel_waar: number
+}
+
+export interface LandelijkeVerkiezing {
+  soort: Soort
+  datum: string
+  /** 'totaaltelling': de Kiesraad-telling (Kamer, Staten, Europa); 'gemeenten': de optelsom van alle gemeenten (raad). */
+  bron: 'totaaltelling' | 'gemeenten'
+  geldig: number
+  gemeenten: number
+  partijen: Record<string, LandelijkePartij>
+}
+
+/** data/landelijk.json. Alleen landelijke partijen; lokale partijen staan er niet in. */
+export interface Landelijk {
+  toelichting?: string
+  verkiezingen: Record<string, LandelijkeVerkiezing>
+}
+
 // --- Afgeschermd: campagneplanning, alleen voor ingelogde partijen (pijplijn/kansen.py) ---
 
 export type Typering = 'winnen' | 'mobiliseren' | 'vasthouden' | 'lage prioriteit'
 
 export interface Mobilisatiescenario { id: 'gemiddelde' | 'helft'; stemmen: number }
+
+/**
+ * De beweging hier naast de landelijke tussen dezelfde twee raadsverkiezingen.
+ * Alleen duiding: telt niet mee in winbaar, potentieel of typering.
+ */
+export interface Landelijkebeweging {
+  /** Verschil in het aandeel hier, in procentpunt. */
+  hier: number
+  /** Verschil landelijk (aandeel waar de partij meedeed; bij een samengestelde partij heel Nederland), in procentpunt. */
+  landelijk: number
+  /** Aandeel toen hier × (landelijk nu / landelijk toen), als fractie. */
+  verwacht: number
+  /** Aandeel nu hier min verwacht, in procentpunt. */
+  afwijking: number
+}
 
 export interface Kansonderdelen {
   /** Verschil met het eigen gemeentegemiddelde, in procentpunten en in stemmen die dat scheelt. */
@@ -251,6 +296,8 @@ export interface Kansonderdelen {
   /** Leeg als de partij bij de vorige raadsverkiezing op een gezamenlijke lijst stond; de reden staat bij de kanttekeningen. */
   trend: { punten: number; relatief: number | null } | null
   beweeglijkheid: number | null
+  /** Ontbreekt in kansen.json van vóór stap 4; null als het niet te berekenen is (lokale partij, geen trend, geen landelijk.json, of de partij deed landelijk de ene keer in minder dan de helft zoveel gemeenten mee; dan staat er een aanname bij de buurt). */
+  landelijke_beweging?: Landelijkebeweging | null
 }
 
 export interface Kansbuurt {
@@ -290,6 +337,12 @@ export interface Samenvoeging {
   /** Leeg als de uitslag geen zetelverdeling heeft. */
   scenarios: Behoudscenario[]
   toelichting: string
+  /**
+   * Wat de samenvoeging landelijk deed: aandeel van de gezamenlijke lijst bij `naar`
+   * gedeeld door de optelsom van de onderdelen bij `van` (beide Tweede Kamer), in de
+   * gemeente (`hier`) en in heel Nederland (`landelijk`). Ontbreekt of null als er zo'n paar niet is.
+   */
+  landelijk_behoud?: { van: string; naar: string; hier: number; landelijk: number } | null
 }
 
 // De velden met een vraagteken schrijft de pijplijn sinds de vooruitblik altijd;
@@ -311,6 +364,8 @@ export interface Kansen {
     trend: number | null
     uitval: number | null
     beweeglijkheid: number | null
+    /** Als bij de buurten, over dezelfde buurten in beide verkiezingen als de trend. */
+    landelijke_beweging?: Landelijkebeweging | null
     /**
      * Op de kaart van een samenvoeging is `aantal` de som van de zetels van de
      * onderdelen, terwijl de marges uit het scenario met volledig behoud komen:

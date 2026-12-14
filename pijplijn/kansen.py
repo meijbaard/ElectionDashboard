@@ -29,6 +29,26 @@ partij elders al waarmaakt.
   trend          winst of verlies sinds de vorige raadsverkiezing, naast die
                  van de gemeente
   beweeglijkheid hoeveel van de stemmen in de buurt van partij wisselde
+  landelijke_beweging
+                 de trend naast die van de partij in het hele land tussen
+                 dezelfde twee raadsverkiezingen (data/landelijk.json), met wat
+                 de buurt bij de landelijke groei zou halen ('verwacht') en hoe
+                 ver ze daarvan af zit ('afwijking'). Alleen duiding: het telt
+                 niet mee in winbaar, potentieel of typering.
+
+Landelijk is bij een raadsverkiezing het aandeel waar de partij op het
+stembiljet stond ('aandeel_waar' in landelijk.json): een landelijke partij
+doet niet overal mee, en over heel Nederland gedeeld zou haar groei ook
+afhangen van in hoeveel gemeenten ze een lijst had. Een combinatie is de
+uitzondering. Haar lijsten en die van haar onderdelen stonden in sommige
+gemeenten naast elkaar; hun stemmen optellen en delen door de geldige stemmen
+waar elk meedeed telt die gemeenten dubbel. Daar nemen we de aandelen over
+heel Nederland opgeteld, en dat staat als aanname bij de buurt. Zonder
+landelijk.json, voor een lokale partij of zonder trend is het onderdeel leeg.
+Ook leeg, met een aanname bij de buurt, als een gewone partij bij de ene
+raadsverkiezing in minder dan de helft zoveel gemeenten een eigen lijst had
+als bij de andere (GroenLinks: 175 gemeenten in 2022, 22 in 2026): dan meet
+'aandeel_waar' vooral een andere verzameling gemeenten.
 
 Een buurt is hier een buurt met een eigen gewoon stembureau, samen met de
 buurten zonder stembureau die er vermoedelijk stemmen ('bedient').
@@ -64,7 +84,11 @@ Vooruitblik. Een gezamenlijke partij waarvan de samenvoeging is aangekondigd
 de laatste raadsverkiezing nog apart meededen. Die kaart rekent met de
 optelsom en heeft een blok 'samenvoeging': de zetels als één lijst bij meer
 of minder behoud van de opgetelde stemmen, en per buurt de bijdrage van elk
-onderdeel.
+onderdeel. Daarin staat ook 'landelijk_behoud': hoeveel van de optelsom bij
+de laatste Kamerverkiezing met aparte lijsten de gezamenlijke lijst bij de
+eerstvolgende Kamerverkiezing haalde, in de gemeente en in heel Nederland.
+Dat is een gebeurde samenvoeging naast de scenario's: een ijkpunt, geen
+voorspelling voor de raad.
 
     python3 pijplijn/kansen.py            schrijft alle bestanden
     python3 pijplijn/kansen.py --zelftest
@@ -89,6 +113,13 @@ TOELICHTING_SAMENVOEGING = (
     "De optelsom van de onderdelen is een bovengrens en geen verwachting: een samenvoeging houdt zelden elke "
     "kiezer vast, en in de scenario's gaan de stemmen die verloren gaan naar niemand, terwijl de andere lijsten "
     "hun stemmen houden.")
+
+# De landelijke optelsom per verkiezing (landelijk.py). Openbaar en in git; ontbreekt
+# het bestand, dan blijven landelijke_beweging en landelijk_behoud leeg.
+LANDELIJK_BESTAND = DATA / "landelijk.json"
+# Standaardwaarde van bereken(): lees het bestand. None betekent 'geen landelijke cijfers'.
+_LEES_BESTAND = object()
+_landelijk_gelezen = {}
 
 TYPERINGEN = {
     "winnen": "De partij haalt hier minder dan haar gemiddelde of haar landelijke aanhang doet verwachten. Hier is bij de huidige opkomst het meeste in te halen.",
@@ -227,6 +258,121 @@ def _punten(waarde):
     return None if waarde is None else round(waarde * 100, 1)
 
 
+def lees_landelijk():
+    """De verkiezingen uit data/landelijk.json, of None zonder bestand. Eén keer gelezen per run."""
+    if "verkiezingen" not in _landelijk_gelezen:
+        _landelijk_gelezen["verkiezingen"] = (lees_json(LANDELIJK_BESTAND)["verkiezingen"]
+                                             if LANDELIJK_BESTAND.exists() else None)
+    return _landelijk_gelezen["verkiezingen"]
+
+
+def landelijk_aandeel(partij, verkiezing_id, landelijk):
+    """Het landelijke aandeel van een partij bij een verkiezing, of None als ze er niet in staat.
+
+    Een gewone partij: haar aandeel waar ze op het stembiljet stond
+    ('aandeel_waar'), zodat de groei niet afhangt van het aantal gemeenten met
+    een lijst. Een combinatie: de aandelen over heel Nederland van haar en haar
+    onderdelen opgeteld. Hun stemmen optellen en delen door de som van hun
+    'geldig_waar' telt de gemeenten waar twee van die lijsten naast elkaar
+    stonden dubbel; over heel Nederland is de noemer voor allemaal dezelfde.
+    """
+    telling = (landelijk or {}).get(verkiezing_id)
+    if not telling:
+        return None
+    if partij.get("onderdelen"):
+        aandelen = [telling["partijen"][pid]["aandeel"] for pid in (partij["id"], *partij["onderdelen"])
+                    if pid in telling["partijen"]]
+        return sum(aandelen) if aandelen else None
+    gevonden = telling["partijen"].get(partij["id"])
+    return gevonden["aandeel_waar"] if gevonden else None
+
+
+# Onder deze verhouding tussen het aantal gemeenten met een eigen lijst bij twee
+# raadsverkiezingen is 'aandeel_waar' geen maat voor dezelfde partij meer.
+MIN_DEELNAME = 0.5
+
+
+def vergelijkbaar_landelijk(landelijk, partij, toen_id, nu_id):
+    """Zegt de landelijke beweging van deze partij tussen twee verkiezingen iets? Spiegel van vergelijkbaarLandelijk in uitslag.ts.
+
+    Bij raadsverkiezingen (bron 'gemeenten') is het landelijke aandeel dat in
+    de gemeenten waar de partij een eigen lijst had. Deed ze de ene keer in veel
+    minder gemeenten mee dan de andere keer, dan meet het verschil vooral wélke
+    gemeenten het waren: GroenLinks stond bij de raad van 2022 in 175 gemeenten
+    op het biljet en in 2026 in 22, de rest ging op in GL-PvdA-lijsten. Onder
+    de helft is er geen zuivere vergelijking. Een combinatie valt hier niet
+    onder: die rekent over heel Nederland, met haar onderdelen opgeteld.
+    """
+    if partij.get("onderdelen"):
+        return True
+    aantallen = deelname_gemeenten(landelijk, partij, toen_id, nu_id)
+    if aantallen is None:
+        return True
+    return min(aantallen) >= MIN_DEELNAME * max(aantallen)
+
+
+def deelname_gemeenten(landelijk, partij, toen_id, nu_id):
+    """In hoeveel gemeenten de partij bij beide raadsverkiezingen meedeed, of None als dat niet van toepassing is."""
+    tellingen = [(landelijk or {}).get(vid) for vid in (toen_id, nu_id)]
+    if not all(t and t.get("bron") == "gemeenten" for t in tellingen):
+        return None
+    gevonden = [t["partijen"].get(partij["id"]) for t in tellingen]
+    if not all(g and g.get("gemeenten") for g in gevonden):
+        return None
+    return gevonden[0]["gemeenten"], gevonden[1]["gemeenten"]
+
+
+def landelijke_beweging(toen, nu, landelijk_toen, landelijk_nu):
+    """De verschuiving hier naast de landelijke, en wat hier bij de landelijke groei te verwachten was.
+
+    'verwacht' is het aandeel van toen maal de landelijke groeifactor, niet het
+    aandeel van toen plus de landelijke punten: een partij die hier twee keer zo
+    groot is als landelijk, wint of verliest bij dezelfde landelijke beweging
+    ook ongeveer twee keer zoveel punten.
+    """
+    verwacht = toen * landelijk_nu / landelijk_toen
+    return {"hier": _punten(nu - toen), "landelijk": _punten(landelijk_nu - landelijk_toen),
+            "verwacht": _rond(verwacht), "afwijking": _punten(nu - verwacht)}
+
+
+def landelijk_behoud(manifest, uitslagen, partij, landelijk):
+    """Wat een eerdere samenvoeging bij de Kamer vasthield: hier en in heel Nederland, of None.
+
+    Van de laatste Kamerverkiezing waarin de onderdelen nog apart meededen naar
+    de eerste daarna met een eigen lijst (voor PRO: TK 2021 → TK 2023). Steeds
+    het aandeel van de gezamenlijke lijst gedeeld door de optelsom van de
+    onderdelen. Bij een Kamerverkiezing deed elke lijst overal mee, dus
+    landelijk is het aandeel over heel Nederland ('aandeel').
+    """
+    if not landelijk:
+        return None
+    kamer = [v["id"] for v in manifest["verkiezingen"] if v["soort"] == "TK"]
+    van = naar = None
+    for plek, vid in enumerate(kamer):
+        if partij["lijsten"].get(vid, {}).get("via") != "onderdelen":
+            continue
+        volgende = next((w for w in kamer[plek + 1:] if w in partij["lijsten"] and not partij["lijsten"][w].get("via")), None)
+        if volgende:
+            van, naar = vid, volgende
+    # Ontbrak er toen een onderdeel, dan is de optelsom die van een kleinere partij.
+    if not van or not is_zuiver(partij, van) or van not in uitslagen or naar not in uitslagen:
+        return None
+
+    def totaal(vid):
+        return {"geldig": uitslagen[vid]["geldig"], "stemmen": [lijst["stemmen"] for lijst in uitslagen[vid]["lijsten"]]}
+
+    hier_van = _aandeel(partij, van, uitslagen[van], totaal(van))
+    hier_naar = _aandeel(partij, naar, uitslagen[naar], totaal(naar))
+    land_van, land_naar = (landelijk.get(van) or {}).get("partijen", {}), (landelijk.get(naar) or {}).get("partijen", {})
+    if not hier_van or hier_naar is None or partij["id"] not in land_naar or any(o not in land_van for o in partij["onderdelen"]):
+        return None
+    som_van = sum(land_van[o]["aandeel"] for o in partij["onderdelen"])
+    if not som_van:
+        return None
+    return {"van": van, "naar": naar, "hier": _rond(hier_naar / hier_van, 3),
+            "landelijk": _rond(land_naar[partij["id"]]["aandeel"] / som_van, 3)}
+
+
 def heeft_campagnedeel(partij, raad_id):
     """Krijgt deze partij een kansenkaart bij deze (laatste) raadsverkiezing?
 
@@ -334,11 +480,17 @@ def _samenvoeging(partij, partijen, nu_id, nu):
     }, kolommen
 
 
-def bereken(manifest, uitslagen, partij):
-    """De kansenkaart van één partij, of None als ze geen campagnedeel heeft."""
+def bereken(manifest, uitslagen, partij, landelijk=_LEES_BESTAND):
+    """De kansenkaart van één partij, of None als ze geen campagnedeel heeft.
+
+    'landelijk' is de inhoud van 'verkiezingen' in data/landelijk.json; standaard
+    gelezen uit het bestand, None voor geen landelijke cijfers.
+    """
     keuze = kies_verkiezingen(manifest, partij)
     if not keuze:
         return None
+    if landelijk is _LEES_BESTAND:
+        landelijk = lees_landelijk()
     telt_mee = set(manifest["telt_mee_in_buurt"])
     partijen = {p["id"]: p for p in manifest["partijen"]}
     naam_van = {b["code"]: b["naam"] for b in manifest["buurten"]}
@@ -417,7 +569,31 @@ def bereken(manifest, uitslagen, partij):
     def over(buurten, cijfers):
         return _som({code: cijfers[code] for code in buurten})
 
+    # De landelijke beweging tussen dezelfde twee raadsverkiezingen, als duiding naast de
+    # trend. Een lokale partij bestaat landelijk niet; zonder aandeel bij de vorige raad is
+    # er geen groeifactor.
+    landelijk_toen = landelijk_nu = None
+    if keuze["vorige"] and partij.get("soort") == "landelijk":
+        landelijk_toen = landelijk_aandeel(partij, keuze["vorige"]["id"], landelijk)
+        landelijk_nu = landelijk_aandeel(partij, nu_id, landelijk)
+    met_landelijk = bool(landelijk_toen) and landelijk_nu is not None
+    # Een aanname bij de trend van elke buurt, zoals 'heel_nederland' hieronder: het
+    # gaat over de rekenwijze, niet over de buurt, en drukt de zekerheid dus niet.
+    selectie = None
+    if met_landelijk and not vergelijkbaar_landelijk(landelijk, partij, keuze["vorige"]["id"], nu_id):
+        met_landelijk = False
+        toen_aantal, nu_aantal = deelname_gemeenten(landelijk, partij, keuze["vorige"]["id"], nu_id)
+        selectie = (f"Landelijk deed {partij['naam']} bij {keuze['vorige']['naam']} in {toen_aantal} gemeenten mee "
+                    f"en bij {keuze['nu']['naam']} in {nu_aantal}: geen zuivere landelijke vergelijking. "
+                    "Het landelijke verschil zou vooral zeggen in welke gemeenten de partij een eigen lijst had.")
+    heel_nederland = None
+    if met_landelijk and partij.get("onderdelen"):
+        heel_nederland = (f"De landelijke beweging is die van {partij['naam']} en haar onderdelen samen, als aandeel "
+                          "van alle stemmen in heel Nederland: de lijsten deden niet overal mee en stonden soms in "
+                          "één gemeente naast elkaar, dus alleen over het hele land tellen ze op tot één aandeel.")
+
     trend_gemeente = None
+    beweging_gemeente = None
     beweeglijk_gemeente = None
     if keuze["vorige"]:
         vorige_id = keuze["vorige"]["id"]
@@ -429,6 +605,8 @@ def bereken(manifest, uitslagen, partij):
                 nu_beide = _aandeel(partij, nu_id, nu, over(beide, cijfers_nu))
                 toen_beide = _aandeel(partij, vorige_id, uitslagen[vorige_id], over(beide, toen))
                 trend_gemeente = None if nu_beide is None or toen_beide is None else nu_beide - toen_beide
+                if trend_gemeente is not None and met_landelijk:
+                    beweging_gemeente = landelijke_beweging(toen_beide, nu_beide, landelijk_toen, landelijk_nu)
             beweeglijk_gemeente = beweeglijkheid(partijen, nu_id, nu, over(beide, cijfers_nu), vorige_id,
                                                  uitslagen[vorige_id], over(beide, toen))
     uitval_gemeente = None
@@ -453,6 +631,7 @@ def bereken(manifest, uitslagen, partij):
     samenvoeging, kolommen_onderdeel = None, {}
     if partij["lijsten"][nu_id].get("via") == "onderdelen":
         samenvoeging, kolommen_onderdeel = _samenvoeging(partij, partijen, nu_id, nu)
+        samenvoeging["landelijk_behoud"] = landelijk_behoud(manifest, uitslagen, partij, landelijk)
 
     totaal_partij = stemmen_van(partij, nu_id, nu)
     # Wat telt als 'iets te halen': een procent van de eigen stemmen, en nooit minder dan tien.
@@ -563,6 +742,7 @@ def bereken(manifest, uitslagen, partij):
                     }
 
         trend = None
+        beweging = None
         beweeglijk = None
         if keuze["vorige"]:
             vorige_id = keuze["vorige"]["id"]
@@ -574,6 +754,12 @@ def bereken(manifest, uitslagen, partij):
                     toen = _aandeel(partij, vorige_id, uitslagen[vorige_id], toen_cijfer)
                     trend = {"punten": _punten(aandeel - toen),
                              "relatief": _punten(aandeel - toen - trend_gemeente) if trend_gemeente is not None else None}
+                    if met_landelijk:
+                        beweging = landelijke_beweging(toen, aandeel, landelijk_toen, landelijk_nu)
+                        if heel_nederland:
+                            aannames.append(heel_nederland)
+                    elif selectie:
+                        aannames.append(selectie)
                 beweeglijk = _rond(beweeglijkheid(partijen, nu_id, nu, cijfer, vorige_id, uitslagen[vorige_id], toen_cijfer))
                 if len(toen_cijfer["bureaus"]) != len(cijfer["bureaus"]):
                     kanttekeningen.append(
@@ -619,6 +805,8 @@ def bereken(manifest, uitslagen, partij):
                 "mobilisatie": mobilisatie,
                 "trend": trend,
                 "beweeglijkheid": beweeglijk,
+                # Alleen duiding: telt niet mee in winbaar, potentieel of typering.
+                "landelijke_beweging": beweging,
             },
             "winbaar": winbaar,
             "mobiliseerbaar": mobiliseerbaar,
@@ -674,6 +862,7 @@ def bereken(manifest, uitslagen, partij):
             "trend": _punten(trend_gemeente),
             "uitval": _rond(uitval_gemeente),
             "beweeglijkheid": _rond(beweeglijk_gemeente),
+            "landelijke_beweging": beweging_gemeente,
             "zetels": zetels,
         },
         "regels": {"sterk_vanaf": STERK_VANAF, "drempel_stemmen": drempel,
@@ -690,13 +879,16 @@ def bereken(manifest, uitslagen, partij):
 
 def bouw():
     geschreven = 0
+    landelijk = lees_landelijk()
+    if landelijk is None:
+        print(f"kansen: {LANDELIJK_BESTAND} ontbreekt; zonder landelijke beweging (draai landelijk.py)")
     for gemeente in gemeenten():
         map_ = DATA / "gemeenten" / gemeente["slug"]
         manifest = lees_json(map_ / "manifest.json")
         uitslagen = lees_json(map_ / "uitslagen.json")["verkiezingen"]
         aantal = 0
         for partij in manifest["partijen"]:
-            kaart = bereken(manifest, uitslagen, partij)
+            kaart = bereken(manifest, uitslagen, partij, landelijk)
             if kaart is None:
                 continue
             schrijf_json(AFGESCHERMD / "gemeenten" / gemeente["slug"] / partij["id"] / "kansen.json", kaart)
@@ -970,9 +1162,135 @@ def zelftest_stembureaus():
     assert not vergelijkbaar(een, {"geldig": 0, "bureaus": ["x"]}), "een stembureau zonder stemmen is er niet"
 
 
+def zelftest_landelijk():
+    """De beweging hier naast de landelijke, en het behoud bij een eerdere samenvoeging. Verzonnen landelijke cijfers."""
+    def partij(aandeel, aandeel_waar):
+        return {"aandeel": aandeel, "aandeel_waar": aandeel_waar}
+
+    # --- Een gewone partij: het aandeel waar ze meedeed ('aandeel_waar'), niet dat van heel het land.
+    manifest, uitslagen = _proefgemeente()
+    partijen = {p["id"]: p for p in manifest["partijen"]}
+    landelijk = {"GR1": {"partijen": {"roos": partij(0.10, 0.20)}}, "GR2": {"partijen": {"roos": partij(0.11, 0.25)}}}
+    kaart = bereken(manifest, uitslagen, partijen["roos"], landelijk)
+    per = {b["code"]: b for b in kaart["buurten"]}
+    # Beekdal: 40% → 30%. Landelijk 20% → 25%, groeifactor 1,25: verwacht 40% x 1,25 = 50%, dus 20 punten eronder.
+    assert per["B"]["onderdelen"]["landelijke_beweging"] == {"hier": -10.0, "landelijk": 5.0, "verwacht": 0.5, "afwijking": -20.0}, \
+        per["B"]["onderdelen"]["landelijke_beweging"]
+    assert per["B"]["onderdelen"]["landelijke_beweging"]["hier"] == per["B"]["onderdelen"]["trend"]["punten"]
+    # Akkerwijk: 40% → 50%, precies de landelijke groei.
+    assert per["A"]["onderdelen"]["landelijke_beweging"] == {"hier": 10.0, "landelijk": 5.0, "verwacht": 0.5, "afwijking": 0.0}
+    # De gemeente over dezelfde drie buurten: 1200 van 3000, toen en nu.
+    assert kaart["gemeentecijfers"]["landelijke_beweging"] == {"hier": 0.0, "landelijk": 5.0, "verwacht": 0.5, "afwijking": -10.0}
+    # Alleen duiding: zonder landelijke cijfers is de rest van de kaart precies hetzelfde.
+    zonder = bereken(manifest, uitslagen, partijen["roos"], None)
+    assert zonder["gemeentecijfers"]["landelijke_beweging"] is None
+    assert all(b["onderdelen"]["landelijke_beweging"] is None for b in zonder["buurten"])
+    for met, los in zip(kaart["buurten"], zonder["buurten"]):
+        for veld in ("code", "winbaar", "mobiliseerbaar", "potentieel", "typering", "zekerheid", "kanttekeningen"):
+            assert met[veld] == los[veld], (veld, met[veld], los[veld])
+    assert kaart["totaal"] == zonder["totaal"]
+    # Niet bij beide raadsverkiezingen in landelijk.json: geen groeifactor.
+    alleen_nu = {"GR2": landelijk["GR2"]}
+    assert all(b["onderdelen"]["landelijke_beweging"] is None for b in bereken(manifest, uitslagen, partijen["roos"], alleen_nu)["buurten"])
+    # Een lokale partij bestaat landelijk niet, ook niet als er toevallig een id in het bestand staat.
+    lokaal = bereken(manifest, uitslagen, partijen["dorp"], dict(landelijk, GR1={"partijen": {"dorp": partij(0.1, 0.1)}}))
+    assert lokaal["gemeentecijfers"]["landelijke_beweging"] is None
+    assert all(b["onderdelen"]["landelijke_beweging"] is None for b in lokaal["buurten"])
+
+    # --- Selectie-effect: bij raadsverkiezingen telt in hoeveel gemeenten de partij een eigen lijst had.
+    def raad(aandeel_waar, gemeenten):
+        return {"aandeel": 0.05, "aandeel_waar": aandeel_waar, "gemeenten": gemeenten}
+    def telling(**partijen_):
+        return {"bron": "gemeenten", "partijen": partijen_}
+    roos = partijen["roos"]
+    # 175 tegen 22 gemeenten (GroenLinks 2022 → 2026): onder de helft, geen zuivere vergelijking.
+    weinig = {"GR1": telling(roos=raad(0.20, 175)), "GR2": telling(roos=raad(0.25, 22))}
+    assert not vergelijkbaar_landelijk(weinig, roos, "GR1", "GR2")
+    assert not vergelijkbaar_landelijk(weinig, roos, "GR2", "GR1"), "de volgorde doet er niet toe"
+    selectie = bereken(manifest, uitslagen, roos, weinig)
+    assert selectie["gemeentecijfers"]["landelijke_beweging"] is None
+    per = {b["code"]: b for b in selectie["buurten"]}
+    assert all(b["onderdelen"]["landelijke_beweging"] is None for b in selectie["buurten"])
+    # De aanname staat bij elke buurt met een trend, één keer, en de rest van de kaart verandert niet.
+    verwacht_tekst = "Landelijk deed Roos bij Raad 1 in 175 gemeenten mee en bij Raad 2 in 22: geen zuivere landelijke vergelijking."
+    for b in selectie["buurten"]:
+        aantal = sum(k.startswith(verwacht_tekst) for k in b["kanttekeningen"])
+        assert aantal == (1 if b["onderdelen"]["trend"] else 0), (b["code"], b["kanttekeningen"])
+    for met, los in zip(selectie["buurten"], zonder["buurten"]):
+        for veld in ("winbaar", "mobiliseerbaar", "potentieel", "typering", "zekerheid"):
+            assert met[veld] == los[veld], (veld, met[veld], los[veld])
+    assert per["B"]["onderdelen"]["trend"] is not None
+    # Precies de helft is nog vergelijkbaar; ook zonder 'gemeenten' (Kamer, Staten) of zonder bron 'gemeenten'.
+    assert vergelijkbaar_landelijk({"GR1": telling(roos=raad(0.2, 100)), "GR2": telling(roos=raad(0.2, 50))}, roos, "GR1", "GR2")
+    assert not vergelijkbaar_landelijk({"GR1": telling(roos=raad(0.2, 100)), "GR2": telling(roos=raad(0.2, 49))}, roos, "GR1", "GR2")
+    assert vergelijkbaar_landelijk(landelijk, roos, "GR1", "GR2")
+    assert vergelijkbaar_landelijk({"GR1": {"bron": "totaaltelling", "partijen": {"roos": raad(0.2, 175)}},
+                                    "GR2": telling(roos=raad(0.2, 22))}, roos, "GR1", "GR2")
+    # 314 tegen 317 (VVD): gewoon de landelijke beweging.
+    veel = {"GR1": telling(roos=raad(0.20, 314)), "GR2": telling(roos=raad(0.25, 317))}
+    assert bereken(manifest, uitslagen, roos, veel)["gemeentecijfers"]["landelijke_beweging"] == kaart["gemeentecijfers"]["landelijke_beweging"]
+
+    # --- Een combinatie: de aandelen over heel Nederland van haar en haar onderdelen opgeteld.
+    manifest, uitslagen = _proefgemeente_gezamenlijk()
+    partijen = {p["id"]: p for p in manifest["partijen"]}
+    # 'aandeel_waar' is met opzet anders: wie dat zou optellen komt niet op dezelfde getallen.
+    landelijk = {
+        "GR1": {"partijen": {"roos": partij(0.05, 0.30), "eik": partij(0.03, 0.30), "roos-eik": partij(0.01, 0.40)}},
+        "GR2": {"partijen": {"roos": partij(0.06, 0.30), "eik": partij(0.02, 0.30), "roos-eik": partij(0.04, 0.40)}},
+    }
+    samen = bereken(manifest, uitslagen, partijen["roos-eik"], landelijk)
+    per = {b["code"]: b for b in samen["buurten"]}
+    # Landelijk 9% → 12%, groeifactor 4/3. Akkerwijk 40% → 40%: verwacht 53,3%.
+    assert per["A"]["onderdelen"]["landelijke_beweging"] == {"hier": 0.0, "landelijk": 3.0, "verwacht": 0.5333, "afwijking": -13.3}, \
+        per["A"]["onderdelen"]["landelijke_beweging"]
+    # De gemeente: 700 van 2000 → 600 van 2000; verwacht 35% x 4/3 = 46,7%.
+    assert samen["gemeentecijfers"]["landelijke_beweging"] == {"hier": -5.0, "landelijk": 3.0, "verwacht": 0.4667, "afwijking": -16.7}
+    assert any("heel Nederland" in k for k in per["A"]["kanttekeningen"]), per["A"]["kanttekeningen"]
+    # Een aanname over de rekenwijze: de zekerheid van de buurt blijft wat ze was.
+    assert per["A"]["zekerheid"] == {b["code"]: b for b in bereken(manifest, uitslagen, partijen["roos-eik"], None)["buurten"]}["A"]["zekerheid"]
+    # Een combinatie valt niet onder de regel van het selectie-effect: ze rekent over heel Nederland.
+    scheef = {vid: dict(t, bron="gemeenten", partijen={pid: dict(w, gemeenten=gem) for pid, w in t["partijen"].items()})
+              for (vid, t), gem in zip(landelijk.items(), (175, 22))}
+    assert vergelijkbaar_landelijk(scheef, partijen["roos-eik"], "GR1", "GR2")
+    assert bereken(manifest, uitslagen, partijen["roos-eik"], scheef)["gemeentecijfers"]["landelijke_beweging"] == \
+        samen["gemeentecijfers"]["landelijke_beweging"]
+    # Geen trend (vorige raad op een gezamenlijke lijst), dus ook geen landelijke beweging.
+    linde = bereken(manifest, uitslagen, partijen["linde"], dict(landelijk, GR1={"partijen": {"linde": partij(0.1, 0.1)}}))
+    assert all(b["onderdelen"]["landelijke_beweging"] is None for b in linde["buurten"])
+
+    # --- Behoud bij een eerdere samenvoeging. Deze proefgemeente heeft geen Kamerverkiezing met aparte
+    # lijsten van Roos en Eik, dus is er niets te vergelijken.
+    assert samen["samenvoeging"]["landelijk_behoud"] is None
+    # Met een eerdere Kamerverkiezing waarin ze nog apart meededen.
+    manifest["verkiezingen"].insert(0, {"id": "TK0", "soort": "TK", "naam": "Kamer 0"})
+    partijen["roos"]["lijsten"]["TK0"] = {"nrs": [1]}
+    partijen["eik"]["lijsten"]["TK0"] = {"nrs": [2]}
+    partijen["roos-eik"]["lijsten"]["TK0"] = {"nrs": [1, 2], "via": "onderdelen"}
+    uitslagen["TK0"] = {"geldig": 4000, "stembureaus": [],
+                        "lijsten": [{"nr": 1, "partij": "roos", "stemmen": 1000}, {"nr": 2, "partij": "eik", "stemmen": 600},
+                                    {"nr": 3, "partij": "linde", "stemmen": 2400}]}
+    landelijk["TK0"] = {"partijen": {"roos": partij(0.10, 0.10), "eik": partij(0.06, 0.06)}}
+    landelijk["TK1"] = {"partijen": {"roos-eik": partij(0.12, 0.12)}}
+    samen = bereken(manifest, uitslagen, partijen["roos-eik"], landelijk)
+    # Hier: 1100 van 3500 (31,4%) tegen 1600 van 4000 (40%). Landelijk: 12% tegen 10% + 6%.
+    assert samen["samenvoeging"]["landelijk_behoud"] == {"van": "TK0", "naar": "TK1", "hier": 0.786, "landelijk": 0.75}, \
+        samen["samenvoeging"]["landelijk_behoud"]
+    # Ontbrak er toen een onderdeel, dan is de optelsom die van een kleinere partij: niets te vergelijken.
+    partijen["roos-eik"]["lijsten"]["TK0"] = {"nrs": [1], "via": "onderdelen", "ontbreekt": ["eik"]}
+    assert bereken(manifest, uitslagen, partijen["roos-eik"], landelijk)["samenvoeging"]["landelijk_behoud"] is None
+    partijen["roos-eik"]["lijsten"]["TK0"] = {"nrs": [1, 2], "via": "onderdelen"}
+    # Zonder landelijke cijfers, of als een onderdeel daar ontbreekt: leeg.
+    assert bereken(manifest, uitslagen, partijen["roos-eik"], None)["samenvoeging"]["landelijk_behoud"] is None
+    zonder_eik = dict(landelijk, TK0={"partijen": {"roos": partij(0.10, 0.10)}})
+    assert bereken(manifest, uitslagen, partijen["roos-eik"], zonder_eik)["samenvoeging"]["landelijk_behoud"] is None
+    # Een losse partij heeft geen samenvoeging.
+    assert bereken(manifest, uitslagen, partijen["roos"], landelijk)["samenvoeging"] is None
+
+
 def zelftest():
     zelftest_gezamenlijk()
     zelftest_stembureaus()
+    zelftest_landelijk()
     manifest, uitslagen = _proefgemeente()
     partijen = {p["id"]: p for p in manifest["partijen"]}
 

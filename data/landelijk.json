@@ -1,0 +1,1991 @@
+{
+ "toelichting": "Kamer, Staten en Europa: de totaaltelling van de Kiesraad (bij de Staten opgeteld over de provincies). Gemeenteraad: de optelsom van de tellingen van alle gemeenten. Bij raadsverkiezingen doet een landelijke partij niet overal mee: 'aandeel_waar' is haar aandeel in de gemeenten waar ze op het stembiljet stond.",
+ "verkiezingen": {
+  "TK2010": {
+   "soort": "TK",
+   "datum": "2010-06-09",
+   "bron": "totaaltelling",
+   "geldig": 9416001,
+   "gemeenten": 429,
+   "partijen": {
+    "vvd": {
+     "stemmen": 1929575,
+     "geldig_waar": 9416001,
+     "aandeel": 0.20493,
+     "aandeel_waar": 0.20493
+    },
+    "pvda": {
+     "stemmen": 1848805,
+     "geldig_waar": 9416001,
+     "aandeel": 0.19635,
+     "aandeel_waar": 0.19635
+    },
+    "pvv": {
+     "stemmen": 1454493,
+     "geldig_waar": 9416001,
+     "aandeel": 0.15447,
+     "aandeel_waar": 0.15447
+    },
+    "cda": {
+     "stemmen": 1281886,
+     "geldig_waar": 9416001,
+     "aandeel": 0.13614,
+     "aandeel_waar": 0.13614
+    },
+    "sp": {
+     "stemmen": 924696,
+     "geldig_waar": 9416001,
+     "aandeel": 0.0982,
+     "aandeel_waar": 0.0982
+    },
+    "d66": {
+     "stemmen": 654167,
+     "geldig_waar": 9416001,
+     "aandeel": 0.06947,
+     "aandeel_waar": 0.06947
+    },
+    "groenlinks": {
+     "stemmen": 628096,
+     "geldig_waar": 9416001,
+     "aandeel": 0.06671,
+     "aandeel_waar": 0.06671
+    },
+    "christenunie": {
+     "stemmen": 305094,
+     "geldig_waar": 9416001,
+     "aandeel": 0.0324,
+     "aandeel_waar": 0.0324
+    },
+    "sgp": {
+     "stemmen": 163581,
+     "geldig_waar": 9416001,
+     "aandeel": 0.01737,
+     "aandeel_waar": 0.01737
+    },
+    "pvdd": {
+     "stemmen": 122317,
+     "geldig_waar": 9416001,
+     "aandeel": 0.01299,
+     "aandeel_waar": 0.01299
+    },
+    "trots": {
+     "stemmen": 52937,
+     "geldig_waar": 9416001,
+     "aandeel": 0.00562,
+     "aandeel_waar": 0.00562
+    },
+    "piratenpartij": {
+     "stemmen": 10471,
+     "geldig_waar": 9416001,
+     "aandeel": 0.00111,
+     "aandeel_waar": 0.00111
+    }
+   }
+  },
+  "TK2012": {
+   "soort": "TK",
+   "datum": "2012-09-12",
+   "bron": "totaaltelling",
+   "geldig": 9424235,
+   "gemeenten": 418,
+   "partijen": {
+    "vvd": {
+     "stemmen": 2504948,
+     "geldig_waar": 9424235,
+     "aandeel": 0.2658,
+     "aandeel_waar": 0.2658
+    },
+    "pvda": {
+     "stemmen": 2340750,
+     "geldig_waar": 9424235,
+     "aandeel": 0.24838,
+     "aandeel_waar": 0.24838
+    },
+    "pvv": {
+     "stemmen": 950263,
+     "geldig_waar": 9424235,
+     "aandeel": 0.10083,
+     "aandeel_waar": 0.10083
+    },
+    "sp": {
+     "stemmen": 909853,
+     "geldig_waar": 9424235,
+     "aandeel": 0.09654,
+     "aandeel_waar": 0.09654
+    },
+    "cda": {
+     "stemmen": 801620,
+     "geldig_waar": 9424235,
+     "aandeel": 0.08506,
+     "aandeel_waar": 0.08506
+    },
+    "d66": {
+     "stemmen": 757091,
+     "geldig_waar": 9424235,
+     "aandeel": 0.08033,
+     "aandeel_waar": 0.08033
+    },
+    "christenunie": {
+     "stemmen": 294586,
+     "geldig_waar": 9424235,
+     "aandeel": 0.03126,
+     "aandeel_waar": 0.03126
+    },
+    "groenlinks": {
+     "stemmen": 219896,
+     "geldig_waar": 9424235,
+     "aandeel": 0.02333,
+     "aandeel_waar": 0.02333
+    },
+    "sgp": {
+     "stemmen": 196780,
+     "geldig_waar": 9424235,
+     "aandeel": 0.02088,
+     "aandeel_waar": 0.02088
+    },
+    "pvdd": {
+     "stemmen": 182162,
+     "geldig_waar": 9424235,
+     "aandeel": 0.01933,
+     "aandeel_waar": 0.01933
+    },
+    "50plus": {
+     "stemmen": 177631,
+     "geldig_waar": 9424235,
+     "aandeel": 0.01885,
+     "aandeel_waar": 0.01885
+    },
+    "piratenpartij": {
+     "stemmen": 30600,
+     "geldig_waar": 9424235,
+     "aandeel": 0.00325,
+     "aandeel_waar": 0.00325
+    },
+    "lp": {
+     "stemmen": 4163,
+     "geldig_waar": 9424235,
+     "aandeel": 0.00044,
+     "aandeel_waar": 0.00044
+    }
+   }
+  },
+  "GR2014": {
+   "soort": "GR",
+   "datum": "2014-03-19",
+   "bron": "gemeenten",
+   "geldig": 6654214,
+   "gemeenten": 377,
+   "partijen": {
+    "cda": {
+     "stemmen": 957446,
+     "gemeenten": 374,
+     "geldig_waar": 6652021,
+     "aandeel": 0.14389,
+     "aandeel_waar": 0.14393
+    },
+    "vvd": {
+     "stemmen": 797213,
+     "gemeenten": 356,
+     "geldig_waar": 6449778,
+     "aandeel": 0.11981,
+     "aandeel_waar": 0.1236
+    },
+    "d66": {
+     "stemmen": 794218,
+     "gemeenten": 248,
+     "geldig_waar": 5584343,
+     "aandeel": 0.11936,
+     "aandeel_waar": 0.14222
+    },
+    "pvda": {
+     "stemmen": 682361,
+     "gemeenten": 305,
+     "geldig_waar": 5912676,
+     "aandeel": 0.10255,
+     "aandeel_waar": 0.11541
+    },
+    "sp": {
+     "stemmen": 439625,
+     "gemeenten": 117,
+     "geldig_waar": 3650821,
+     "aandeel": 0.06607,
+     "aandeel_waar": 0.12042
+    },
+    "groenlinks": {
+     "stemmen": 349025,
+     "gemeenten": 177,
+     "geldig_waar": 4578432,
+     "aandeel": 0.05245,
+     "aandeel_waar": 0.07623
+    },
+    "christenunie": {
+     "stemmen": 271366,
+     "gemeenten": 152,
+     "geldig_waar": 3396152,
+     "aandeel": 0.04078,
+     "aandeel_waar": 0.0799
+    },
+    "sgp": {
+     "stemmen": 131270,
+     "gemeenten": 65,
+     "geldig_waar": 983472,
+     "aandeel": 0.01973,
+     "aandeel_waar": 0.13348
+    },
+    "christenunie-sgp": {
+     "stemmen": 80088,
+     "gemeenten": 38,
+     "geldig_waar": 1137366,
+     "aandeel": 0.01204,
+     "aandeel_waar": 0.07042
+    },
+    "groenlinks-pvda": {
+     "stemmen": 42439,
+     "gemeenten": 25,
+     "geldig_waar": 336288,
+     "aandeel": 0.00638,
+     "aandeel_waar": 0.1262
+    },
+    "pvv": {
+     "stemmen": 42378,
+     "gemeenten": 2,
+     "geldig_waar": 269708,
+     "aandeel": 0.00637,
+     "aandeel_waar": 0.15713
+    },
+    "pvdd": {
+     "stemmen": 35055,
+     "gemeenten": 12,
+     "geldig_waar": 1207073,
+     "aandeel": 0.00527,
+     "aandeel_waar": 0.02904
+    },
+    "piratenpartij": {
+     "stemmen": 8053,
+     "gemeenten": 5,
+     "geldig_waar": 550311,
+     "aandeel": 0.00121,
+     "aandeel_waar": 0.01463
+    },
+    "d66-groenlinks": {
+     "stemmen": 3629,
+     "gemeenten": 3,
+     "geldig_waar": 23981,
+     "aandeel": 0.00055,
+     "aandeel_waar": 0.15133
+    },
+    "lp": {
+     "stemmen": 3344,
+     "gemeenten": 9,
+     "geldig_waar": 1109662,
+     "aandeel": 0.0005,
+     "aandeel_waar": 0.00301
+    },
+    "jezus-leeft": {
+     "stemmen": 1107,
+     "gemeenten": 8,
+     "geldig_waar": 112023,
+     "aandeel": 0.00017,
+     "aandeel_waar": 0.00988
+    },
+    "vvd-d66": {
+     "stemmen": 966,
+     "gemeenten": 1,
+     "geldig_waar": 4805,
+     "aandeel": 0.00015,
+     "aandeel_waar": 0.20104
+    },
+    "trots": {
+     "stemmen": 190,
+     "gemeenten": 1,
+     "geldig_waar": 9331,
+     "aandeel": 3e-05,
+     "aandeel_waar": 0.02036
+    }
+   }
+  },
+  "EP2014": {
+   "soort": "EP",
+   "datum": "2014-05-22",
+   "bron": "totaaltelling",
+   "geldig": 4753746,
+   "gemeenten": 406,
+   "partijen": {
+    "d66": {
+     "stemmen": 735825,
+     "geldig_waar": 4753746,
+     "aandeel": 0.15479,
+     "aandeel_waar": 0.15479
+    },
+    "cda": {
+     "stemmen": 721766,
+     "geldig_waar": 4753746,
+     "aandeel": 0.15183,
+     "aandeel_waar": 0.15183
+    },
+    "pvv": {
+     "stemmen": 633114,
+     "geldig_waar": 4753746,
+     "aandeel": 0.13318,
+     "aandeel_waar": 0.13318
+    },
+    "vvd": {
+     "stemmen": 571176,
+     "geldig_waar": 4753746,
+     "aandeel": 0.12015,
+     "aandeel_waar": 0.12015
+    },
+    "sp": {
+     "stemmen": 458079,
+     "geldig_waar": 4753746,
+     "aandeel": 0.09636,
+     "aandeel_waar": 0.09636
+    },
+    "pvda": {
+     "stemmen": 446763,
+     "geldig_waar": 4753746,
+     "aandeel": 0.09398,
+     "aandeel_waar": 0.09398
+    },
+    "christenunie-sgp": {
+     "stemmen": 364843,
+     "geldig_waar": 4753746,
+     "aandeel": 0.07675,
+     "aandeel_waar": 0.07675
+    },
+    "groenlinks": {
+     "stemmen": 331594,
+     "geldig_waar": 4753746,
+     "aandeel": 0.06975,
+     "aandeel_waar": 0.06975
+    },
+    "pvdd": {
+     "stemmen": 200254,
+     "geldig_waar": 4753746,
+     "aandeel": 0.04213,
+     "aandeel_waar": 0.04213
+    },
+    "50plus": {
+     "stemmen": 175343,
+     "geldig_waar": 4753746,
+     "aandeel": 0.03689,
+     "aandeel_waar": 0.03689
+    },
+    "piratenpartij": {
+     "stemmen": 40216,
+     "geldig_waar": 4753746,
+     "aandeel": 0.00846,
+     "aandeel_waar": 0.00846
+    },
+    "jezus-leeft": {
+     "stemmen": 9507,
+     "geldig_waar": 4753746,
+     "aandeel": 0.002,
+     "aandeel_waar": 0.002
+    }
+   }
+  },
+  "PS2015": {
+   "soort": "PS",
+   "datum": "2015-03-18",
+   "bron": "totaaltelling",
+   "geldig": 6064754,
+   "gemeenten": 393,
+   "partijen": {
+    "vvd": {
+     "stemmen": 965353,
+     "geldig_waar": 6064754,
+     "aandeel": 0.15917,
+     "aandeel_waar": 0.15917
+    },
+    "cda": {
+     "stemmen": 891845,
+     "geldig_waar": 6064754,
+     "aandeel": 0.14705,
+     "aandeel_waar": 0.14705
+    },
+    "d66": {
+     "stemmen": 755719,
+     "geldig_waar": 6064754,
+     "aandeel": 0.12461,
+     "aandeel_waar": 0.12461
+    },
+    "pvv": {
+     "stemmen": 711176,
+     "geldig_waar": 6064754,
+     "aandeel": 0.11726,
+     "aandeel_waar": 0.11726
+    },
+    "sp": {
+     "stemmen": 706440,
+     "geldig_waar": 6064754,
+     "aandeel": 0.11648,
+     "aandeel_waar": 0.11648
+    },
+    "pvda": {
+     "stemmen": 611262,
+     "geldig_waar": 6064754,
+     "aandeel": 0.10079,
+     "aandeel_waar": 0.10079
+    },
+    "groenlinks": {
+     "stemmen": 324572,
+     "geldig_waar": 6064754,
+     "aandeel": 0.05352,
+     "aandeel_waar": 0.05352
+    },
+    "christenunie": {
+     "stemmen": 243209,
+     "geldig_waar": 3887750,
+     "aandeel": 0.0401,
+     "aandeel_waar": 0.06256
+    },
+    "pvdd": {
+     "stemmen": 210113,
+     "geldig_waar": 5720353,
+     "aandeel": 0.03464,
+     "aandeel_waar": 0.03673
+    },
+    "50plus": {
+     "stemmen": 204858,
+     "geldig_waar": 6064754,
+     "aandeel": 0.03378,
+     "aandeel_waar": 0.03378
+    },
+    "sgp": {
+     "stemmen": 170624,
+     "geldig_waar": 3381666,
+     "aandeel": 0.02813,
+     "aandeel_waar": 0.05046
+    },
+    "christenunie-sgp": {
+     "stemmen": 42703,
+     "geldig_waar": 1786511,
+     "aandeel": 0.00704,
+     "aandeel_waar": 0.0239
+    },
+    "piratenpartij": {
+     "stemmen": 9885,
+     "geldig_waar": 959171,
+     "aandeel": 0.00163,
+     "aandeel_waar": 0.01031
+    },
+    "lp": {
+     "stemmen": 4661,
+     "geldig_waar": 2793278,
+     "aandeel": 0.00077,
+     "aandeel_waar": 0.00167
+    },
+    "jezus-leeft": {
+     "stemmen": 3444,
+     "geldig_waar": 2659417,
+     "aandeel": 0.00057,
+     "aandeel_waar": 0.0013
+    }
+   }
+  },
+  "TK2017": {
+   "soort": "TK",
+   "datum": "2017-03-15",
+   "bron": "totaaltelling",
+   "geldig": 10516041,
+   "gemeenten": 280,
+   "partijen": {
+    "vvd": {
+     "stemmen": 2238351,
+     "geldig_waar": 10516041,
+     "aandeel": 0.21285,
+     "aandeel_waar": 0.21285
+    },
+    "pvv": {
+     "stemmen": 1372941,
+     "geldig_waar": 10516041,
+     "aandeel": 0.13056,
+     "aandeel_waar": 0.13056
+    },
+    "cda": {
+     "stemmen": 1301796,
+     "geldig_waar": 10516041,
+     "aandeel": 0.12379,
+     "aandeel_waar": 0.12379
+    },
+    "d66": {
+     "stemmen": 1285819,
+     "geldig_waar": 10516041,
+     "aandeel": 0.12227,
+     "aandeel_waar": 0.12227
+    },
+    "groenlinks": {
+     "stemmen": 959600,
+     "geldig_waar": 10516041,
+     "aandeel": 0.09125,
+     "aandeel_waar": 0.09125
+    },
+    "sp": {
+     "stemmen": 955633,
+     "geldig_waar": 10516041,
+     "aandeel": 0.09087,
+     "aandeel_waar": 0.09087
+    },
+    "pvda": {
+     "stemmen": 599699,
+     "geldig_waar": 10516041,
+     "aandeel": 0.05703,
+     "aandeel_waar": 0.05703
+    },
+    "christenunie": {
+     "stemmen": 356271,
+     "geldig_waar": 10516041,
+     "aandeel": 0.03388,
+     "aandeel_waar": 0.03388
+    },
+    "pvdd": {
+     "stemmen": 335214,
+     "geldig_waar": 10516041,
+     "aandeel": 0.03188,
+     "aandeel_waar": 0.03188
+    },
+    "50plus": {
+     "stemmen": 327131,
+     "geldig_waar": 10516041,
+     "aandeel": 0.03111,
+     "aandeel_waar": 0.03111
+    },
+    "sgp": {
+     "stemmen": 218950,
+     "geldig_waar": 10516041,
+     "aandeel": 0.02082,
+     "aandeel_waar": 0.02082
+    },
+    "denk": {
+     "stemmen": 216147,
+     "geldig_waar": 10516041,
+     "aandeel": 0.02055,
+     "aandeel_waar": 0.02055
+    },
+    "fvd": {
+     "stemmen": 187162,
+     "geldig_waar": 10516041,
+     "aandeel": 0.0178,
+     "aandeel_waar": 0.0178
+    },
+    "vnl": {
+     "stemmen": 38209,
+     "geldig_waar": 10516041,
+     "aandeel": 0.00363,
+     "aandeel_waar": 0.00363
+    },
+    "piratenpartij": {
+     "stemmen": 35478,
+     "geldig_waar": 10516041,
+     "aandeel": 0.00337,
+     "aandeel_waar": 0.00337
+    },
+    "bij1": {
+     "stemmen": 28700,
+     "geldig_waar": 10516041,
+     "aandeel": 0.00273,
+     "aandeel_waar": 0.00273
+    },
+    "jezus-leeft": {
+     "stemmen": 3099,
+     "geldig_waar": 10516041,
+     "aandeel": 0.00029,
+     "aandeel_waar": 0.00029
+    },
+    "lp": {
+     "stemmen": 1492,
+     "geldig_waar": 10516041,
+     "aandeel": 0.00014,
+     "aandeel_waar": 0.00014
+    }
+   }
+  },
+  "GR2018": {
+   "soort": "GR",
+   "datum": "2018-03-21",
+   "bron": "gemeenten",
+   "geldig": 6756108,
+   "gemeenten": 333,
+   "partijen": {
+    "cda": {
+     "stemmen": 906071,
+     "gemeenten": 330,
+     "geldig_waar": 6753863,
+     "aandeel": 0.13411,
+     "aandeel_waar": 0.13416
+    },
+    "vvd": {
+     "stemmen": 901236,
+     "gemeenten": 309,
+     "geldig_waar": 6569571,
+     "aandeel": 0.1334,
+     "aandeel_waar": 0.13718
+    },
+    "d66": {
+     "stemmen": 612822,
+     "gemeenten": 254,
+     "geldig_waar": 5975553,
+     "aandeel": 0.09071,
+     "aandeel_waar": 0.10255
+    },
+    "groenlinks": {
+     "stemmen": 591517,
+     "gemeenten": 176,
+     "geldig_waar": 5038097,
+     "aandeel": 0.08755,
+     "aandeel_waar": 0.11741
+    },
+    "pvda": {
+     "stemmen": 504391,
+     "gemeenten": 251,
+     "geldig_waar": 5904821,
+     "aandeel": 0.07466,
+     "aandeel_waar": 0.08542
+    },
+    "sp": {
+     "stemmen": 301600,
+     "gemeenten": 110,
+     "geldig_waar": 3859312,
+     "aandeel": 0.04464,
+     "aandeel_waar": 0.07815
+    },
+    "christenunie": {
+     "stemmen": 259236,
+     "gemeenten": 129,
+     "geldig_waar": 3428476,
+     "aandeel": 0.03837,
+     "aandeel_waar": 0.07561
+    },
+    "sgp": {
+     "stemmen": 129181,
+     "gemeenten": 59,
+     "geldig_waar": 1483554,
+     "aandeel": 0.01912,
+     "aandeel_waar": 0.08708
+    },
+    "pvv": {
+     "stemmen": 94118,
+     "gemeenten": 30,
+     "geldig_waar": 1488738,
+     "aandeel": 0.01393,
+     "aandeel_waar": 0.06322
+    },
+    "christenunie-sgp": {
+     "stemmen": 84315,
+     "gemeenten": 38,
+     "geldig_waar": 1169623,
+     "aandeel": 0.01248,
+     "aandeel_waar": 0.07209
+    },
+    "pvdd": {
+     "stemmen": 80904,
+     "gemeenten": 15,
+     "geldig_waar": 1475942,
+     "aandeel": 0.01197,
+     "aandeel_waar": 0.05482
+    },
+    "denk": {
+     "stemmen": 67685,
+     "gemeenten": 13,
+     "geldig_waar": 1219701,
+     "aandeel": 0.01002,
+     "aandeel_waar": 0.05549
+    },
+    "groenlinks-pvda": {
+     "stemmen": 53958,
+     "gemeenten": 32,
+     "geldig_waar": 407364,
+     "aandeel": 0.00799,
+     "aandeel_waar": 0.13246
+    },
+    "50plus": {
+     "stemmen": 52615,
+     "gemeenten": 18,
+     "geldig_waar": 1522980,
+     "aandeel": 0.00779,
+     "aandeel_waar": 0.03455
+    },
+    "fvd": {
+     "stemmen": 20015,
+     "gemeenten": 1,
+     "geldig_waar": 347148,
+     "aandeel": 0.00296,
+     "aandeel_waar": 0.05766
+    },
+    "bij1": {
+     "stemmen": 6571,
+     "gemeenten": 1,
+     "geldig_waar": 347148,
+     "aandeel": 0.00097,
+     "aandeel_waar": 0.01893
+    },
+    "piratenpartij": {
+     "stemmen": 5713,
+     "gemeenten": 2,
+     "geldig_waar": 504970,
+     "aandeel": 0.00085,
+     "aandeel_waar": 0.01131
+    },
+    "trots": {
+     "stemmen": 4200,
+     "gemeenten": 2,
+     "geldig_waar": 99947,
+     "aandeel": 0.00062,
+     "aandeel_waar": 0.04202
+    },
+    "d66-groenlinks": {
+     "stemmen": 2749,
+     "gemeenten": 1,
+     "geldig_waar": 19211,
+     "aandeel": 0.00041,
+     "aandeel_waar": 0.1431
+    },
+    "jezus-leeft": {
+     "stemmen": 2348,
+     "gemeenten": 13,
+     "geldig_waar": 536664,
+     "aandeel": 0.00035,
+     "aandeel_waar": 0.00438
+    },
+    "vvd-d66": {
+     "stemmen": 1504,
+     "gemeenten": 1,
+     "geldig_waar": 5211,
+     "aandeel": 0.00022,
+     "aandeel_waar": 0.28862
+    }
+   }
+  },
+  "PS2019": {
+   "soort": "PS",
+   "datum": "2019-03-20",
+   "bron": "totaaltelling",
+   "geldig": 7277068,
+   "gemeenten": 355,
+   "partijen": {
+    "fvd": {
+     "stemmen": 1057030,
+     "geldig_waar": 7277068,
+     "aandeel": 0.14525,
+     "aandeel_waar": 0.14525
+    },
+    "vvd": {
+     "stemmen": 1017937,
+     "geldig_waar": 7277068,
+     "aandeel": 0.13988,
+     "aandeel_waar": 0.13988
+    },
+    "cda": {
+     "stemmen": 805862,
+     "geldig_waar": 7277068,
+     "aandeel": 0.11074,
+     "aandeel_waar": 0.11074
+    },
+    "groenlinks": {
+     "stemmen": 783006,
+     "geldig_waar": 7277068,
+     "aandeel": 0.1076,
+     "aandeel_waar": 0.1076
+    },
+    "pvda": {
+     "stemmen": 619906,
+     "geldig_waar": 7277068,
+     "aandeel": 0.08519,
+     "aandeel_waar": 0.08519
+    },
+    "d66": {
+     "stemmen": 567363,
+     "geldig_waar": 7277068,
+     "aandeel": 0.07797,
+     "aandeel_waar": 0.07797
+    },
+    "pvv": {
+     "stemmen": 504948,
+     "geldig_waar": 7277068,
+     "aandeel": 0.06939,
+     "aandeel_waar": 0.06939
+    },
+    "sp": {
+     "stemmen": 430096,
+     "geldig_waar": 7277068,
+     "aandeel": 0.0591,
+     "aandeel_waar": 0.0591
+    },
+    "christenunie": {
+     "stemmen": 353443,
+     "geldig_waar": 6263813,
+     "aandeel": 0.04857,
+     "aandeel_waar": 0.05643
+    },
+    "pvdd": {
+     "stemmen": 317104,
+     "geldig_waar": 7277068,
+     "aandeel": 0.04358,
+     "aandeel_waar": 0.04358
+    },
+    "50plus": {
+     "stemmen": 233025,
+     "geldig_waar": 6110893,
+     "aandeel": 0.03202,
+     "aandeel_waar": 0.03813
+    },
+    "sgp": {
+     "stemmen": 179899,
+     "geldig_waar": 4386831,
+     "aandeel": 0.02472,
+     "aandeel_waar": 0.04101
+    },
+    "denk": {
+     "stemmen": 121753,
+     "geldig_waar": 7277068,
+     "aandeel": 0.01673,
+     "aandeel_waar": 0.01673
+    },
+    "christenunie-sgp": {
+     "stemmen": 19466,
+     "geldig_waar": 1013255,
+     "aandeel": 0.00267,
+     "aandeel_waar": 0.01921
+    },
+    "jezus-leeft": {
+     "stemmen": 2323,
+     "geldig_waar": 2550523,
+     "aandeel": 0.00032,
+     "aandeel_waar": 0.00091
+    }
+   }
+  },
+  "EP2019": {
+   "soort": "EP",
+   "datum": "2019-05-23",
+   "bron": "totaaltelling",
+   "geldig": 5497813,
+   "gemeenten": 355,
+   "partijen": {
+    "pvda": {
+     "stemmen": 1045274,
+     "geldig_waar": 5497813,
+     "aandeel": 0.19013,
+     "aandeel_waar": 0.19013
+    },
+    "vvd": {
+     "stemmen": 805100,
+     "geldig_waar": 5497813,
+     "aandeel": 0.14644,
+     "aandeel_waar": 0.14644
+    },
+    "cda": {
+     "stemmen": 669555,
+     "geldig_waar": 5497813,
+     "aandeel": 0.12179,
+     "aandeel_waar": 0.12179
+    },
+    "fvd": {
+     "stemmen": 602507,
+     "geldig_waar": 5497813,
+     "aandeel": 0.10959,
+     "aandeel_waar": 0.10959
+    },
+    "groenlinks": {
+     "stemmen": 599283,
+     "geldig_waar": 5497813,
+     "aandeel": 0.109,
+     "aandeel_waar": 0.109
+    },
+    "d66": {
+     "stemmen": 389692,
+     "geldig_waar": 5497813,
+     "aandeel": 0.07088,
+     "aandeel_waar": 0.07088
+    },
+    "christenunie-sgp": {
+     "stemmen": 375660,
+     "geldig_waar": 5497813,
+     "aandeel": 0.06833,
+     "aandeel_waar": 0.06833
+    },
+    "pvdd": {
+     "stemmen": 220938,
+     "geldig_waar": 5497813,
+     "aandeel": 0.04019,
+     "aandeel_waar": 0.04019
+    },
+    "50plus": {
+     "stemmen": 215199,
+     "geldig_waar": 5497813,
+     "aandeel": 0.03914,
+     "aandeel_waar": 0.03914
+    },
+    "pvv": {
+     "stemmen": 194178,
+     "geldig_waar": 5497813,
+     "aandeel": 0.03532,
+     "aandeel_waar": 0.03532
+    },
+    "sp": {
+     "stemmen": 185224,
+     "geldig_waar": 5497813,
+     "aandeel": 0.03369,
+     "aandeel_waar": 0.03369
+    },
+    "volt": {
+     "stemmen": 106004,
+     "geldig_waar": 5497813,
+     "aandeel": 0.01928,
+     "aandeel_waar": 0.01928
+    },
+    "denk": {
+     "stemmen": 60669,
+     "geldig_waar": 5497813,
+     "aandeel": 0.01104,
+     "aandeel_waar": 0.01104
+    },
+    "jezus-leeft": {
+     "stemmen": 8292,
+     "geldig_waar": 5497813,
+     "aandeel": 0.00151,
+     "aandeel_waar": 0.00151
+    }
+   }
+  },
+  "TK2021": {
+   "soort": "TK",
+   "datum": "2021-03-17",
+   "bron": "totaaltelling",
+   "geldig": 10422852,
+   "gemeenten": 352,
+   "partijen": {
+    "vvd": {
+     "stemmen": 2279130,
+     "geldig_waar": 10422852,
+     "aandeel": 0.21867,
+     "aandeel_waar": 0.21867
+    },
+    "d66": {
+     "stemmen": 1565861,
+     "geldig_waar": 10422852,
+     "aandeel": 0.15023,
+     "aandeel_waar": 0.15023
+    },
+    "pvv": {
+     "stemmen": 1124482,
+     "geldig_waar": 10422852,
+     "aandeel": 0.10789,
+     "aandeel_waar": 0.10789
+    },
+    "cda": {
+     "stemmen": 990601,
+     "geldig_waar": 10422852,
+     "aandeel": 0.09504,
+     "aandeel_waar": 0.09504
+    },
+    "sp": {
+     "stemmen": 623371,
+     "geldig_waar": 10422852,
+     "aandeel": 0.05981,
+     "aandeel_waar": 0.05981
+    },
+    "pvda": {
+     "stemmen": 597192,
+     "geldig_waar": 10422852,
+     "aandeel": 0.0573,
+     "aandeel_waar": 0.0573
+    },
+    "groenlinks": {
+     "stemmen": 537308,
+     "geldig_waar": 10422852,
+     "aandeel": 0.05155,
+     "aandeel_waar": 0.05155
+    },
+    "fvd": {
+     "stemmen": 523083,
+     "geldig_waar": 10422852,
+     "aandeel": 0.05019,
+     "aandeel_waar": 0.05019
+    },
+    "pvdd": {
+     "stemmen": 399750,
+     "geldig_waar": 10422852,
+     "aandeel": 0.03835,
+     "aandeel_waar": 0.03835
+    },
+    "christenunie": {
+     "stemmen": 351275,
+     "geldig_waar": 10422852,
+     "aandeel": 0.0337,
+     "aandeel_waar": 0.0337
+    },
+    "volt": {
+     "stemmen": 252480,
+     "geldig_waar": 10422852,
+     "aandeel": 0.02422,
+     "aandeel_waar": 0.02422
+    },
+    "ja21": {
+     "stemmen": 246620,
+     "geldig_waar": 10422852,
+     "aandeel": 0.02366,
+     "aandeel_waar": 0.02366
+    },
+    "sgp": {
+     "stemmen": 215249,
+     "geldig_waar": 10422852,
+     "aandeel": 0.02065,
+     "aandeel_waar": 0.02065
+    },
+    "denk": {
+     "stemmen": 211237,
+     "geldig_waar": 10422852,
+     "aandeel": 0.02027,
+     "aandeel_waar": 0.02027
+    },
+    "50plus": {
+     "stemmen": 106702,
+     "geldig_waar": 10422852,
+     "aandeel": 0.01024,
+     "aandeel_waar": 0.01024
+    },
+    "bbb": {
+     "stemmen": 104319,
+     "geldig_waar": 10422852,
+     "aandeel": 0.01001,
+     "aandeel_waar": 0.01001
+    },
+    "bij1": {
+     "stemmen": 87238,
+     "geldig_waar": 10422852,
+     "aandeel": 0.00837,
+     "aandeel_waar": 0.00837
+    },
+    "splinter": {
+     "stemmen": 30328,
+     "geldig_waar": 10422852,
+     "aandeel": 0.00291,
+     "aandeel_waar": 0.00291
+    },
+    "piratenpartij": {
+     "stemmen": 22816,
+     "geldig_waar": 10422852,
+     "aandeel": 0.00219,
+     "aandeel_waar": 0.00219
+    },
+    "trots": {
+     "stemmen": 13198,
+     "geldig_waar": 10422852,
+     "aandeel": 0.00127,
+     "aandeel_waar": 0.00127
+    },
+    "lp": {
+     "stemmen": 5546,
+     "geldig_waar": 10422852,
+     "aandeel": 0.00053,
+     "aandeel_waar": 0.00053
+    },
+    "jezus-leeft": {
+     "stemmen": 5015,
+     "geldig_waar": 10422852,
+     "aandeel": 0.00048,
+     "aandeel_waar": 0.00048
+    }
+   }
+  },
+  "GR2022": {
+   "soort": "GR",
+   "datum": "2022-03-16",
+   "bron": "gemeenten",
+   "geldig": 6897079,
+   "gemeenten": 333,
+   "partijen": {
+    "vvd": {
+     "stemmen": 800597,
+     "gemeenten": 314,
+     "geldig_waar": 6754161,
+     "aandeel": 0.11608,
+     "aandeel_waar": 0.11853
+    },
+    "cda": {
+     "stemmen": 771872,
+     "gemeenten": 327,
+     "geldig_waar": 6852726,
+     "aandeel": 0.11191,
+     "aandeel_waar": 0.11264
+    },
+    "d66": {
+     "stemmen": 604962,
+     "gemeenten": 251,
+     "geldig_waar": 5987803,
+     "aandeel": 0.08771,
+     "aandeel_waar": 0.10103
+    },
+    "groenlinks": {
+     "stemmen": 580694,
+     "gemeenten": 175,
+     "geldig_waar": 5085544,
+     "aandeel": 0.08419,
+     "aandeel_waar": 0.11419
+    },
+    "pvda": {
+     "stemmen": 538503,
+     "gemeenten": 226,
+     "geldig_waar": 5655822,
+     "aandeel": 0.07808,
+     "aandeel_waar": 0.09521
+    },
+    "christenunie": {
+     "stemmen": 268794,
+     "gemeenten": 140,
+     "geldig_waar": 3982057,
+     "aandeel": 0.03897,
+     "aandeel_waar": 0.0675
+    },
+    "sp": {
+     "stemmen": 192132,
+     "gemeenten": 86,
+     "geldig_waar": 3383972,
+     "aandeel": 0.02786,
+     "aandeel_waar": 0.05678
+    },
+    "sgp": {
+     "stemmen": 158781,
+     "gemeenten": 62,
+     "geldig_waar": 1463498,
+     "aandeel": 0.02302,
+     "aandeel_waar": 0.10849
+    },
+    "pvdd": {
+     "stemmen": 135587,
+     "gemeenten": 29,
+     "geldig_waar": 2176098,
+     "aandeel": 0.01966,
+     "aandeel_waar": 0.06231
+    },
+    "groenlinks-pvda": {
+     "stemmen": 83559,
+     "gemeenten": 49,
+     "geldig_waar": 626376,
+     "aandeel": 0.01212,
+     "aandeel_waar": 0.1334
+    },
+    "fvd": {
+     "stemmen": 76750,
+     "gemeenten": 50,
+     "geldig_waar": 2731171,
+     "aandeel": 0.01113,
+     "aandeel_waar": 0.0281
+    },
+    "christenunie-sgp": {
+     "stemmen": 70514,
+     "gemeenten": 34,
+     "geldig_waar": 881809,
+     "aandeel": 0.01022,
+     "aandeel_waar": 0.07997
+    },
+    "denk": {
+     "stemmen": 67982,
+     "gemeenten": 20,
+     "geldig_waar": 1665548,
+     "aandeel": 0.00986,
+     "aandeel_waar": 0.04082
+    },
+    "pvv": {
+     "stemmen": 62559,
+     "gemeenten": 31,
+     "geldig_waar": 1312193,
+     "aandeel": 0.00907,
+     "aandeel_waar": 0.04768
+    },
+    "volt": {
+     "stemmen": 51823,
+     "gemeenten": 10,
+     "geldig_waar": 1083097,
+     "aandeel": 0.00751,
+     "aandeel_waar": 0.04785
+    },
+    "50plus": {
+     "stemmen": 43517,
+     "gemeenten": 27,
+     "geldig_waar": 1689048,
+     "aandeel": 0.00631,
+     "aandeel_waar": 0.02576
+    },
+    "bij1": {
+     "stemmen": 40332,
+     "gemeenten": 5,
+     "geldig_waar": 789002,
+     "aandeel": 0.00585,
+     "aandeel_waar": 0.05112
+    },
+    "bvnl": {
+     "stemmen": 21447,
+     "gemeenten": 20,
+     "geldig_waar": 1107565,
+     "aandeel": 0.00311,
+     "aandeel_waar": 0.01936
+    },
+    "ja21": {
+     "stemmen": 13691,
+     "gemeenten": 1,
+     "geldig_waar": 324869,
+     "aandeel": 0.00199,
+     "aandeel_waar": 0.04214
+    },
+    "d66-groenlinks": {
+     "stemmen": 4090,
+     "gemeenten": 2,
+     "geldig_waar": 28048,
+     "aandeel": 0.00059,
+     "aandeel_waar": 0.14582
+    },
+    "jezus-leeft": {
+     "stemmen": 4065,
+     "gemeenten": 19,
+     "geldig_waar": 620827,
+     "aandeel": 0.00059,
+     "aandeel_waar": 0.00655
+    },
+    "piratenpartij": {
+     "stemmen": 3251,
+     "gemeenten": 5,
+     "geldig_waar": 343485,
+     "aandeel": 0.00047,
+     "aandeel_waar": 0.00946
+    },
+    "trots": {
+     "stemmen": 2152,
+     "gemeenten": 2,
+     "geldig_waar": 76282,
+     "aandeel": 0.00031,
+     "aandeel_waar": 0.02821
+    },
+    "splinter": {
+     "stemmen": 1098,
+     "gemeenten": 1,
+     "geldig_waar": 25075,
+     "aandeel": 0.00016,
+     "aandeel_waar": 0.04379
+    }
+   }
+  },
+  "PS2023": {
+   "soort": "PS",
+   "datum": "2023-03-15",
+   "bron": "totaaltelling",
+   "geldig": 7754944,
+   "gemeenten": 342,
+   "partijen": {
+    "bbb": {
+     "stemmen": 1488373,
+     "geldig_waar": 7754944,
+     "aandeel": 0.19193,
+     "aandeel_waar": 0.19193
+    },
+    "vvd": {
+     "stemmen": 866208,
+     "geldig_waar": 7754944,
+     "aandeel": 0.1117,
+     "aandeel_waar": 0.1117
+    },
+    "groenlinks": {
+     "stemmen": 694678,
+     "geldig_waar": 7572237,
+     "aandeel": 0.08958,
+     "aandeel_waar": 0.09174
+    },
+    "pvda": {
+     "stemmen": 629912,
+     "geldig_waar": 7572237,
+     "aandeel": 0.08123,
+     "aandeel_waar": 0.08319
+    },
+    "cda": {
+     "stemmen": 515081,
+     "geldig_waar": 7754944,
+     "aandeel": 0.06642,
+     "aandeel_waar": 0.06642
+    },
+    "d66": {
+     "stemmen": 491881,
+     "geldig_waar": 7754944,
+     "aandeel": 0.06343,
+     "aandeel_waar": 0.06343
+    },
+    "pvv": {
+     "stemmen": 446301,
+     "geldig_waar": 7754944,
+     "aandeel": 0.05755,
+     "aandeel_waar": 0.05755
+    },
+    "pvdd": {
+     "stemmen": 374459,
+     "geldig_waar": 7754944,
+     "aandeel": 0.04829,
+     "aandeel_waar": 0.04829
+    },
+    "ja21": {
+     "stemmen": 340942,
+     "geldig_waar": 7754944,
+     "aandeel": 0.04396,
+     "aandeel_waar": 0.04396
+    },
+    "sp": {
+     "stemmen": 329128,
+     "geldig_waar": 7754944,
+     "aandeel": 0.04244,
+     "aandeel_waar": 0.04244
+    },
+    "christenunie": {
+     "stemmen": 283986,
+     "geldig_waar": 6659040,
+     "aandeel": 0.03662,
+     "aandeel_waar": 0.04265
+    },
+    "fvd": {
+     "stemmen": 237899,
+     "geldig_waar": 7754944,
+     "aandeel": 0.03068,
+     "aandeel_waar": 0.03068
+    },
+    "volt": {
+     "stemmen": 232984,
+     "geldig_waar": 6602230,
+     "aandeel": 0.03004,
+     "aandeel_waar": 0.03529
+    },
+    "sgp": {
+     "stemmen": 195598,
+     "geldig_waar": 4665721,
+     "aandeel": 0.02522,
+     "aandeel_waar": 0.04192
+    },
+    "50plus": {
+     "stemmen": 178014,
+     "geldig_waar": 7754944,
+     "aandeel": 0.02295,
+     "aandeel_waar": 0.02295
+    },
+    "bvnl": {
+     "stemmen": 76360,
+     "geldig_waar": 7754944,
+     "aandeel": 0.00985,
+     "aandeel_waar": 0.00985
+    },
+    "denk": {
+     "stemmen": 47135,
+     "geldig_waar": 3326920,
+     "aandeel": 0.00608,
+     "aandeel_waar": 0.01417
+    },
+    "groenlinks-pvda": {
+     "stemmen": 24537,
+     "geldig_waar": 182707,
+     "aandeel": 0.00316,
+     "aandeel_waar": 0.1343
+    },
+    "christenunie-sgp": {
+     "stemmen": 17372,
+     "geldig_waar": 1095904,
+     "aandeel": 0.00224,
+     "aandeel_waar": 0.01585
+    },
+    "piratenpartij": {
+     "stemmen": 6406,
+     "geldig_waar": 1186512,
+     "aandeel": 0.00083,
+     "aandeel_waar": 0.0054
+    },
+    "jezus-leeft": {
+     "stemmen": 4984,
+     "geldig_waar": 5380823,
+     "aandeel": 0.00064,
+     "aandeel_waar": 0.00093
+    },
+    "nl-plan": {
+     "stemmen": 3518,
+     "geldig_waar": 1186512,
+     "aandeel": 0.00045,
+     "aandeel_waar": 0.00296
+    }
+   }
+  },
+  "TK2023": {
+   "soort": "TK",
+   "datum": "2023-11-22",
+   "bron": "totaaltelling",
+   "geldig": 10432726,
+   "gemeenten": 344,
+   "partijen": {
+    "pvv": {
+     "stemmen": 2450878,
+     "geldig_waar": 10432726,
+     "aandeel": 0.23492,
+     "aandeel_waar": 0.23492
+    },
+    "groenlinks-pvda": {
+     "stemmen": 1643073,
+     "geldig_waar": 10432726,
+     "aandeel": 0.15749,
+     "aandeel_waar": 0.15749
+    },
+    "vvd": {
+     "stemmen": 1589519,
+     "geldig_waar": 10432726,
+     "aandeel": 0.15236,
+     "aandeel_waar": 0.15236
+    },
+    "nsc": {
+     "stemmen": 1343287,
+     "geldig_waar": 10432726,
+     "aandeel": 0.12876,
+     "aandeel_waar": 0.12876
+    },
+    "d66": {
+     "stemmen": 656292,
+     "geldig_waar": 10432726,
+     "aandeel": 0.06291,
+     "aandeel_waar": 0.06291
+    },
+    "bbb": {
+     "stemmen": 485551,
+     "geldig_waar": 10432726,
+     "aandeel": 0.04654,
+     "aandeel_waar": 0.04654
+    },
+    "cda": {
+     "stemmen": 345822,
+     "geldig_waar": 10432726,
+     "aandeel": 0.03315,
+     "aandeel_waar": 0.03315
+    },
+    "sp": {
+     "stemmen": 328225,
+     "geldig_waar": 10432726,
+     "aandeel": 0.03146,
+     "aandeel_waar": 0.03146
+    },
+    "denk": {
+     "stemmen": 246765,
+     "geldig_waar": 10432726,
+     "aandeel": 0.02365,
+     "aandeel_waar": 0.02365
+    },
+    "pvdd": {
+     "stemmen": 235148,
+     "geldig_waar": 10432726,
+     "aandeel": 0.02254,
+     "aandeel_waar": 0.02254
+    },
+    "fvd": {
+     "stemmen": 232963,
+     "geldig_waar": 10432726,
+     "aandeel": 0.02233,
+     "aandeel_waar": 0.02233
+    },
+    "sgp": {
+     "stemmen": 217270,
+     "geldig_waar": 10432726,
+     "aandeel": 0.02083,
+     "aandeel_waar": 0.02083
+    },
+    "christenunie": {
+     "stemmen": 212532,
+     "geldig_waar": 10432726,
+     "aandeel": 0.02037,
+     "aandeel_waar": 0.02037
+    },
+    "volt": {
+     "stemmen": 178802,
+     "geldig_waar": 10432726,
+     "aandeel": 0.01714,
+     "aandeel_waar": 0.01714
+    },
+    "ja21": {
+     "stemmen": 71345,
+     "geldig_waar": 10432726,
+     "aandeel": 0.00684,
+     "aandeel_waar": 0.00684
+    },
+    "bvnl": {
+     "stemmen": 52913,
+     "geldig_waar": 10432726,
+     "aandeel": 0.00507,
+     "aandeel_waar": 0.00507
+    },
+    "50plus": {
+     "stemmen": 51043,
+     "geldig_waar": 10432726,
+     "aandeel": 0.00489,
+     "aandeel_waar": 0.00489
+    },
+    "bij1": {
+     "stemmen": 44253,
+     "geldig_waar": 10432726,
+     "aandeel": 0.00424,
+     "aandeel_waar": 0.00424
+    },
+    "splinter": {
+     "stemmen": 12838,
+     "geldig_waar": 10432726,
+     "aandeel": 0.00123,
+     "aandeel_waar": 0.00123
+    },
+    "nl-plan": {
+     "stemmen": 5487,
+     "geldig_waar": 10432726,
+     "aandeel": 0.00053,
+     "aandeel_waar": 0.00053
+    },
+    "lp": {
+     "stemmen": 4152,
+     "geldig_waar": 10432726,
+     "aandeel": 0.0004,
+     "aandeel_waar": 0.0004
+    }
+   }
+  },
+  "EP2024": {
+   "soort": "EP",
+   "datum": "2024-06-06",
+   "bron": "totaaltelling",
+   "geldig": 6232198,
+   "gemeenten": 346,
+   "partijen": {
+    "groenlinks-pvda": {
+     "stemmen": 1314428,
+     "geldig_waar": 6232198,
+     "aandeel": 0.21091,
+     "aandeel_waar": 0.21091
+    },
+    "pvv": {
+     "stemmen": 1057662,
+     "geldig_waar": 6232198,
+     "aandeel": 0.16971,
+     "aandeel_waar": 0.16971
+    },
+    "vvd": {
+     "stemmen": 707141,
+     "geldig_waar": 6232198,
+     "aandeel": 0.11347,
+     "aandeel_waar": 0.11347
+    },
+    "cda": {
+     "stemmen": 589205,
+     "geldig_waar": 6232198,
+     "aandeel": 0.09454,
+     "aandeel_waar": 0.09454
+    },
+    "d66": {
+     "stemmen": 523650,
+     "geldig_waar": 6232198,
+     "aandeel": 0.08402,
+     "aandeel_waar": 0.08402
+    },
+    "bbb": {
+     "stemmen": 336953,
+     "geldig_waar": 6232198,
+     "aandeel": 0.05407,
+     "aandeel_waar": 0.05407
+    },
+    "volt": {
+     "stemmen": 319483,
+     "geldig_waar": 6232198,
+     "aandeel": 0.05126,
+     "aandeel_waar": 0.05126
+    },
+    "pvdd": {
+     "stemmen": 281600,
+     "geldig_waar": 6232198,
+     "aandeel": 0.04518,
+     "aandeel_waar": 0.04518
+    },
+    "nsc": {
+     "stemmen": 233564,
+     "geldig_waar": 6232198,
+     "aandeel": 0.03748,
+     "aandeel_waar": 0.03748
+    },
+    "sgp": {
+     "stemmen": 228036,
+     "geldig_waar": 6232198,
+     "aandeel": 0.03659,
+     "aandeel_waar": 0.03659
+    },
+    "christenunie": {
+     "stemmen": 180060,
+     "geldig_waar": 6232198,
+     "aandeel": 0.02889,
+     "aandeel_waar": 0.02889
+    },
+    "fvd": {
+     "stemmen": 155187,
+     "geldig_waar": 6232198,
+     "aandeel": 0.0249,
+     "aandeel_waar": 0.0249
+    },
+    "sp": {
+     "stemmen": 136978,
+     "geldig_waar": 6232198,
+     "aandeel": 0.02198,
+     "aandeel_waar": 0.02198
+    },
+    "50plus": {
+     "stemmen": 58498,
+     "geldig_waar": 6232198,
+     "aandeel": 0.00939,
+     "aandeel_waar": 0.00939
+    },
+    "ja21": {
+     "stemmen": 40570,
+     "geldig_waar": 6232198,
+     "aandeel": 0.00651,
+     "aandeel_waar": 0.00651
+    },
+    "bvnl": {
+     "stemmen": 23032,
+     "geldig_waar": 6232198,
+     "aandeel": 0.0037,
+     "aandeel_waar": 0.0037
+    },
+    "nl-plan": {
+     "stemmen": 8360,
+     "geldig_waar": 6232198,
+     "aandeel": 0.00134,
+     "aandeel_waar": 0.00134
+    }
+   }
+  },
+  "TK2025": {
+   "soort": "TK",
+   "datum": "2025-10-29",
+   "bron": "totaaltelling",
+   "geldig": 10571990,
+   "gemeenten": 346,
+   "partijen": {
+    "d66": {
+     "stemmen": 1790634,
+     "geldig_waar": 10571990,
+     "aandeel": 0.16938,
+     "aandeel_waar": 0.16938
+    },
+    "pvv": {
+     "stemmen": 1760966,
+     "geldig_waar": 10571990,
+     "aandeel": 0.16657,
+     "aandeel_waar": 0.16657
+    },
+    "vvd": {
+     "stemmen": 1505829,
+     "geldig_waar": 10571990,
+     "aandeel": 0.14244,
+     "aandeel_waar": 0.14244
+    },
+    "groenlinks-pvda": {
+     "stemmen": 1352163,
+     "geldig_waar": 10571990,
+     "aandeel": 0.1279,
+     "aandeel_waar": 0.1279
+    },
+    "cda": {
+     "stemmen": 1246874,
+     "geldig_waar": 10571990,
+     "aandeel": 0.11794,
+     "aandeel_waar": 0.11794
+    },
+    "ja21": {
+     "stemmen": 628517,
+     "geldig_waar": 10571990,
+     "aandeel": 0.05945,
+     "aandeel_waar": 0.05945
+    },
+    "fvd": {
+     "stemmen": 480393,
+     "geldig_waar": 10571990,
+     "aandeel": 0.04544,
+     "aandeel_waar": 0.04544
+    },
+    "bbb": {
+     "stemmen": 279916,
+     "geldig_waar": 10571990,
+     "aandeel": 0.02648,
+     "aandeel_waar": 0.02648
+    },
+    "denk": {
+     "stemmen": 250368,
+     "geldig_waar": 10571990,
+     "aandeel": 0.02368,
+     "aandeel_waar": 0.02368
+    },
+    "sgp": {
+     "stemmen": 238093,
+     "geldig_waar": 10571990,
+     "aandeel": 0.02252,
+     "aandeel_waar": 0.02252
+    },
+    "pvdd": {
+     "stemmen": 219371,
+     "geldig_waar": 10571990,
+     "aandeel": 0.02075,
+     "aandeel_waar": 0.02075
+    },
+    "christenunie": {
+     "stemmen": 201361,
+     "geldig_waar": 10571990,
+     "aandeel": 0.01905,
+     "aandeel_waar": 0.01905
+    },
+    "sp": {
+     "stemmen": 199585,
+     "geldig_waar": 10571990,
+     "aandeel": 0.01888,
+     "aandeel_waar": 0.01888
+    },
+    "50plus": {
+     "stemmen": 151053,
+     "geldig_waar": 10571990,
+     "aandeel": 0.01429,
+     "aandeel_waar": 0.01429
+    },
+    "volt": {
+     "stemmen": 116468,
+     "geldig_waar": 10571990,
+     "aandeel": 0.01102,
+     "aandeel_waar": 0.01102
+    },
+    "bij1": {
+     "stemmen": 40360,
+     "geldig_waar": 10571990,
+     "aandeel": 0.00382,
+     "aandeel_waar": 0.00382
+    },
+    "nsc": {
+     "stemmen": 39408,
+     "geldig_waar": 10571990,
+     "aandeel": 0.00373,
+     "aandeel_waar": 0.00373
+    },
+    "bvnl": {
+     "stemmen": 18477,
+     "geldig_waar": 10571990,
+     "aandeel": 0.00175,
+     "aandeel_waar": 0.00175
+    },
+    "piratenpartij": {
+     "stemmen": 10575,
+     "geldig_waar": 10571990,
+     "aandeel": 0.001,
+     "aandeel_waar": 0.001
+    },
+    "lp": {
+     "stemmen": 8248,
+     "geldig_waar": 10571990,
+     "aandeel": 0.00078,
+     "aandeel_waar": 0.00078
+    },
+    "nl-plan": {
+     "stemmen": 2299,
+     "geldig_waar": 10571990,
+     "aandeel": 0.00022,
+     "aandeel_waar": 0.00022
+    }
+   }
+  },
+  "GR2026": {
+   "soort": "GR",
+   "datum": "2026-03-18",
+   "bron": "gemeenten",
+   "geldig": 7629525,
+   "gemeenten": 340,
+   "partijen": {
+    "groenlinks-pvda": {
+     "stemmen": 916031,
+     "gemeenten": 241,
+     "geldig_waar": 5880615,
+     "aandeel": 0.12006,
+     "aandeel_waar": 0.15577
+    },
+    "vvd": {
+     "stemmen": 886776,
+     "gemeenten": 317,
+     "geldig_waar": 7443353,
+     "aandeel": 0.11623,
+     "aandeel_waar": 0.11914
+    },
+    "cda": {
+     "stemmen": 848332,
+     "gemeenten": 329,
+     "geldig_waar": 7541015,
+     "aandeel": 0.11119,
+     "aandeel_waar": 0.1125
+    },
+    "d66": {
+     "stemmen": 710037,
+     "gemeenten": 247,
+     "geldig_waar": 6560748,
+     "aandeel": 0.09306,
+     "aandeel_waar": 0.10823
+    },
+    "fvd": {
+     "stemmen": 307605,
+     "gemeenten": 104,
+     "geldig_waar": 4312619,
+     "aandeel": 0.04032,
+     "aandeel_waar": 0.07133
+    },
+    "christenunie": {
+     "stemmen": 211741,
+     "gemeenten": 130,
+     "geldig_waar": 4025705,
+     "aandeel": 0.02775,
+     "aandeel_waar": 0.0526
+    },
+    "sgp": {
+     "stemmen": 186857,
+     "gemeenten": 68,
+     "geldig_waar": 1570349,
+     "aandeel": 0.02449,
+     "aandeel_waar": 0.11899
+    },
+    "sp": {
+     "stemmen": 146927,
+     "gemeenten": 106,
+     "geldig_waar": 4222984,
+     "aandeel": 0.01926,
+     "aandeel_waar": 0.03479
+    },
+    "pvdd": {
+     "stemmen": 127945,
+     "gemeenten": 46,
+     "geldig_waar": 2938924,
+     "aandeel": 0.01677,
+     "aandeel_waar": 0.04353
+    },
+    "groenlinks": {
+     "stemmen": 112341,
+     "gemeenten": 22,
+     "geldig_waar": 802878,
+     "aandeel": 0.01472,
+     "aandeel_waar": 0.13992
+    },
+    "pvda": {
+     "stemmen": 105088,
+     "gemeenten": 35,
+     "geldig_waar": 988037,
+     "aandeel": 0.01377,
+     "aandeel_waar": 0.10636
+    },
+    "pvv": {
+     "stemmen": 92377,
+     "gemeenten": 40,
+     "geldig_waar": 1647461,
+     "aandeel": 0.01211,
+     "aandeel_waar": 0.05607
+    },
+    "denk": {
+     "stemmen": 86894,
+     "gemeenten": 21,
+     "geldig_waar": 1847109,
+     "aandeel": 0.01139,
+     "aandeel_waar": 0.04704
+    },
+    "volt": {
+     "stemmen": 74829,
+     "gemeenten": 34,
+     "geldig_waar": 2422960,
+     "aandeel": 0.00981,
+     "aandeel_waar": 0.03088
+    },
+    "50plus": {
+     "stemmen": 64407,
+     "gemeenten": 33,
+     "geldig_waar": 1949941,
+     "aandeel": 0.00844,
+     "aandeel_waar": 0.03303
+    },
+    "christenunie-sgp": {
+     "stemmen": 62568,
+     "gemeenten": 31,
+     "geldig_waar": 909136,
+     "aandeel": 0.0082,
+     "aandeel_waar": 0.06882
+    },
+    "ja21": {
+     "stemmen": 35366,
+     "gemeenten": 7,
+     "geldig_waar": 736537,
+     "aandeel": 0.00464,
+     "aandeel_waar": 0.04802
+    },
+    "bbb": {
+     "stemmen": 35304,
+     "gemeenten": 28,
+     "geldig_waar": 1234602,
+     "aandeel": 0.00463,
+     "aandeel_waar": 0.0286
+    },
+    "bij1": {
+     "stemmen": 22235,
+     "gemeenten": 3,
+     "geldig_waar": 732935,
+     "aandeel": 0.00291,
+     "aandeel_waar": 0.03034
+    },
+    "bvnl": {
+     "stemmen": 14614,
+     "gemeenten": 17,
+     "geldig_waar": 492682,
+     "aandeel": 0.00192,
+     "aandeel_waar": 0.02966
+    },
+    "d66-groenlinks-pvda": {
+     "stemmen": 7271,
+     "gemeenten": 2,
+     "geldig_waar": 43099,
+     "aandeel": 0.00095,
+     "aandeel_waar": 0.1687
+    },
+    "piratenpartij": {
+     "stemmen": 3256,
+     "gemeenten": 7,
+     "geldig_waar": 636741,
+     "aandeel": 0.00043,
+     "aandeel_waar": 0.00511
+    },
+    "cda-christenunie": {
+     "stemmen": 1895,
+     "gemeenten": 1,
+     "geldig_waar": 13059,
+     "aandeel": 0.00025,
+     "aandeel_waar": 0.14511
+    },
+    "nsc": {
+     "stemmen": 1718,
+     "gemeenten": 5,
+     "geldig_waar": 490992,
+     "aandeel": 0.00023,
+     "aandeel_waar": 0.0035
+    },
+    "d66-groenlinks": {
+     "stemmen": 1141,
+     "gemeenten": 1,
+     "geldig_waar": 12429,
+     "aandeel": 0.00015,
+     "aandeel_waar": 0.0918
+    },
+    "lp": {
+     "stemmen": 393,
+     "gemeenten": 1,
+     "geldig_waar": 344177,
+     "aandeel": 5e-05,
+     "aandeel_waar": 0.00114
+    },
+    "nl-plan": {
+     "stemmen": 236,
+     "gemeenten": 1,
+     "geldig_waar": 344177,
+     "aandeel": 3e-05,
+     "aandeel_waar": 0.00069
+    }
+   }
+  }
+ }
+}

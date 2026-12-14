@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import BronVermelding from '../components/BronVermelding.vue'
 import Lijngrafiek, { type Reeks } from '../components/Lijngrafiek.vue'
+import { laadLandelijk } from '../lib/data.ts'
+import { leesbaarOp } from '../lib/kleur.ts'
 import { getal, procent, verschil } from '../lib/opmaak.ts'
-import type { Soort } from '../lib/soorten.ts'
-import { buurtcijfers, opkomst, opkomstPerBuurt, partijenOpGrootte, raadEnKamer, reeks, stemmenInBuurt, type Buurtopkomst } from '../lib/uitslag.ts'
+import type { Landelijk, Soort } from '../lib/soorten.ts'
+import {
+  buurtcijfers, landelijkeReeks, landelijkOverHeelNederland, opkomst, opkomstPerBuurt, partijenOpGrootte, raadEnKamer, reeks, stemmenInBuurt, verschuivingsregel,
+  type Buurtopkomst,
+} from '../lib/uitslag.ts'
 import { useGemeente } from '../stores/gemeente.ts'
 import { token, useThema } from '../stores/thema.ts'
 
@@ -51,10 +56,64 @@ const rijen = computed(() => {
     punten: reeks(m, winkel.uitslagen, p, verkiezingen.value, buurt.value || undefined),
   }))
 })
-const reeksen = computed<Reeks[]>(() => rijen.value.map((r) => ({
-  sleutel: r.partij.id, naam: r.partij.kort, kleur: r.partij.kleur,
-  waarden: r.punten.map((p) => (p.aandeel === null ? null : Math.round(p.aandeel * 1000) / 10)),
-})))
+const alsPunten = (fractie: number | null) => (fractie === null ? null : Math.round(fractie * 1000) / 10)
+
+// --- Landelijk ernaast ---
+// Alleen deze pagina heeft landelijk.json nodig, dus pas hier laden. Ontbreekt
+// het bestand, dan blijft alles zoals het was: geen lijn en geen tabel.
+const landelijk = shallowRef<Landelijk | null>(null)
+onMounted(() => { laadLandelijk().then((l) => { landelijk.value = l }, () => { landelijk.value = null }) })
+const metLandelijk = ref(true)
+// Bij één buurt niet: landelijk tegen een handvol stembureaus zegt meer over het stembureau dan over de partij.
+// Bij 'alle' niet: een raad- en een Kamercijfer op één lijn vergelijken is precies wat deze pagina afraadt.
+const landelijkMogelijk = computed(() => Boolean(landelijk.value) && !buurt.value && soort.value !== 'alle')
+/** Per gekozen partij de landelijke reeks, alleen als ze landelijk.json ergens in deze verkiezingen voorkomt. */
+const landelijkPer = computed(() => {
+  const uit = new Map<string, (number | null)[]>()
+  if (!landelijkMogelijk.value) return uit
+  for (const r of rijen.value) {
+    const waarden = landelijkeReeks(landelijk.value, r.partij, verkiezingen.value)
+    if (waarden.some((w) => w !== null)) uit.set(r.partij.id, waarden)
+  }
+  return uit
+})
+const toonLandelijk = computed(() => metLandelijk.value && landelijkPer.value.size > 0)
+
+const reeksen = computed<Reeks[]>(() => rijen.value.flatMap((r) => {
+  const eigen: Reeks = { sleutel: r.partij.id, naam: r.partij.kort, kleur: r.partij.kleur, waarden: r.punten.map((p) => alsPunten(p.aandeel)) }
+  const land = toonLandelijk.value ? landelijkPer.value.get(r.partij.id) : undefined
+  // Direct na de eigen lijn, in dezelfde kleur: zo staan ze in de legenda naast elkaar.
+  return land ? [eigen, { sleutel: `${r.partij.id}-landelijk`, naam: `${r.partij.kort} landelijk`, kleur: r.partij.kleur, gestreept: true, waarden: land.map(alsPunten) }] : [eigen]
+}))
+const grafiekBeschrijving = computed(() => {
+  const basis = `Lijngrafiek van het stemaandeel per partij in ${gebiedsnaam.value}`
+  return toonLandelijk.value ? `${basis}, met per partij de landelijke lijn ter vergelijking; de cijfers staan in de tabel eronder` : `${basis}; de cijfers staan in de tabel eronder`
+})
+
+/**
+ * De laatste twee verkiezingen van de gekozen soort, per partij hier tegen
+ * landelijk. Welke partijen afvallen en wanneer de landelijke kolommen leeg
+ * blijven, staat bij verschuivingsregel in uitslag.ts: dezelfde regels als de
+ * kansenkaart.
+ */
+const verschuivingen = computed(() => {
+  const vk = verkiezingen.value
+  if (!landelijkMogelijk.value || vk.length < 2) return null
+  const [i, j] = [vk.length - 2, vk.length - 1]
+  const rijenUit = rijen.value.flatMap((r) => {
+    const land = landelijkPer.value.get(r.partij.id)
+    const regel = verschuivingsregel(landelijk.value, r.partij, r.punten[i], r.punten[j], land?.[i] ?? null, land?.[j] ?? null)
+    return regel ? [regel] : []
+  })
+  return rijenUit.length ? { toen: vk[i], nu: vk[j], rijen: rijenUit } : null
+})
+/** Partijen in de tabel zonder landelijke vergelijking: ze deden landelijk de ene keer in veel minder gemeenten mee. */
+const zonderVergelijking = computed(() => (verschuivingen.value?.rijen ?? []).flatMap((r) => (r.deelname ? [{ naam: r.partij.naam, ...r.deelname }] : [])))
+const heelNederland = computed(() => (verschuivingen.value?.rijen ?? []).filter((r) => r.landelijk && landelijkOverHeelNederland(r.partij)).map((r) => r.partij.kort))
+const lijnHeelNederland = computed(() => rijen.value.filter((r) => landelijkPer.value.has(r.partij.id) && landelijkOverHeelNederland(r.partij)).map((r) => r.partij.kort))
+const lijstje = new Intl.ListFormat('nl', { type: 'conjunction' })
+// Zoals in de grafiek: een donkere partijkleur valt op een donkere achtergrond anders weg.
+const streepkleur = (kleur: string) => { void thema.versie; return leesbaarOp(kleur, token('--surface')) }
 const heeftSter = computed(() => rijen.value.some((r) => r.punten.some((p) => p.via)))
 
 const opkomstReeks = computed<Reeks[]>(() => {
@@ -120,7 +179,7 @@ function waaromNiet(b: Buurtopkomst): string {
     <section class="card" style="margin-top: 16px">
       <h2>Aandeel van de geldige stemmen — {{ gebiedsnaam }}</h2>
       <p class="toelichting">
-        Kies tot {{ MAX_REEKSEN }} partijen. Een onderbroken lijn betekent dat de partij die keer niet meedeed<span v-if="buurt">, of dat er in de buurt toen geen stembureau stond</span>.
+        Kies tot {{ MAX_REEKSEN }} partijen. Een lijn met een gat betekent dat de partij die keer niet meedeed<span v-if="buurt">, of dat er in de buurt toen geen stembureau stond</span>.<span v-if="toonLandelijk"> De dunne gestreepte lijnen zijn het landelijke aandeel.</span>
       </p>
       <div class="pillen geen-druk" style="margin-top: 10px" role="group" aria-label="Partijen in de grafiek">
         <button
@@ -130,7 +189,12 @@ function waaromNiet(b: Buurtopkomst): string {
           <span class="stip" :style="{ background: p.kleur }"></span>{{ p.kort }}
         </button>
       </div>
-      <Lijngrafiek v-if="reeksen.length" :labels="labels" :reeksen="reeksen" :beschrijving="`Lijngrafiek van het stemaandeel per partij in ${gebiedsnaam}; de cijfers staan in de tabel eronder`" />
+      <div v-if="landelijkPer.size" class="pillen geen-druk" style="margin-top: 8px">
+        <button type="button" class="pil" :aria-pressed="metLandelijk" @click="metLandelijk = !metLandelijk">
+          <span class="streepje" aria-hidden="true"></span>Landelijk erbij
+        </button>
+      </div>
+      <Lijngrafiek v-if="reeksen.length" :labels="labels" :reeksen="reeksen" :beschrijving="grafiekBeschrijving" />
       <p v-else class="gedempt" style="margin-top: 12px">Kies een of meer partijen.</p>
       <div class="tabel-wrap">
         <table class="tabel">
@@ -142,12 +206,89 @@ function waaromNiet(b: Buurtopkomst): string {
                 {{ procent(p.aandeel) }}<span v-if="p.via" class="gedempt" :title="p.via === 'onderdelen' ? 'Optelsom van de partijen die toen apart meededen' : 'Uitslag van de gezamenlijke lijst waarop de partij meedeed'"> *</span>
               </td>
             </tr>
+            <template v-if="toonLandelijk">
+              <tr v-for="r in rijen.filter((x) => landelijkPer.has(x.partij.id))" :key="`${r.partij.id}-landelijk`" class="gedempt landelijk">
+                <td><span class="naamcel"><span class="streepje" :style="{ borderColor: streepkleur(r.partij.kleur) }" aria-hidden="true"></span>{{ r.partij.kort }} landelijk</span></td>
+                <td v-for="(w, i) in landelijkPer.get(r.partij.id)" :key="i" class="getal">{{ procent(w) }}</td>
+              </tr>
+            </template>
           </tbody>
         </table>
       </div>
       <p v-if="heeftSter" class="toelichting">
         * De partij deed die keer onder een andere vlag mee. Bij een gezamenlijke lijst staat de uitslag van die hele lijst; bij partijen die later samengingen de optelsom van de aparte lijsten.
       </p>
+      <p v-if="toonLandelijk" class="toelichting">
+        De dunne gestreepte lijnen en de gedempte rijen zijn het landelijke aandeel van dezelfde partij, op dezelfde schaal.
+        <template v-if="soort === 'GR'">Bij raadsverkiezingen is dat het aandeel in de gemeenten waar de partij op het stembiljet stond, opgeteld uit de tellingen van alle gemeenten.</template>
+        <template v-else-if="soort === 'PS'">Dat is de totaaltelling van de Kiesraad, opgeteld over de provincies, als aandeel in de provincies waar de partij op het stembiljet stond.</template>
+        <template v-else>Dat is de totaaltelling van de Kiesraad.</template>
+        <template v-if="lijnHeelNederland.length">
+          Bij {{ lijstje.format(lijnHeelNederland) }} telt de lijn het aandeel in heel Nederland van de partij en de partijen waaruit ze ontstond, opgeteld: die deden niet overal tegelijk samen mee.
+        </template>
+        Lokale partijen hebben geen landelijke lijn.
+      </p>
+
+      <template v-if="verschuivingen">
+        <h3 class="tussenkop">Verschuiving hier en landelijk: {{ verschuivingen.toen.naam }} → {{ verschuivingen.nu.naam }}</h3>
+        <div class="tabel-wrap">
+          <table class="tabel">
+            <thead>
+              <tr>
+                <th>Partij</th>
+                <th class="getal">Hier {{ verschuivingen.toen.datum.slice(0, 4) }}</th>
+                <th class="getal">Hier {{ verschuivingen.nu.datum.slice(0, 4) }}</th>
+                <th class="getal">Verschil hier</th>
+                <th class="getal">Verschil landelijk</th>
+                <th class="getal">Verwacht nu</th>
+                <th class="getal">Afwijking</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in verschuivingen.rijen" :key="r.partij.id">
+                <td><span class="naamcel"><span class="stip" :style="{ background: r.partij.kleur }"></span>{{ r.partij.naam }}</span></td>
+                <td class="getal">{{ procent(r.toen) }}</td>
+                <td class="getal">{{ procent(r.nu) }}</td>
+                <td class="getal">{{ verschil(r.hier) }}</td>
+                <template v-if="r.landelijk">
+                  <td class="getal">{{ verschil(r.landelijk.landelijk) }}</td>
+                  <td class="getal">{{ procent(r.landelijk.verwacht) }}</td>
+                  <td class="getal"><strong>{{ verschil(r.landelijk.afwijking) }}</strong></td>
+                </template>
+                <template v-else>
+                  <td class="getal">–<span class="gedempt" title="Geen zuivere landelijke vergelijking; zie onder de tabel"> †</span></td>
+                  <td class="getal">–</td>
+                  <td class="getal">–</td>
+                </template>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-if="zonderVergelijking.length" class="toelichting">
+          † Geen zuivere landelijke vergelijking.
+          <template v-for="z in zonderVergelijking" :key="z.naam">Landelijk deed {{ z.naam }} bij {{ verschuivingen.toen.naam }} in {{ getal(z.toen) }} gemeenten mee en bij {{ verschuivingen.nu.naam }} in {{ getal(z.nu) }}. </template>
+          Bij zo'n verschil in het aantal gemeenten zegt de landelijke verschuiving vooral in welke gemeenten de partij een eigen lijst had, niet hoe haar kiezers bewogen.
+          De landelijke lijn in de grafiek laat het aandeel bij elke verkiezing wel zien.
+        </p>
+        <p class="toelichting">
+          Verschillen in procentpunt. 'Verwacht nu' is het aandeel hier bij {{ verschuivingen.toen.naam }} maal de landelijke groeifactor
+          (landelijk {{ verschuivingen.nu.datum.slice(0, 4) }} gedeeld door landelijk {{ verschuivingen.toen.datum.slice(0, 4) }}): zo had de partij hier gestaan als ze in verhouding even hard
+          was gegroeid of gekrompen als landelijk. Een partij die hier klein is, kan niet evenveel punten winnen als landelijk; daarom deze groeifactor en niet het landelijke verschil.
+          De afwijking is het aandeel nu min dat verwachte aandeel: positief betekent dat de partij het hier beter deed dan de landelijke lijn.
+        </p>
+        <p class="toelichting">
+          <template v-if="soort === 'GR'">
+            Bij raadsverkiezingen is 'landelijk' het aandeel in de gemeenten waar de partij op het stembiljet stond. Het staat los van de lokale lijsten:
+            een lokale partij die stemmen wint of verliest, verschuift de landelijke cijfers niet, maar wel de cijfers hier.
+          </template>
+          <!-- De spatie na de punt staat binnen de template: tussen twee templates haalt Vue witruimte met een regeleinde weg. -->
+          <template v-else-if="soort === 'PS'">'Landelijk' is de totaaltelling van de Kiesraad, opgeteld over de provincies, als aandeel in de provincies waar de partij op het stembiljet stond. </template>
+          <template v-else>'Landelijk' is de totaaltelling van de Kiesraad. </template>
+          <template v-if="heelNederland.length">Bij {{ lijstje.format(heelNederland) }} gaat 'landelijk' over heel Nederland, met de partijen waaruit ze ontstond opgeteld.</template>
+          Een partij die bij een van beide verkiezingen hier op een gezamenlijke lijst stond, staat niet in de tabel: die stemmen zijn niet van haar alleen.
+          Ook niet als een van de partijen waaruit ze ontstond hier toen niet meedeed: dan is de optelsom die van een kleinere partij.
+        </p>
+      </template>
     </section>
 
     <section v-if="!buurt" class="card" style="margin-top: 16px">
@@ -227,5 +368,9 @@ function waaromNiet(b: Buurtopkomst): string {
 
 <style scoped>
 .klein { font-size: 12px; }
+.tussenkop { font-size: 14px; font-weight: 650; margin-top: 20px; }
+/* Een streepje als in de grafiek: zo herken je de landelijke lijn ook zonder kleur. */
+.streepje { display: inline-block; width: 16px; height: 0; border-top: 2px dashed currentColor; vertical-align: middle; margin-right: 6px; }
+.naamcel .streepje { margin-right: 0; }
 tfoot td { border-top: 2px solid var(--border-sterk); font-weight: 600; }
 </style>

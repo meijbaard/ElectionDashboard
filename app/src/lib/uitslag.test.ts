@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Manifest, Uitslag } from './soorten.ts'
-import { buurtcijfers, grootste, lijstregels, opkomst, opkomstPerBuurt, raadEnKamer, reeks, standVanPartij, stemmenInBuurt, vorigeVanSoort } from './uitslag.ts'
+import type { Landelijk, Manifest, Uitslag } from './soorten.ts'
+import {
+  buurtcijfers, grootste, landelijkeReeks, landelijkOverHeelNederland, lijstregels, opkomst, opkomstPerBuurt, raadEnKamer, reeks, standVanPartij, stemmenInBuurt,
+  vergelijkbaarLandelijk, verschuiving, verschuivingsregel, vorigeVanSoort,
+} from './uitslag.ts'
 
 // Een verzonnen gemeente: twee partijen die in 2022 apart en in 2026 samen meededen.
 const manifest = {
@@ -90,6 +93,14 @@ test('een reeks per buurt volgt de partij door een fusie heen', () => {
   assert.equal(punten[1].via, 'gezamenlijk')
 })
 
+test('een reeks meldt welke onderdelen ontbraken', () => {
+  // A-B in 2022 zonder B: de optelsom is die van A alleen.
+  const zonderB = { ...partij('a-b'), lijsten: { GR2022: { nrs: [1], via: 'onderdelen' as const, ontbreekt: ['b'] }, GR2026: { nrs: [1] } } }
+  const punten = reeks(manifest, { GR2022: gr2022, GR2026: gr2026 }, zonderB, [manifest.verkiezingen[0], manifest.verkiezingen[2]])
+  assert.deepEqual(punten[0].ontbreekt, ['b'])
+  assert.equal(punten[1].ontbreekt, undefined)
+})
+
 test('grootste lijst', () => {
   assert.equal(grootste([3, 9, 4]), 1)
   assert.equal(grootste([0, 0]), -1)
@@ -175,4 +186,131 @@ test('stemmen in een buurt per verkiezing, leeg zonder eigen stembureau', () => 
   const uitslagen = { TK2021: kamer2021, GR2022: raad2022, TK2025: enkel([bureau('k', 'vast', 'BU4', [120])]) }
   const punten = stemmenInBuurt(kaal, uitslagen, kaal.verkiezingen, 'BU4')
   assert.deepEqual(punten.map((p) => [p.verkiezing.id, p.geldig, p.stembureaus]), [['TK2021', 100, 1], ['GR2022', null, null], ['TK2025', 120, 1]])
+})
+
+// --- Lokaal naast landelijk ---
+// Verzonnen landelijke cijfers bij de verzonnen gemeente bovenaan: A en B deden
+// bij de raad in 2022 in een deel van het land apart mee en elders al samen.
+const lp = (stemmen: number, geldig: number, geldigWaar: number) => ({ stemmen, geldig_waar: geldigWaar, aandeel: stemmen / geldig, aandeel_waar: stemmen / geldigWaar })
+const landelijk: Landelijk = {
+  verkiezingen: {
+    GR2022: { soort: 'GR', datum: '2022-03-16', bron: 'gemeenten', geldig: 1000, gemeenten: 10, partijen: { a: lp(60, 1000, 400), b: lp(90, 1000, 600), 'a-b': lp(20, 1000, 100) } },
+    TK2023: { soort: 'TK', datum: '2023-11-22', bron: 'totaaltelling', geldig: 2000, gemeenten: 10, partijen: { 'a-b': lp(300, 2000, 2000) } },
+    GR2026: { soort: 'GR', datum: '2026-03-18', bron: 'gemeenten', geldig: 1000, gemeenten: 10, partijen: { a: lp(30, 1000, 200), 'a-b': lp(150, 1000, 800) } },
+  },
+}
+const partij = (id: string) => manifest.partijen.find((p) => p.id === id)!
+
+test('landelijk: een gewone partij krijgt het aandeel waar ze meedeed', () => {
+  assert.deepEqual(landelijkeReeks(landelijk, partij('a'), manifest.verkiezingen), [60 / 400, null, 30 / 200])
+  assert.deepEqual(landelijkeReeks(landelijk, partij('b'), manifest.verkiezingen), [90 / 600, null, null])
+  assert.equal(landelijkOverHeelNederland(partij('a')), false)
+})
+
+test('landelijk: bij de Staten ook het aandeel in de provincies waar de partij meedeed', () => {
+  // A stond niet in elke provincie op het biljet: 40 van 800 waar ze meedeed, 40 van 1000 in heel Nederland.
+  const staten: Landelijk = {
+    verkiezingen: { PS2023: { soort: 'PS', datum: '2023-03-15', bron: 'totaaltelling', geldig: 1000, gemeenten: 10, partijen: { a: lp(40, 1000, 800) } } },
+  }
+  assert.deepEqual(landelijkeReeks(staten, partij('a'), [{ id: 'PS2023' }]), [40 / 800])
+})
+
+test('landelijk: een partij met onderdelen telt het aandeel in heel Nederland op', () => {
+  const [gr2022, tk2023, gr2026] = landelijkeReeks(landelijk, partij('a-b'), manifest.verkiezingen)
+  // 2022: de onderdelen apart en de gezamenlijke lijst waar die er al was, elk over heel Nederland.
+  assert.ok(Math.abs(gr2022! - (60 + 90 + 20) / 1000) < 1e-12)
+  // Niet 60/400 + 90/600 + 20/100: dan telt het dezelfde gemeenten dubbel.
+  assert.equal(tk2023, 300 / 2000)
+  assert.ok(Math.abs(gr2026! - (30 + 150) / 1000) < 1e-12)
+  assert.equal(landelijkOverHeelNederland(partij('a-b')), true)
+})
+
+test('landelijk: lokale partijen en een ontbrekend bestand geven niets', () => {
+  assert.deepEqual(landelijkeReeks(landelijk, partij('c'), manifest.verkiezingen), [null, null, null])
+  assert.deepEqual(landelijkeReeks(null, partij('a'), manifest.verkiezingen), [null, null, null])
+  // Een verkiezing die (nog) niet in landelijk.json staat.
+  assert.deepEqual(landelijkeReeks(landelijk, partij('a'), [{ id: 'TK2099' }]), [null])
+})
+
+test('verschuiving: verwacht volgt de landelijke groeifactor, niet de landelijke punten', () => {
+  // Hier van 10% naar 14%, landelijk van 20% naar 30%: landelijk ×1,5, dus hier 15% verwacht.
+  const v = verschuiving(0.10, 0.14, 0.20, 0.30)!
+  assert.ok(Math.abs(v.hier - 4) < 1e-9)
+  assert.ok(Math.abs(v.landelijk - 10) < 1e-9)
+  assert.ok(Math.abs(v.verwacht - 0.15) < 1e-12)
+  assert.ok(Math.abs(v.afwijking - -1) < 1e-9)
+  // Hier precies de landelijke lijn: afwijking nul.
+  assert.ok(Math.abs(verschuiving(0.08, 0.04, 0.2, 0.1)!.afwijking) < 1e-9)
+})
+
+test('verschuiving: zonder alle vier de aandelen, of zonder landelijk vertrekpunt, niets', () => {
+  assert.equal(verschuiving(null, 0.1, 0.1, 0.1), null)
+  assert.equal(verschuiving(0.1, null, 0.1, 0.1), null)
+  assert.equal(verschuiving(0.1, 0.1, null, 0.1), null)
+  assert.equal(verschuiving(0.1, 0.1, 0.1, null), null)
+  assert.equal(verschuiving(0.1, 0.1, 0, 0.1), null)
+})
+
+// --- Selectie-effect bij raadsverkiezingen ---
+// GroenLinks had bij de raad in 2022 in 175 gemeenten een eigen lijst en in 2026
+// in 22: het 'aandeel waar ze meedeed' gaat dan over andere gemeenten.
+const raadstelling = (gemeenten: Record<string, number>, bron: 'gemeenten' | 'totaaltelling' = 'gemeenten') => ({
+  soort: 'GR' as const, datum: '', bron, geldig: 1000, gemeenten: 300,
+  partijen: Object.fromEntries(Object.entries(gemeenten).map(([id, n]) => [id, { ...lp(100, 1000, 500), gemeenten: n }])),
+})
+const selectie: Landelijk = {
+  verkiezingen: { GR2022: raadstelling({ a: 175, b: 314, 'a-b': 49 }), GR2026: raadstelling({ a: 22, b: 317, 'a-b': 241 }) },
+}
+
+test('landelijk vergelijkbaar: niet als de partij de ene keer in minder dan de helft zoveel gemeenten meedeed', () => {
+  assert.equal(vergelijkbaarLandelijk(selectie, partij('a'), 'GR2022', 'GR2026'), false)
+  assert.equal(vergelijkbaarLandelijk(selectie, partij('a'), 'GR2026', 'GR2022'), false)
+  assert.equal(vergelijkbaarLandelijk(selectie, partij('b'), 'GR2022', 'GR2026'), true)
+  // Een partij met onderdelen rekent over heel Nederland: daar speelt het niet.
+  assert.equal(vergelijkbaarLandelijk(selectie, partij('a-b'), 'GR2022', 'GR2026'), true)
+  // Precies de helft mag nog.
+  const helft: Landelijk = { verkiezingen: { GR2022: raadstelling({ a: 100 }), GR2026: raadstelling({ a: 50 }) } }
+  assert.equal(vergelijkbaarLandelijk(helft, partij('a'), 'GR2022', 'GR2026'), true)
+  const net: Landelijk = { verkiezingen: { GR2022: raadstelling({ a: 100 }), GR2026: raadstelling({ a: 49 }) } }
+  assert.equal(vergelijkbaarLandelijk(net, partij('a'), 'GR2022', 'GR2026'), false)
+  // Geen optelsom van gemeenten (Kamer, Staten, Europa), geen bestand of geen partij: niets dat het tegenhoudt.
+  const totaal: Landelijk = { verkiezingen: { GR2022: raadstelling({ a: 175 }, 'totaaltelling'), GR2026: raadstelling({ a: 22 }) } }
+  assert.equal(vergelijkbaarLandelijk(totaal, partij('a'), 'GR2022', 'GR2026'), true)
+  assert.equal(vergelijkbaarLandelijk(null, partij('a'), 'GR2022', 'GR2026'), true)
+  assert.equal(vergelijkbaarLandelijk(selectie, partij('c'), 'GR2022', 'GR2026'), true)
+})
+
+const punt = (id: string, aandeel: number | null, extra: { via?: 'gezamenlijk' | 'onderdelen'; ontbreekt?: string[] } = {}) => ({
+  verkiezing: manifest.verkiezingen.find((v) => v.id === id)!, aandeel, stemmen: aandeel === null ? null : 1, ...extra,
+})
+
+test('verschuivingsregel: gewoon de beweging hier naast de landelijke', () => {
+  const r = verschuivingsregel(selectie, partij('b'), punt('GR2022', 0.10), punt('GR2026', 0.14), 0.20, 0.30)!
+  assert.ok(Math.abs(r.hier - 4) < 1e-9)
+  assert.ok(Math.abs(r.landelijk!.verwacht - 0.15) < 1e-12)
+  assert.equal(r.deelname, undefined)
+  // Geen landelijk cijfer: geen regel, zoals voorheen.
+  assert.equal(verschuivingsregel(selectie, partij('b'), punt('GR2022', 0.10), punt('GR2026', 0.14), null, 0.30), null)
+})
+
+test('verschuivingsregel: bij een selectie-effect het verschil hier, maar zonder landelijke vergelijking', () => {
+  const r = verschuivingsregel(selectie, partij('a'), punt('GR2022', 0.10), punt('GR2026', 0.14), 0.11, 0.14)!
+  assert.equal(r.landelijk, null)
+  assert.deepEqual(r.deelname, { toen: 175, nu: 22 })
+  assert.ok(Math.abs(r.hier - 4) < 1e-9)
+  // Ook zonder landelijke aandelen blijft de regel staan: het ligt aan de vergelijking, niet aan de cijfers.
+  assert.equal(verschuivingsregel(selectie, partij('a'), punt('GR2022', 0.10), punt('GR2026', 0.14), null, null)!.landelijk, null)
+})
+
+test('verschuivingsregel: een gezamenlijke lijst of een ontbrekend onderdeel valt af', () => {
+  const ab = partij('a-b')
+  assert.equal(verschuivingsregel(selectie, ab, punt('GR2022', 0.10, { via: 'gezamenlijk' }), punt('GR2026', 0.14), 0.1, 0.2), null)
+  assert.equal(verschuivingsregel(selectie, ab, punt('GR2022', 0.10), punt('GR2026', 0.14, { via: 'gezamenlijk' }), 0.1, 0.2), null)
+  // Zoals christenunie-sgp in Baarn: de SGP deed bij de raad niet mee, de optelsom is die van de ChristenUnie alleen.
+  assert.equal(verschuivingsregel(selectie, ab, punt('GR2022', 0.10, { via: 'onderdelen', ontbreekt: ['b'] }), punt('GR2026', 0.14), 0.1, 0.2), null)
+  assert.equal(verschuivingsregel(selectie, ab, punt('GR2022', 0.10), punt('GR2026', 0.14, { via: 'onderdelen', ontbreekt: ['b'] }), 0.1, 0.2), null)
+  // De optelsom van alle onderdelen is wel zuiver.
+  assert.ok(verschuivingsregel(selectie, ab, punt('GR2022', 0.10, { via: 'onderdelen' }), punt('GR2026', 0.14), 0.1, 0.2)?.landelijk)
+  // Niet meegedaan: geen regel.
+  assert.equal(verschuivingsregel(selectie, ab, punt('GR2022', null), punt('GR2026', 0.14), 0.1, 0.2), null)
 })

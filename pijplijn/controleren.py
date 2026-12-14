@@ -22,6 +22,13 @@ te publiceren.
                 het manifest noemt precies de bestanden die er zijn.
   6. Openbaar   onder data/ staat alleen wat openbaar hoort te zijn: geen
                 kansenkaart en geen andere uitvoer voor ingelogde partijen.
+                De landelijke optelsom (data/landelijk.json, landelijk.py)
+                klopt in zichzelf: per partij stemmen <= geldige stemmen waar
+                ze meedeed <= alle geldige stemmen, samen niet meer dan alle
+                geldige stemmen, het aandeel is stemmen / geldig, en elke
+                verkiezing staat in config/verkiezingen.json, met dezelfde
+                soort. Een verkiezing uit de config die er niet in staat, wordt
+                gemeld (geen fout): die krijgt geen landelijke lijn.
   7. Landelijk  (--landelijk) de zetelberekening voor álle gemeenten en alle
                 raadsverkiezingen naast de officiële uitslag. Duurt een minuut.
 
@@ -33,6 +40,7 @@ Gebruik:
 
 import copy
 import csv
+import json
 import re
 import sys
 import tempfile
@@ -50,7 +58,7 @@ OUD_CSV = WORTEL / "totaal_stemuitslagen.csv"
 # Alles wat onder data/ mag staan. Wat hier niet in past is een fout: zo valt
 # een bestand dat per ongeluk in de openbare map belandt meteen op.
 OPENBARE_BESTANDEN = [re.compile(patroon) for patroon in (
-    r"(begrippen|bronnen|index|partijen|verkiezingen)\.json",
+    r"(begrippen|bronnen|index|landelijk|partijen|verkiezingen)\.json",
     r"gemeenten/[^/]+/(manifest\.json|uitslagen\.json|gebieden\.geojson|wijkprofiel\.json)",
     r"gemeenten/[^/]+/kandidaten/GR\d{4}\.json",
 )]
@@ -511,6 +519,73 @@ def controleer_openbaar(map_data, rapport):
                           f"data/{plek}: de inhoud is een kansenkaart en hoort achter de inlog")
 
 
+def _is_telling(waarde):
+    return isinstance(waarde, int) and not isinstance(waarde, bool) and waarde >= 0
+
+
+def controleer_landelijke_optelsom(pad, rapport, bekende=None):
+    """data/landelijk.json: de vorm, en of de sommen in zichzelf kloppen.
+
+    Tegen de bron vergelijken kost een volle run van landelijk.py (minuten);
+    wat hier staat is snel en vangt een half bijgewerkt of met de hand
+    veranderd bestand. 'bekende' zijn de verkiezingen uit
+    config/verkiezingen.json ({"id", "soort"}); standaard gelezen.
+    """
+    pad = Path(pad)
+    if not pad.exists():
+        # Zonder bestand rekent kansen.py zonder landelijke beweging; geen fout, wel het noemen waard.
+        rapport.meld(f"{pad.name} ontbreekt: geen landelijke lijn en geen landelijke beweging (draai landelijk.py)")
+        return
+    soort_van = {v["id"]: v["soort"] for v in (verkiezingen() if bekende is None else bekende)}
+    try:
+        inhoud = lees_json(pad)
+    except ValueError:
+        rapport.toets(False, f"{pad.name}: geen geldig JSON")
+        return
+    lijst = inhoud.get("verkiezingen") if isinstance(inhoud, dict) else None
+    if not rapport.toets(isinstance(lijst, dict) and lijst, f"{pad.name}: geen verkiezingen"):
+        return
+    # Een verkiezing die nieuw in de config staat maar nog niet is opgeteld: geen fout,
+    # want de pagina's en kansen.py kunnen zonder. Wel noemen, anders mist haar
+    # landelijke lijn zonder dat iemand het merkt.
+    for vid in soort_van:
+        if vid not in lijst:
+            rapport.meld(f"{pad.name}: {vid} ontbreekt; geen landelijke cijfers voor die verkiezing (draai landelijk.py)")
+    for vid, telling in lijst.items():
+        waar = f"{pad.name} {vid}"
+        rapport.toets(vid in soort_van, f"{waar}: geen verkiezing uit config/verkiezingen.json")
+        if not rapport.toets(isinstance(telling, dict) and {"soort", "datum", "bron", "geldig", "gemeenten", "partijen"} <= set(telling),
+                             f"{waar}: soort, datum, bron, geldig, gemeenten of partijen ontbreekt"):
+            continue
+        # De soort bepaalt welke maat de pagina's kiezen en welke verkiezingen kansen.py naast elkaar legt.
+        if vid in soort_van:
+            rapport.toets(telling["soort"] == soort_van[vid],
+                          f"{waar}: soort {telling['soort']!r}, in config/verkiezingen.json {soort_van[vid]!r}")
+        rapport.toets(telling["bron"] in ("totaaltelling", "gemeenten"), f"{waar}: onbekende bron {telling['bron']!r}")
+        geldig = telling["geldig"]
+        if not rapport.toets(_is_telling(geldig) and geldig > 0 and isinstance(telling["partijen"], dict),
+                             f"{waar}: geen geldige stemmen of geen partijen"):
+            continue
+        som = 0
+        for pid, p in telling["partijen"].items():
+            plek = f"{waar} {pid}"
+            if not rapport.toets(isinstance(p, dict) and _is_telling(p.get("stemmen")) and _is_telling(p.get("geldig_waar")),
+                                 f"{plek}: stemmen of geldig_waar is geen aantal"):
+                continue
+            som += p["stemmen"]
+            rapport.toets(p["stemmen"] <= p["geldig_waar"] <= geldig,
+                          f"{plek}: stemmen {p['stemmen']} <= geldig waar ze meedeed {p['geldig_waar']} <= geldig {geldig} klopt niet")
+            rapport.toets(p.get("aandeel") == round(p["stemmen"] / geldig, 5),
+                          f"{plek}: aandeel {p.get('aandeel')} is niet {p['stemmen']} / {geldig}")
+            if p["geldig_waar"]:
+                rapport.toets(p.get("aandeel_waar") == round(p["stemmen"] / p["geldig_waar"], 5),
+                              f"{plek}: aandeel_waar {p.get('aandeel_waar')} is niet {p['stemmen']} / {p['geldig_waar']}")
+            if telling["bron"] == "gemeenten":
+                rapport.toets(_is_telling(p.get("gemeenten")) and p["gemeenten"] <= telling["gemeenten"],
+                              f"{plek}: meer gemeenten dan de verkiezing telt")
+        rapport.toets(som <= geldig, f"{waar}: de partijen samen hebben {som} stemmen, meer dan de {geldig} geldige")
+
+
 # --- 7. landelijk ----------------------------------------------------------
 
 def controleer_landelijk(rapport):
@@ -565,6 +640,7 @@ def controleer(landelijk=False):
                               lambda v, telling: (bron.raad(v, telling), bron.kandidatenlijst(v, telling)))
         controleer_oud_csv(gemeente, uitslagen, rapport)
     controleer_openbaar(DATA, rapport)
+    controleer_landelijke_optelsom(DATA / "landelijk.json", rapport)
     if landelijk:
         controleer_landelijk(rapport)
     return rapport
@@ -592,6 +668,7 @@ def zelftest():
     zelftest_vooruitblik()
     zelftest_kandidaten()
     zelftest_openbaar()
+    zelftest_landelijke_optelsom()
     print("controleren: zelftest geslaagd")
 
 
@@ -815,7 +892,7 @@ def zelftest_openbaar():
         data = Path(tijdelijk) / "data"
         gemeente = data / "gemeenten" / "voorbeeldstad"
         (gemeente / "kandidaten").mkdir(parents=True)
-        for pad in (data / "index.json", gemeente / "manifest.json", gemeente / "uitslagen.json",
+        for pad in (data / "index.json", data / "landelijk.json", gemeente / "manifest.json", gemeente / "uitslagen.json",
                     gemeente / "wijkprofiel.json", gemeente / "kandidaten" / "GR2022.json"):
             pad.write_text('{"gemeente": "GM9001", "buurten": []}', encoding="utf-8")
         (gemeente / "gebieden.geojson").write_text("{}", encoding="utf-8")
@@ -846,6 +923,62 @@ def zelftest_openbaar():
         gevonden = fouten()
         assert any("TK2021.json: onbekend bestand" in f for f in gevonden), gevonden
         assert any("afgeschermd/index.json: afgeschermde uitvoer" in f for f in gevonden), gevonden
+
+
+def zelftest_landelijke_optelsom():
+    """Een verzonnen landelijk.json: eerst goed, dan met fouten die een bijgewerkt of met de hand veranderd bestand kan hebben."""
+    goed = {"toelichting": "verzonnen", "verkiezingen": {
+        "TK1": {"soort": "TK", "datum": "2001-01-01", "bron": "totaaltelling", "geldig": 9000, "gemeenten": 2, "partijen": {
+            "roos": {"stemmen": 3000, "geldig_waar": 9000, "aandeel": 0.33333, "aandeel_waar": 0.33333}}},
+        "GR1": {"soort": "GR", "datum": "2002-01-01", "bron": "gemeenten", "geldig": 4000, "gemeenten": 2, "partijen": {
+            "roos": {"stemmen": 300, "gemeenten": 1, "geldig_waar": 1000, "aandeel": 0.075, "aandeel_waar": 0.3},
+            "eik": {"stemmen": 1500, "gemeenten": 2, "geldig_waar": 4000, "aandeel": 0.375, "aandeel_waar": 0.375}}},
+    }}
+    config = [{"id": "TK1", "soort": "TK"}, {"id": "GR1", "soort": "GR"}]
+    with tempfile.TemporaryDirectory() as tijdelijk:
+        pad = Path(tijdelijk) / "landelijk.json"
+
+        def fouten(inhoud):
+            pad.write_text(json.dumps(inhoud), encoding="utf-8")
+            rapport = Rapport()
+            controleer_landelijke_optelsom(pad, rapport, bekende=config)
+            return rapport.fouten
+
+        assert fouten(goed) == [], fouten(goed)
+        fout = copy.deepcopy(goed)
+        gr = fout["verkiezingen"]["GR1"]
+        gr["partijen"]["roos"]["geldig_waar"] = 5000          # meer dan alle geldige stemmen
+        # Eik op zich klopt, maar samen met Roos meer dan alle geldige stemmen.
+        gr["partijen"]["eik"].update(stemmen=3800, aandeel=0.95, aandeel_waar=0.95)
+        gr["bron"] = "schatting"
+        fout["verkiezingen"]["XX9"] = dict(goed["verkiezingen"]["TK1"])
+        gevonden = fouten(fout)
+        assert any("GR1 roos" in f and "geldig waar ze meedeed 5000" in f for f in gevonden), gevonden
+        assert any("GR1: de partijen samen hebben 4100 stemmen" in f for f in gevonden), gevonden
+        assert any("onbekende bron 'schatting'" in f for f in gevonden), gevonden
+        assert any("XX9: geen verkiezing uit config/verkiezingen.json" in f for f in gevonden), gevonden
+        fout = copy.deepcopy(goed)
+        fout["verkiezingen"]["TK1"]["partijen"]["roos"]["aandeel"] = 0.3
+        assert fouten(fout) == ["landelijk.json TK1 roos: aandeel 0.3 is niet 3000 / 9000"], fouten(fout)
+        # Een andere soort dan in de config: fout.
+        fout = copy.deepcopy(goed)
+        fout["verkiezingen"]["GR1"]["soort"] = "PS"
+        assert fouten(fout) == ["landelijk.json GR1: soort 'PS', in config/verkiezingen.json 'GR'"], fouten(fout)
+        # Een verkiezing uit de config die (nog) niet is opgeteld: een melding, geen fout.
+        pad.write_text(json.dumps(goed), encoding="utf-8")
+        rapport = Rapport()
+        controleer_landelijke_optelsom(pad, rapport, bekende=[*config, {"id": "EP1", "soort": "EP"}])
+        assert rapport.fouten == [], rapport.fouten
+        assert rapport.meldingen == ["landelijk.json: EP1 ontbreekt; geen landelijke cijfers voor die verkiezing (draai landelijk.py)"], \
+            rapport.meldingen
+        rapport = Rapport()
+        controleer_landelijke_optelsom(pad, rapport, bekende=config)
+        assert rapport.meldingen == [], rapport.meldingen
+        # Zonder bestand: een melding, geen fout. kansen.py rekent dan zonder landelijke beweging.
+        pad.unlink()
+        rapport = Rapport()
+        controleer_landelijke_optelsom(pad, rapport, bekende=[])
+        assert rapport.fouten == [] and any("ontbreekt" in m for m in rapport.meldingen)
 
 
 if __name__ == "__main__":

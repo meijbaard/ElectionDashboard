@@ -54,6 +54,17 @@ def telling(verkiezing_id, gemeentecode):
     return _tellingen[sleutel]
 
 
+def totaaltellingen(verkiezing_id):
+    """De landelijke totaaltellingen (EML 510d), één per verkiezingscode: bij de
+    Staten één per provincie, anders één. Leeg als het archief er geen heeft."""
+    per_code = {}
+    for (soort, code), ingangen in _per_verkiezing(verkiezing_id)[1].items():
+        if soort == "510d" and ingangen:
+            # Net als bij een gemeente: de laatste in het archief is de definitieve.
+            per_code[code] = ingangen[-1]
+    return [eml.lees_telling(eml.open_bestand(verkiezing_id, per_code[code])) for code in sorted(per_code)]
+
+
 def _bij(verkiezing_id, soort, verkiezingscode):
     return _per_verkiezing(verkiezing_id)[1].get((soort, verkiezingscode), [])
 

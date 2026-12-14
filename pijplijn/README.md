@@ -6,6 +6,7 @@ Python 3, alleen de standaardbibliotheek: er valt niets te installeren.
 ```bash
 python3 pijplijn/ophalen.py        # EML-bestanden van data.overheid.nl naar pijplijn/.cache/ (± 370 MB, buiten git)
 python3 pijplijn/bouwen.py         # schrijft data/: alle openbare data, ook de voorkeurstemmen per kandidaat
+python3 pijplijn/landelijk.py      # schrijft data/landelijk.json: per verkiezing de stemmen per partij in heel Nederland
 python3 pijplijn/controleren.py    # sommen, zetels, kandidaten, vergelijking met de bron
 python3 pijplijn/kansen.py         # schrijft afgeschermd/: de kansenkaart per partij (buiten git)
 bash scripts/test.sh               # alle toetsen
@@ -13,7 +14,11 @@ bash scripts/test.sh               # alle toetsen
 
 `bouwen.py` schrijft alle openbare data; `gebieden.py` en `wijkprofiel.py` kunnen hun eigen
 bestand ook los verversen. De stemmen per kandidaat komen alleen van `bouwen.py`.
-`kansen.py` leest `data/` en draait dus daarna.
+`landelijk.py` leest de bronbestanden in de cache en rekent alleen verkiezingen uit die nog
+niet in `data/landelijk.json` staan (`--opnieuw` voor alles, `--alleen TK2025,GR2026` voor
+een paar); een volle run duurt minuten. `kansen.py` leest `data/`, ook `landelijk.json`, en
+draait dus daarna. Op de server draait alleen `kansen.py`: zonder netwerk en zonder cache,
+op de `data/` uit git.
 
 De Kiesraad heeft geen live-API. Na een verkiezing verschijnen de bestanden op
 data.overheid.nl; dan volstaat een regel in `config/verkiezingen.json` en opnieuw
@@ -83,6 +88,7 @@ mag die kaart zien.
 | `wijkprofiel.py` | CBS-kerncijfers per buurt, per indicator het nieuwste jaar dat gevuld is |
 | `voorkeur.py` | Stemmen per kandidaat per stembureau, per raadsverkiezing en voor alle lijsten. Module van `bouwen.py`; uitvoer in `data/` |
 | `bouwen.py` | Voegt alles samen en schrijft `data/` |
+| `landelijk.py` | Per verkiezing de stemmen per landelijke partij in heel Nederland: de totaaltelling van de Kiesraad, bij raadsverkiezingen de optelsom van alle gemeenten. Uitvoer `data/landelijk.json` |
 | `controleren.py` | Bewaakt dat de cijfers kloppen en dat er niets afgeschermds in `data/` staat |
 | `kansen.py` | Kansenkaart per partij en buurt, uit de openbare data; voor een aangekondigde samenvoeging ook de zetels als één lijst. Uitvoer in `afgeschermd/` |
 
@@ -145,6 +151,24 @@ gewone gemiddelde over de landelijke verkiezingen van het aandeel en de omzettin
 de vergelijkbare buurten van die verkiezing; de omzetting is dus niet de maatstaf gedeeld
 door `landelijk`.
 
+Het onderdeel **`landelijke_beweging`** legt de trend van een buurt naast die van de partij
+in het hele land tussen dezelfde twee raadsverkiezingen, uit `data/landelijk.json`:
+`hier` (de trend in procentpunt, gelijk aan `trend.punten`), `landelijk` (de landelijke
+verschuiving in procentpunt), `verwacht` (het aandeel van toen in de buurt maal de
+landelijke groeifactor) en `afwijking` (aandeel nu min verwacht, in procentpunt). Landelijk
+is bij een raadsverkiezing het aandeel waar de partij op het stembiljet stond
+(`aandeel_waar`). Voor een combinatie zou dat haar gemeenten dubbel tellen waar haar lijst
+en die van een onderdeel naast elkaar stonden; daar is het de som van hun aandelen over
+heel Nederland (`aandeel`), en dat staat als aanname bij de buurt. Leeg voor een lokale
+partij, zonder trend, als de partij niet bij beide raadsverkiezingen in `landelijk.json`
+staat of als het bestand ontbreekt. Ook leeg, met een aanname bij de buurt, als een
+partij zonder onderdelen bij de ene raadsverkiezing in minder dan de helft zoveel
+gemeenten een eigen lijst had als bij de andere (GroenLinks: 175 gemeenten in 2022, 22
+in 2026): het landelijke verschil zegt dan vooral in welke gemeenten ze meedeed. De
+Jaren-pagina past dezelfde regel toe (`vergelijkbaarLandelijk` in `app/src/lib/uitslag.ts`). `gemeentecijfers.landelijke_beweging` is hetzelfde voor
+de gemeente, over dezelfde buurten als `gemeentecijfers.trend`. Het onderdeel is alleen
+duiding en telt niet mee in winbaar, potentieel of typering.
+
 Stemmen op een gezamenlijke lijst zijn niet van één partij. De kaart van een losse partij
 rekent ze daarom nergens als haar eigen aandeel:
 
@@ -169,7 +193,11 @@ optelsom van de onderdelen, per buurt met hun `bijdragen`, en heeft een blok
 de opgetelde stemmen (`BEHOUD_PROCENT` in `kansen.py`). In een scenario vervangt één lijst
 de lijsten van de onderdelen; de andere lijsten houden hun stemmen en wat verloren gaat,
 gaat naar niemand. De optelsom is een bovengrens, geen verwachting, en zo staat het in
-`toelichting`. `gemeentecijfers.zetels.aantal` is op die kaart de som van de zetels van de
+`toelichting`. Daarnaast staat `landelijk_behoud` (`van`, `naar`, `hier`, `landelijk`): bij
+de laatste Kamerverkiezing waarin de onderdelen nog apart meededen (`van`) en de eerste
+daarna met een eigen lijst (`naar`) het aandeel van de gezamenlijke lijst gedeeld door de
+optelsom van de onderdelen, in de gemeente en in heel Nederland. Voor PRO is dat TK 2021 →
+TK 2023; in Baarn 1,636, landelijk 1,447. Leeg zonder zo'n paar of zonder `landelijk.json`. `gemeentecijfers.zetels.aantal` is op die kaart de som van de zetels van de
 onderdelen; de marges daarnaast komen uit het scenario met volledig behoud. Had de
 combinatie bij de laatste raadsverkiezing al een eigen lijst (Woudenberg), dan is
 `samenvoeging` leeg.
@@ -200,6 +228,12 @@ Daardoor geeft een herbouw byte voor byte dezelfde data en kan die zonder netwer
   partijen uit dezelfde gemeente, die zelf geen combinatie zijn, en haar optelsom bevat
   alleen lijsten van die partijen. Had ze bij een verkiezing een eigen lijst, dan had geen
   van haar onderdelen daar ook een eigen lijst.
+- `data/landelijk.json` klopt in zichzelf: elke verkiezing staat in
+  `config/verkiezingen.json`, met dezelfde soort, de bron is `totaaltelling` of `gemeenten`, per partij geldt
+  stemmen ≤ `geldig_waar` ≤ `geldig`, de partijen samen hebben niet meer stemmen dan er
+  geldig waren, en `aandeel` en `aandeel_waar` zijn de stemmen gedeeld door `geldig` en
+  `geldig_waar` (op vijf decimalen). Ontbreekt het bestand, of een verkiezing uit
+  `config/verkiezingen.json`, dan is dat een melding.
 - Onder `data/` staat alleen wat de pijplijn daar hoort te schrijven. Een `kansen.json`,
   een map `afgeschermd`, een bestand met de inhoud van een kansenkaart of een onbekend
   bestand is een fout.

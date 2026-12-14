@@ -1,7 +1,7 @@
 // Rekenen met uitslagen: opkomst, vergelijken door de jaren, cijfers per buurt.
 // Alles hier is een pure functie van de data, zodat het te toetsen is.
 
-import type { Manifest, Partij, Stembureau, Uitslag, VerkiezingRegel, VerwanteLijsten } from './soorten.ts'
+import type { Landelijk, Landelijkebeweging, Manifest, Partij, Stembureau, Uitslag, VerkiezingRegel, VerwanteLijsten } from './soorten.ts'
 
 export function uitgebracht(uitslag: Pick<Uitslag, 'geldig' | 'blanco' | 'ongeldig'>): number {
   return uitslag.geldig + uitslag.blanco + uitslag.ongeldig
@@ -138,6 +138,8 @@ export interface Reekspunt {
   aandeel: number | null
   stemmen: number | null
   via?: VerwanteLijsten['via']
+  /** Onderdelen die die keer niet meededen: de optelsom is dan die van een kleinere partij. */
+  ontbreekt?: string[]
 }
 
 /** Het aandeel van een partij door de jaren, in de hele gemeente of in één buurt. */
@@ -160,7 +162,7 @@ export function reeks(
     }
     const stand = standVanPartij(partij, verkiezing.id, uitslag, telling)
     if (!stand || !geldig) return { verkiezing, aandeel: null, stemmen: null }
-    return { verkiezing, aandeel: stand.stemmen / geldig, stemmen: stand.stemmen, via: stand.via }
+    return { verkiezing, aandeel: stand.stemmen / geldig, stemmen: stand.stemmen, via: stand.via, ontbreekt: stand.ontbreekt }
   })
 }
 
@@ -269,4 +271,135 @@ export function opkomstPerBuurt(manifest: Manifest, raad: Uitslag, kamer: Uitsla
   const volgorde = (b: Buurtopkomst) => b.verhouding ?? Infinity
   buurten.sort((a, b) => Number(b.vergelijkbaar) - Number(a.vergelijkbaar) || volgorde(a) - volgorde(b) || a.buurt.localeCompare(b.buurt))
   return { buurten, gemiddelde: somKamer ? somRaad / somKamer : null }
+}
+
+// --- Lokaal naast landelijk ---
+// De landelijke cijfers komen uit data/landelijk.json (pijplijn/landelijk.py).
+
+/**
+ * Rekent de landelijke lijn van deze partij over heel Nederland? Bij een partij
+ * die uit andere is ontstaan wel: haar onderdelen deden lang niet overal samen
+ * mee (bij de raad in 2022 in 49 gemeenten samen en elders apart). Het aandeel
+ * waar 'de partij' meedeed is dan niet te bepalen zonder dezelfde gemeenten
+ * twee keer te tellen; het aandeel in heel Nederland wel, door op te tellen.
+ */
+export const landelijkOverHeelNederland = (partij: Pick<Partij, 'onderdelen'>): boolean => Boolean(partij.onderdelen?.length)
+
+/**
+ * Het landelijke aandeel van een partij per verkiezing, als fractie, of null
+ * als ze er landelijk niet in staat.
+ *
+ * - Gewone partij: het aandeel waar ze op het stembiljet stond (`aandeel_waar`).
+ *   Bij de raad doet ze niet in elke gemeente mee, bij de Staten niet in elke
+ *   provincie; bij Kamer en Europa is dat gelijk aan het aandeel in heel Nederland.
+ *   Zo is het dezelfde maat als `landelijk_aandeel` in kansen.py.
+ * - Partij met onderdelen: steeds de som van het aandeel in heel Nederland van
+ *   de partij zelf en haar onderdelen. Waar ze via haar onderdelen meedeed is dat
+ *   de optelsom van die onderdelen; waar ze een eigen lijst had telt een
+ *   onderdeel dat elders nog apart meedeed gewoon mee. Zo blijft de lijn één maat.
+ * - Lokale partijen staan nooit in landelijk.json: altijd null.
+ */
+export function landelijkeReeks(landelijk: Landelijk | null | undefined, partij: Partij, verkiezingen: Pick<VerkiezingRegel, 'id'>[]): (number | null)[] {
+  return verkiezingen.map((v) => {
+    const stand = landelijk?.verkiezingen[v.id]
+    if (!stand || partij.soort === 'lokaal') return null
+    if (landelijkOverHeelNederland(partij)) {
+      const ids = [partij.id, ...(partij.onderdelen ?? [])]
+      const delen = ids.map((id) => stand.partijen[id]).filter((p) => p !== undefined)
+      return delen.length ? delen.reduce((som, p) => som + p.aandeel, 0) : null
+    }
+    return stand.partijen[partij.id]?.aandeel_waar ?? null
+  })
+}
+
+/** Onder deze verhouding tussen het aantal gemeenten met een eigen lijst is `aandeel_waar` geen maat voor dezelfde partij meer. */
+export const MIN_DEELNAME = 0.5
+
+/**
+ * In hoeveel gemeenten een partij bij twee raadsverkiezingen een eigen lijst
+ * had, of null als dat niet van toepassing is: een andere bron dan de
+ * optelsom van gemeenten (Kamer, Staten, Europa), of de partij ontbreekt.
+ */
+export function deelnameGemeenten(landelijk: Landelijk | null | undefined, partij: Pick<Partij, 'id'>, toen: string, nu: string): { toen: number; nu: number } | null {
+  const [a, b] = [landelijk?.verkiezingen[toen], landelijk?.verkiezingen[nu]]
+  if (a?.bron !== 'gemeenten' || b?.bron !== 'gemeenten') return null
+  const [x, y] = [a.partijen[partij.id]?.gemeenten, b.partijen[partij.id]?.gemeenten]
+  return x && y ? { toen: x, nu: y } : null
+}
+
+/**
+ * Zegt de landelijke beweging van deze partij tussen twee verkiezingen iets?
+ * Spiegel van vergelijkbaar_landelijk in kansen.py.
+ *
+ * Bij raadsverkiezingen is 'landelijk' het aandeel in de gemeenten waar de
+ * partij een eigen lijst had. Deed ze de ene keer in veel minder gemeenten mee
+ * dan de andere keer, dan meet het verschil vooral wélke gemeenten het waren:
+ * GroenLinks stond bij de raad van 2022 in 175 gemeenten op het biljet en in
+ * 2026 in 22, de rest ging op in GL-PvdA-lijsten. Onder de helft is er geen
+ * zuivere vergelijking. Een partij met onderdelen valt hier niet onder: die
+ * rekent over heel Nederland.
+ */
+export function vergelijkbaarLandelijk(landelijk: Landelijk | null | undefined, partij: Pick<Partij, 'id' | 'onderdelen'>, toen: string, nu: string): boolean {
+  if (landelijkOverHeelNederland(partij)) return true
+  const deelname = deelnameGemeenten(landelijk, partij, toen, nu)
+  return !deelname || Math.min(deelname.toen, deelname.nu) >= MIN_DEELNAME * Math.max(deelname.toen, deelname.nu)
+}
+
+/**
+ * De beweging hier naast de landelijke tussen twee verkiezingen. Alle
+ * aandelen als fractie; `hier`, `landelijk` en `afwijking` komen terug in
+ * procentpunt, `verwacht` als fractie (zoals in kansen.json).
+ *
+ * `verwacht` gaat uit van het vertrekpunt: groeit de partij landelijk met een
+ * kwart, dan verwacht je hier ook een kwart meer, en niet evenveel punten. Een
+ * partij die hier klein is kan landelijk 5 punt winnen zonder dat dat hier kan.
+ * Null als een van de vier ontbreekt of de partij landelijk toen niets had.
+ */
+export function verschuiving(hierToen: number | null, hierNu: number | null, landToen: number | null, landNu: number | null): Landelijkebeweging | null {
+  if (hierToen === null || hierNu === null || landToen === null || landNu === null || !(landToen > 0)) return null
+  const verwacht = hierToen * (landNu / landToen)
+  return { hier: (hierNu - hierToen) * 100, landelijk: (landNu - landToen) * 100, verwacht, afwijking: (hierNu - verwacht) * 100 }
+}
+
+export interface Verschuivingsregel {
+  partij: Partij
+  /** Aandeel hier, als fractie. */
+  toen: number
+  nu: number
+  /** Verschil hier, in procentpunt. */
+  hier: number
+  /** Null als er geen zuivere landelijke vergelijking is; dan staat `deelname` erbij. */
+  landelijk: Landelijkebeweging | null
+  /** In hoeveel gemeenten de partij landelijk meedeed, als dat de vergelijking onmogelijk maakt. */
+  deelname?: { toen: number; nu: number }
+}
+
+/**
+ * Eén regel van de tabel 'verschuiving hier en landelijk', of null als de
+ * partij er niet in hoort:
+ * - ze stond hier toen of nu op een gezamenlijke lijst: die stemmen zijn niet
+ *   van haar alleen, de landelijke wel;
+ * - een onderdeel deed toen of nu niet mee: de optelsom is dan die van een
+ *   kleinere partij (zoals is_zuiver in kansen.py);
+ * - er is hier of landelijk geen aandeel.
+ * Deed ze landelijk de ene keer in veel minder gemeenten mee dan de andere keer
+ * (zie vergelijkbaarLandelijk), dan blijft de regel staan met het verschil hier,
+ * maar zonder landelijke vergelijking.
+ */
+export function verschuivingsregel(
+  landelijk: Landelijk | null | undefined,
+  partij: Partij,
+  toen: Reekspunt,
+  nu: Reekspunt,
+  landToen: number | null,
+  landNu: number | null,
+): Verschuivingsregel | null {
+  const onzuiver = (p: Reekspunt) => p.via === 'gezamenlijk' || Boolean(p.ontbreekt?.length)
+  if (onzuiver(toen) || onzuiver(nu) || toen.aandeel === null || nu.aandeel === null) return null
+  const basis = { partij, toen: toen.aandeel, nu: nu.aandeel, hier: (nu.aandeel - toen.aandeel) * 100 }
+  if (!vergelijkbaarLandelijk(landelijk, partij, toen.verkiezing.id, nu.verkiezing.id)) {
+    return { ...basis, landelijk: null, deelname: deelnameGemeenten(landelijk, partij, toen.verkiezing.id, nu.verkiezing.id)! }
+  }
+  const v = verschuiving(toen.aandeel, nu.aandeel, landToen, landNu)
+  return v ? { ...basis, landelijk: v } : null
 }

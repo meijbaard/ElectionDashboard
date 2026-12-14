@@ -7,9 +7,9 @@ import Kerncijfer from '../components/Kerncijfer.vue'
 import PartijKop from '../components/PartijKop.vue'
 import { laadGebieden, laadKansen } from '../lib/data.ts'
 import { grootteschaal } from '../lib/kleur.ts'
-import { getal, procent, verschil } from '../lib/opmaak.ts'
+import { decimaal, getal, procent, verschil } from '../lib/opmaak.ts'
 import { usePartijdata } from '../lib/partijdata.ts'
-import type { GebiedFeature, Kansbuurt, Typering } from '../lib/soorten.ts'
+import type { GebiedFeature, Kansbuurt, Landelijkebeweging, Typering } from '../lib/soorten.ts'
 import { partijenMetDashboard } from '../lib/toegang.ts'
 import { useGemeente } from '../stores/gemeente.ts'
 import { useSessie } from '../stores/sessie.ts'
@@ -109,6 +109,17 @@ const ietsGeschat = computed(() => (kansen.value?.buurten ?? []).some((b) => b.o
 const scenarioVan = (b: Kansbuurt, id: 'gemiddelde' | 'helft') => b.onderdelen.mobilisatie?.scenarios?.find((s) => s.id === id) ?? null
 const heeftScenarios = computed(() => (kansen.value?.buurten ?? []).some((b) => b.onderdelen.mobilisatie?.scenarios?.length))
 
+// --- Tegen de landelijke lijn ---
+// Alleen duiding: de pijplijn rekent het niet mee in wat er in te halen is.
+// Een kansen.json van vóór deze uitbreiding heeft het veld niet; dan staat er niets.
+const bewegingVan = (b: Kansbuurt): Landelijkebeweging | null => b.onderdelen.landelijke_beweging ?? null
+const heeftBeweging = computed(() => (kansen.value?.buurten ?? []).some((b) => bewegingVan(b)))
+const bewegingGemeente = computed(() => kansen.value?.gemeentecijfers.landelijke_beweging ?? null)
+/** Bij een partij die uit andere ontstond gaat 'landelijk' over heel Nederland, met haar onderdelen opgeteld. */
+const landelijkHeelNL = computed(() => Boolean(kansen.value && winkel.partijen.get(kansen.value.partij.id)?.onderdelen?.length))
+const omhoog = (punten: number) => (Math.round(punten * 10) === 0 ? 'gelijk gebleven' : `${decimaal(Math.abs(punten))} punt ${punten > 0 ? 'omhoog' : 'omlaag'}`)
+const tegenLijn = (punten: number) => (Math.round(punten * 10) === 0 ? 'precies de landelijke lijn' : `${decimaal(Math.abs(punten))} punt ${punten > 0 ? 'beter' : 'slechter'} dan de landelijke lijn`)
+
 // --- Vooruitblik: de kaart van een aangekondigde samenvoeging ---
 const samenvoeging = computed(() => kansen.value?.samenvoeging ?? null)
 const delen = computed(() => {
@@ -125,6 +136,12 @@ const scenarios = computed(() => (samenvoeging.value?.scenarios ?? []).map((s) =
   ...s, procent: `${Math.round(s.behoud * 100)}%`,
   verschil: samenvoeging.value!.zetels_apart === null ? null : s.zetels - samenvoeging.value!.zetels_apart,
 })))
+/** Landelijk en hier: hoeveel keer het aandeel van de losse partijen de gezamenlijke lijst haalde. */
+const behoud = computed(() => {
+  const b = samenvoeging.value?.landelijk_behoud
+  return b && Number.isFinite(b.hier) && Number.isFinite(b.landelijk) ? b : null
+})
+const keer = (n: number) => n.toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const simulator = computed(() => (kansen.value && delen.value.length >= 2
   ? { name: 'zetels', params: { gemeente: props.gemeente }, query: { v: kansen.value.verkiezingen.nu, samen: delen.value.map((o) => o.id).join(',') } }
   : null))
@@ -234,6 +251,16 @@ const bijdragenVan = (b: Kansbuurt) => (b.bijdragen ?? []).map((bijdrage) => {
           Zelf verder rekenen kan in de openbare <RouterLink :to="simulator">zetelsimulator</RouterLink>.
         </template>
       </p>
+      <div v-if="behoud" class="melding info behoud" role="note">
+        <p>
+          Bij de landelijke samenvoeging ({{ naam(behoud.van) }} → {{ naam(behoud.naar) }}) haalde de gezamenlijke lijst landelijk
+          <strong>{{ keer(behoud.landelijk) }} keer</strong> het aandeel van de losse partijen; in {{ winkel.manifest.naam }} <strong>{{ keer(behoud.hier) }} keer</strong>.
+        </p>
+        <p>
+          <template v-if="behoud.landelijk > 1 || behoud.hier > 1">Meer dan 1 betekent dat de gezamenlijke lijst kiezers bij won. </template>Het is een aanwijzing bij de scenario's hierboven, geen maat ervoor: het gaat om Kamerverkiezingen, waar andere mensen komen stemmen en de
+          landelijke campagne de doorslag geeft. Bij de raad spelen lokale lijsten en eigen kandidaten mee, en wie een losse partij om haar raadsleden koos, gaat niet vanzelf mee.
+        </p>
+      </div>
     </section>
 
     <div class="melding info" role="note">
@@ -365,6 +392,20 @@ const bijdragenVan = (b: Kansbuurt) => (b.bijdragen ?? []).map((bijdrage) => {
               in de gemeente {{ verschil(kansen.gemeentecijfers.trend) }}.
             </dd>
           </template>
+          <template v-if="bewegingVan(detail)">
+            <dt>Tegen de landelijke lijn <span class="badge">duiding, telt niet mee</span></dt>
+            <dd>
+              Landelijk{{ landelijkHeelNL ? ' (heel Nederland, met haar onderdelen opgeteld)' : '' }} ging de partij
+              {{ omhoog(bewegingVan(detail)!.landelijk) }} sinds {{ naam(kansen.verkiezingen.vorige) }};
+              met die beweging was hier {{ procent(bewegingVan(detail)!.verwacht) }} verwacht, het werd {{ procent(detail.aandeel) }}:
+              {{ tegenLijn(bewegingVan(detail)!.afwijking) }}.
+              <!-- Niet 'de hele gemeente': de pijplijn rekent dit, net als de trend van de gemeente, alleen over de buurten die beide keren meetelden. -->
+              <template v-if="bewegingGemeente">
+                In de buurten samen: {{ tegenLijn(bewegingGemeente.afwijking) }}; daarin tellen alleen de gewone stembureaus mee, in de buurten die bij beide verkiezingen een stembureau hadden.
+              </template>
+              Dit zegt hoe de buurt zich verhield tot de landelijke stemming, en telt niet mee in wat er in te halen is.
+            </dd>
+          </template>
           <template v-if="detail.onderdelen.beweeglijkheid !== null">
             <dt>Beweeglijkheid</dt>
             <dd>
@@ -440,6 +481,16 @@ const bijdragenVan = (b: Kansbuurt) => (b.bijdragen ?? []).map((bijdrage) => {
             en wat verloren gaat, gaat naar niemand. De zetels volgen uit de rekenregels van de Kieswet, zoals op de pagina Zetels; met het aantal kandidaten
             op een lijst en met loting is niet gerekend.
           </p>
+          <p v-if="heeftBeweging || bewegingGemeente">
+            <strong>Tegen de landelijke lijn</strong> zet de verschuiving in de buurt sinds {{ naam(kansen.verkiezingen.vorige) }} naast die van de partij landelijk
+            tussen dezelfde raadsverkiezingen{{ landelijkHeelNL ? ', hier over heel Nederland met de partijen waaruit ze ontstond opgeteld' : ', in de gemeenten waar ze op het stembiljet stond' }}.
+            Verwacht is het aandeel toen in de buurt maal de landelijke groeifactor; de afwijking is het aandeel nu min dat verwachte aandeel. Het is duiding:
+            het telt niet mee in winnen, mobiliseren of de soort buurt.
+          </p>
+          <p v-if="behoud">
+            Het <strong>behoud bij de landelijke samenvoeging</strong> is het aandeel van de gezamenlijke lijst bij {{ naam(behoud.naar) }} gedeeld door de optelsom van
+            de losse partijen bij {{ naam(behoud.van) }}, in deze gemeente en in heel Nederland.
+          </p>
           <p>
             Een buurt heet <strong>sterk</strong> vanaf {{ Math.round((kansen.regels.sterk_vanaf - 1) * 100) }}% boven de maatstaf. Er valt 'iets te halen' vanaf {{ kansen.regels.drempel_stemmen }} stemmen
             (één procent van de eigen stemmen); in een sterke buurt vanaf het dubbele. Onder {{ kansen.regels.weinig_stemmen }} geldige stemmen is de zekerheid laag.
@@ -481,4 +532,6 @@ tfoot td { border-top: 2px solid var(--border-sterk); font-weight: 600; }
 .soort { white-space: nowrap; }
 .uitleg { display: grid; gap: 8px; margin-top: 8px; color: var(--text-muted); font-size: 13px; max-width: 80ch; }
 .badge .stip { width: 8px; height: 8px; }
+.behoud { margin-top: 12px; display: grid; gap: 6px; }
+.behoud p { margin: 0; }
 </style>

@@ -23,6 +23,7 @@ Bronnen: Kiesraad (verkiezingsuitslagen, CC0), CBS (wijk- en buurtkaart, kerncij
 
 ```bash
 python3 pijplijn/ophalen.py && python3 pijplijn/bouwen.py   # data opnieuw opbouwen
+python3 pijplijn/landelijk.py                                # de landelijke optelsom (data/landelijk.json)
 python3 pijplijn/kansen.py                                   # het campagnedeel (afgeschermd/, buiten git)
 cd app && npm ci && npm run dev                              # de site lokaal bekijken
 bash scripts/test.sh                                         # alle toetsen
